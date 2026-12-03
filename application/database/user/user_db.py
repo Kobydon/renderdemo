@@ -243,6 +243,8 @@ class Guests(db.Model):
     created_by_id = db.Column(db.Integer, db.ForeignKey('user.id'))
 
 
+
+
 class Booking(db.Model):
     id = db.Column(db.Integer, primary_key=True)
     company_name = db.Column(db.String(1000000))
@@ -1207,3 +1209,45 @@ class TaxConfiguration(db.Model):
             'show_tax_on_receipt': self.show_tax_on_receipt,
             'updated_at': self.updated_at.isoformat() if self.updated_at else None,
         }
+
+
+
+
+class PrintJobLog(db.Model):
+    """Windows print-spooler log entries pushed from each computer."""
+    __tablename__ = 'print_job_log'
+
+    id = db.Column(db.Integer, primary_key=True)
+    company_name = db.Column(db.String(255), index=True)
+    computer_name = db.Column(db.String(255), index=True)   # which PC sent it
+    dedup_key = db.Column(db.String(400), unique=True, nullable=False)  # computer|record_id|time
+
+    event_record_id = db.Column(db.BigInteger)
+    event_time = db.Column(db.DateTime, index=True)         # UTC time the job printed
+    job_id = db.Column(db.Integer)
+    document_name = db.Column(db.Text)
+    user_name = db.Column(db.String(255))
+    client_machine = db.Column(db.String(255))
+    printer_name = db.Column(db.String(255), index=True)
+    port = db.Column(db.String(100))
+    size_bytes = db.Column(db.BigInteger)
+    pages_printed = db.Column(db.Integer)
+
+    received_at = db.Column(db.DateTime, default=lambda: datetime.now(timezone.utc))
+
+    def to_dict(self):
+        return {
+            'id': self.id,
+            'computer_name': self.computer_name,
+            'event_time': self.event_time.isoformat() if self.event_time else None,
+            'job_id': self.job_id,
+            'document_name': self.document_name,
+            'user_name': self.user_name,
+            'printer_name': self.printer_name,
+            'size_bytes': self.size_bytes,
+            'pages_printed': self.pages_printed,
+        }
+
+
+
+

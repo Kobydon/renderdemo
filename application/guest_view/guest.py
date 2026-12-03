@@ -14199,3 +14199,183 @@ def generate_sms_vouchers():
             "success": False,
             "error": f"Voucher generation failed: {str(e)}",
         }), 500
+
+
+@guest.route("/print_job_report", methods=["POST"])
+@flask_praetorian.auth_required
+def print_job_report():
+    """
+    Report directly from PrintJobLog. No comparisons, no categories.
+
+    Body:
+        date_from, date_to       YYYY-MM-DD
+        printer                  '' | exact printer name
+        computer                 '' | exact computer name
+        user                     '' | partial match on user_name
+        document                 '' | partial match on document_name
+        ignore_test_pages        bool (default true)
+    """
+    try:
+        us = User.query.filter_by(id=flask_praetorian.current_user().id).first()
+        company = us.company_name
+        data = request.json or {}
+
+        printer  = (data.get("printer")  or "").strip()
+        computer = (data.get("computer") or "").strip()
+        user_q   = (data.get("user")     or "").strip()
+        doc_q    = (data.get("document") or "").strip()
+        ignore_test = bool(data.get("ignore_test_pages", True))
+
+        start = datetime.strptime(data["date_from"], "%Y-%m-%d") if data.get("date_from") else None
+        end   = (datetime.strptime(data["date_to"], "%Y-%m-%d") + timedelta(days=1)) if data.get("date_to") else None
+
+        # ---------- base query ----------
+        def base():
+            q = PrintJobLog.query.filter(PrintJobLog.company_name == company)
+            if start: q = q.filter(PrintJobLog.event_time >= start)
+            if end:   q = q.filter(PrintJobLog.event_time <  end)
+            if printer:  q = q.filter(PrintJobLog.printer_name  == printer)
+            if computer: q = q.filter(PrintJobLog.computer_name == computer)
+            if user_q:
+                q = q.filter(func.lower(func.coalesce(PrintJobLog.user_name, ""))
+                             .like(f"%{user_q.lower()}%"))
+            if doc_q:
+                q = q.filter(func.lower(func.coalesce(PrintJobLog.document_name, ""))
+                             .like(f"%{doc_q.lower()}%"))
+            if ignore_test:
+                q = q.filter(~func.lower(func.coalesce(PrintJobLog.document_name, ""))
+                             .like("%test page%"))
+            return q
+
+        # ---------- per-day aggregate ----------
+        day_expr = func.date(PrintJobLog.event_time)
+        daily_rows = (base()
+            .with_entities(
+                day_expr.label("day"),
+                func.count(PrintJobLog.id).label("jobs"),
+                func.coalesce(func.sum(PrintJobLog.pages_printed), 0).label("pages"),
+                func.coalesce(func.sum(PrintJobLog.size_bytes),    0).label("bytes"),
+            )
+            .group_by(day_expr)
+            .order_by(day_expr.asc())
+            .all())
+
+        # ---------- per-printer aggregate ----------
+        printer_rows = (base()
+            .with_entities(
+                PrintJobLog.printer_name,
+                func.count(PrintJobLog.id).label("jobs"),
+                func.coalesce(func.sum(PrintJobLog.pages_printed), 0).label("pages"),
+                func.coalesce(func.sum(PrintJobLog.size_bytes),    0).label("bytes"),
+                func.max(PrintJobLog.event_time).label("last_print"),
+            )
+            .group_by(PrintJobLog.printer_name)
+            .order_by(func.count(PrintJobLog.id).desc())
+            .all())
+
+        # ---------- per-computer aggregate ----------
+        computer_rows = (base()
+            .with_entities(
+                PrintJobLog.computer_name,
+                func.count(PrintJobLog.id).label("jobs"),
+                func.coalesce(func.sum(PrintJobLog.pages_printed), 0).label("pages"),
+                func.max(PrintJobLog.event_time).label("last_print"),
+            )
+            .group_by(PrintJobLog.computer_name)
+            .order_by(func.count(PrintJobLog.id).desc())
+            .all())
+
+        # ---------- per-user aggregate ----------
+        user_rows = (base()
+            .with_entities(
+                PrintJobLog.user_name,
+                func.count(PrintJobLog.id).label("jobs"),
+                func.coalesce(func.sum(PrintJobLog.pages_printed), 0).label("pages"),
+            )
+            .group_by(PrintJobLog.user_name)
+            .order_by(func.count(PrintJobLog.id).desc())
+            .all())
+
+        # ---------- detail rows (latest 500) ----------
+        ROW_LIMIT = 500
+        detail = (base()
+            .order_by(PrintJobLog.event_time.desc())
+            .limit(ROW_LIMIT + 1)
+            .all())
+        truncated = len(detail) > ROW_LIMIT
+        detail = detail[:ROW_LIMIT]
+
+        # ---------- dropdown options (all-time, company-scoped) ----------
+        all_printers = sorted({
+            r[0].strip() for r in db.session.query(PrintJobLog.printer_name)
+            .filter(PrintJobLog.company_name == company).distinct().all() if r[0]
+        })
+        all_computers = sorted({
+            r[0].strip() for r in db.session.query(PrintJobLog.computer_name)
+            .filter(PrintJobLog.company_name == company).distinct().all() if r[0]
+        })
+
+        # ---------- totals ----------
+        total_jobs  = sum(int(r.jobs  or 0) for r in daily_rows)
+        total_pages = sum(int(r.pages or 0) for r in daily_rows)
+        total_bytes = sum(int(r.bytes or 0) for r in daily_rows)
+
+        return jsonify({
+            "success": True,
+            "daily": [
+                {
+                    "date": str(r.day)[:10],
+                    "jobs": int(r.jobs or 0),
+                    "pages": int(r.pages or 0),
+                    "bytes": int(r.bytes or 0),
+                } for r in daily_rows
+            ],
+            "printers": [
+                {
+                    "printer_name": r.printer_name or "(unknown)",
+                    "jobs": int(r.jobs or 0),
+                    "pages": int(r.pages or 0),
+                    "bytes": int(r.bytes or 0),
+                    "last_print": r.last_print.strftime("%Y-%m-%d %H:%M") if r.last_print else None,
+                } for r in printer_rows
+            ],
+            "computers": [
+                {
+                    "computer_name": r.computer_name or "(unknown)",
+                    "jobs": int(r.jobs or 0),
+                    "pages": int(r.pages or 0),
+                    "last_print": r.last_print.strftime("%Y-%m-%d %H:%M") if r.last_print else None,
+                } for r in computer_rows
+            ],
+            "users": [
+                {
+                    "user_name": r.user_name or "(unknown)",
+                    "jobs": int(r.jobs or 0),
+                    "pages": int(r.pages or 0),
+                } for r in user_rows
+            ],
+            "rows": [
+                {
+                    "id": r.id,
+                    "event_time": r.event_time.strftime("%Y-%m-%d %H:%M:%S") if r.event_time else "",
+                    "computer_name": r.computer_name,
+                    "printer_name": r.printer_name,
+                    "document_name": r.document_name,
+                    "user_name": r.user_name,
+                    "pages_printed": int(r.pages_printed or 0),
+                    "size_bytes": int(r.size_bytes or 0),
+                } for r in detail
+            ],
+            "rows_truncated": truncated,
+            "options": {"printers": all_printers, "computers": all_computers},
+            "totals": {
+                "jobs": total_jobs,
+                "pages": total_pages,
+                "bytes": total_bytes,
+            },
+        }), 200
+
+    except Exception as e:
+        print(f"Error in print_job_report: {str(e)}")
+        db.session.rollback()
+        return jsonify({"success": False, "error": str(e)}), 500
