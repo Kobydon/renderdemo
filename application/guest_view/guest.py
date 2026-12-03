@@ -14231,7 +14231,7 @@ def print_job_report():
 
         # ---------- base query ----------
         def base():
-            q = PrintJobLog.query.filter(PrintJobLog.company_name == company)
+            q = PrintJobLog.query
             if start: q = q.filter(PrintJobLog.event_time >= start)
             if end:   q = q.filter(PrintJobLog.event_time <  end)
             if printer:  q = q.filter(PrintJobLog.printer_name  == printer)
