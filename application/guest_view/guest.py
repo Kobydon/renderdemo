@@ -14307,12 +14307,10 @@ def print_job_report():
 
         # ---------- dropdown options (all-time, company-scoped) ----------
         all_printers = sorted({
-            r[0].strip() for r in db.session.query(PrintJobLog.printer_name)
-            .filter(PrintJobLog.company_name == company).distinct().all() if r[0]
+            r[0].strip() for r in db.session.query(PrintJobLog.printer_name).distinct().all() if r[0]
         })
         all_computers = sorted({
-            r[0].strip() for r in db.session.query(PrintJobLog.computer_name)
-            .filter(PrintJobLog.company_name == company).distinct().all() if r[0]
+            r[0].strip() for r in db.session.query(PrintJobLog.computer_name).distinct().all() if r[0]
         })
 
         # ---------- totals ----------
