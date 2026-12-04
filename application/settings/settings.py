@@ -70,7 +70,7 @@ app.config['SQLALCHEMY_ENGINE_OPTIONS'] = {
 # ============================================================
 # REMOTE Postgres URI — used ONLY by the sync worker
 # ============================================================
-REMOTE_DATABASE_URI ="postgresql://asempa_user:6j6R8JI64zZvvtslzdiIZGn272wKIsRE@dpg-d8qnnjnlk1mc73atgki0-a.oregon-postgres.render.com/asempa"
+REMOTE_DATABASE_URI = "postgresql://asempa_user:6j6R8JI64zZvvtslzdiIZGn272wKIsRE@dpg-d8qnnjnlk1mc73atgki0-a.oregon-postgres.render.com/asempa"
 app.config['REMOTE_DATABASE_URI'] = REMOTE_DATABASE_URI
 
 

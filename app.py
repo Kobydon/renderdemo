@@ -44,8 +44,7 @@ import application.database.user.user_db as models_module
 # REMOTE POSTGRES ENGINE
 # ============================================================
 # app.py — what you want
-REMOTE_URI ="postgresql://asempa_user:6j6R8JI64zZvvtslzdiIZGn272wKIsRE@dpg-d8qnnjnlk1mc73atgki0-a.oregon-postgres.render.com/asempa"
-
+REMOTE_URI = "postgresql://asempa_user:6j6R8JI64zZvvtslzdiIZGn272wKIsRE@dpg-d8qnnjnlk1mc73atgki0-a.oregon-postgres.render.com/asempa"
 remote_engine = create_engine(
     REMOTE_URI,
     pool_pre_ping=True,
