@@ -1,25 +1,72 @@
+# application/database/user/user_db.py
+"""
+Complete database models with offline-first sync support.
+
+Every syncable model inherits SyncMixin, which adds:
+  - sync_id    : UUID, used for matching rows across local/remote (never match on `id`)
+  - updated_at : last modification time (used for pull delta queries)
+  - is_synced  : False = needs push to remote
+  - is_deleted : soft delete flag (so deletes propagate)
+  - version    : incremented on every update (conflict detection aid)
+"""
+
+from datetime import datetime, timezone
+import uuid
+
+from flask_migrate import Migrate
+from sqlalchemy import JSON
+
 from application.extensions.extensions import *
 from application.settings.setup import app
 from application.settings.settings import *
-from flask_migrate import Migrate
-from datetime import datetime, timezone
-from sqlalchemy import JSON  # Use SQLAlchemy's generic JSON instead of MySQL specific
 
 
-# from application.database.user.user_db import User
+# ============================================================
+# SYNC MIXIN
+# ============================================================
 
-#========  Room database =================#
-db = SQLAlchemy(app)
-# with app.app_context():
-#         db.create_all()
-# 
-migrate = Migrate(app, db)
+class SyncMixin:
+    """Add to every model that should sync with the remote DB."""
 
-class User(db.Model):
+    sync_id = db.Column(
+        db.String(36), unique=True, default=lambda: str(uuid.uuid4()), index=True
+    )
+    updated_at = db.Column(
+        db.DateTime,
+        default=lambda: datetime.now(timezone.utc),
+        onupdate=lambda: datetime.now(timezone.utc),
+        index=True,
+    )
+    is_synced = db.Column(db.Boolean, default=False, index=True)
+    is_deleted = db.Column(db.Boolean, default=False, index=True)
+    version = db.Column(db.Integer, default=1)
+
+
+# ============================================================
+# ENGINE + MIGRATE
+# ============================================================
+# db = SQLAlchemy(app)
+# migrate = Migrate(app, db)
+
+
+# ============================================================
+# SYNC META (internal)
+# ============================================================
+class SyncMeta(db.Model):
+    """Small key/value table used by the sync worker to track per-table pull state."""
+    __tablename__ = "sync_meta"
+    key = db.Column(db.String(200), primary_key=True)
+    value = db.Column(db.String(500))
+
+
+# ============================================================
+# CORE USER
+# ============================================================
+class User(SyncMixin, db.Model):
     id = db.Column(db.Integer, primary_key=True)
     username = db.Column(db.String(255), unique=True)
     firstname = db.Column(db.String(255))
-    company_name = db.Column(db.String(1000000))  
+    company_name = db.Column(db.String(1000000))
     lastname = db.Column(db.String(255))
     city = db.Column(db.String(300))
     country = db.Column(db.String(255))
@@ -100,7 +147,11 @@ class User(db.Model):
     def is_valid(self):
         return self.is_active
 
-class Loan(db.Model):
+
+# ============================================================
+# FINANCE / HR / HOTEL
+# ============================================================
+class Loan(SyncMixin, db.Model):
     id = db.Column(db.Integer, primary_key=True)
     name = db.Column(db.String(255))
     car = db.Column(db.String(255))
@@ -112,7 +163,7 @@ class Loan(db.Model):
     created_by_id = db.Column(db.Integer, db.ForeignKey('user.id'))
 
 
-class Insurance(db.Model):
+class Insurance(SyncMixin, db.Model):
     id = db.Column(db.Integer, primary_key=True)
     name = db.Column(db.String(255))
     policy_number = db.Column(db.String(255))
@@ -125,13 +176,13 @@ class Insurance(db.Model):
     created_by_id = db.Column(db.Integer, db.ForeignKey('user.id'))
 
 
-class Task(db.Model):
+class Task(SyncMixin, db.Model):
     id = db.Column(db.Integer, primary_key=True)
     company_name = db.Column(db.String(1000000))
     name = db.Column(db.String(255))
 
 
-class RoomReport(db.Model):
+class RoomReport(SyncMixin, db.Model):
     id = db.Column(db.Integer, primary_key=True)
     company_name = db.Column(db.String(1000000))
     room_number = db.Column(db.String(100))
@@ -143,7 +194,7 @@ class RoomReport(db.Model):
     created_date = db.Column(db.DateTime)
 
 
-class Card(db.Model):
+class Card(SyncMixin, db.Model):
     id = db.Column(db.Integer, primary_key=True)
     name = db.Column(db.String(255))
     card_type = db.Column(db.String(100))
@@ -155,14 +206,17 @@ class Card(db.Model):
     created_by_id = db.Column(db.Integer, db.ForeignKey('user.id'))
 
 
-class Messager(db.Model):
+class Messager(SyncMixin, db.Model):
     id = db.Column(db.Integer, primary_key=True)
     info = db.Column(db.Text)
     reciever_id = db.Column(db.Integer, db.ForeignKey('user.id'))
     created_by_id = db.Column(db.Integer, db.ForeignKey('user.id'))
 
 
-class RoomType(db.Model):
+# ============================================================
+# HOTEL
+# ============================================================
+class RoomType(SyncMixin, db.Model):
     id = db.Column(db.Integer, primary_key=True)
     room_type = db.Column(db.String(255))
     base_occupancy = db.Column(db.String(100))
@@ -177,7 +231,8 @@ class RoomType(db.Model):
     created_by_id = db.Column(db.Integer, db.ForeignKey('user.id'))
     company_name = db.Column(db.String(1000000))
 
-class Rooms(db.Model):
+
+class Rooms(SyncMixin, db.Model):
     id = db.Column(db.Integer, primary_key=True)
     room_number = db.Column(db.String(100))
     room_type = db.Column(db.String(100))
@@ -197,7 +252,7 @@ class Rooms(db.Model):
     created_by_id = db.Column(db.Integer, db.ForeignKey('user.id'))
 
 
-class Transaction(db.Model):
+class Transaction(SyncMixin, db.Model):
     id = db.Column(db.Integer, primary_key=True)
     name = db.Column(db.String(255))
     bank_name = db.Column(db.String(255))
@@ -213,7 +268,7 @@ class Transaction(db.Model):
     created_by_id = db.Column(db.Integer, db.ForeignKey('user.id'))
 
 
-class Guests(db.Model):
+class Guests(SyncMixin, db.Model):
     id = db.Column(db.Integer, primary_key=True)
     room_number = db.Column(db.String(100))
     company_name = db.Column(db.String(1000000))
@@ -238,14 +293,13 @@ class Guests(db.Model):
     last_name = db.Column(db.String(255))
     region = db.Column(db.String(100))
     has_checkout = db.Column(db.String(10))
+
     bookingsa = db.relationship('Booking', backref='guest', lazy=True)
     payssan = db.relationship('Payment', backref='payta', lazy=True)
     created_by_id = db.Column(db.Integer, db.ForeignKey('user.id'))
 
 
-
-
-class Booking(db.Model):
+class Booking(SyncMixin, db.Model):
     id = db.Column(db.Integer, primary_key=True)
     company_name = db.Column(db.String(1000000))
     name = db.Column(db.String(255))
@@ -265,7 +319,7 @@ class Booking(db.Model):
     created_by_id = db.Column(db.Integer, db.ForeignKey('user.id'))
 
 
-class Refund(db.Model):
+class Refund(SyncMixin, db.Model):
     id = db.Column(db.Integer, primary_key=True)
     company_name = db.Column(db.String(1000000))
     refund_amount = db.Column(db.String(100))
@@ -278,7 +332,7 @@ class Refund(db.Model):
     authorized_by = db.Column(db.String(255))
 
 
-class Wifi(db.Model):
+class Wifi(SyncMixin, db.Model):
     id = db.Column(db.Integer, primary_key=True)
     company_name = db.Column(db.String(1000000))
     code = db.Column(db.String(100))
@@ -286,7 +340,7 @@ class Wifi(db.Model):
     duration = db.Column(db.String(255))
 
 
-class Session(db.Model):
+class Session(SyncMixin, db.Model):
     id = db.Column(db.Integer, primary_key=True)
     company_name = db.Column(db.String(1000000))
     open_date = db.Column(db.DateTime)
@@ -295,7 +349,11 @@ class Session(db.Model):
     open_by = db.Column(db.String(255))
     close_by = db.Column(db.String(255))
 
-class Order(db.Model):
+
+# ============================================================
+# POS / ORDERS
+# ============================================================
+class Order(SyncMixin, db.Model):
     id = db.Column(db.Integer, primary_key=True)
     items = db.Column(db.String(1000000))
     user_id = db.Column(db.Integer, db.ForeignKey('user.id'), nullable=False)
@@ -307,13 +365,12 @@ class Order(db.Model):
     status = db.Column(db.String(20), default="paid")
     session = db.Column(db.String(200))
 
-    # Relationship to OrderItem
-    order_items = db.relationship('OrderItem', backref='order', lazy=True, cascade="all, delete-orphan")
-    
-    
-    
-    
-class Credit(db.Model):
+    order_items = db.relationship(
+        'OrderItem', backref='order', lazy=True, cascade="all, delete-orphan"
+    )
+
+
+class Credit(SyncMixin, db.Model):
     id = db.Column(db.Integer, primary_key=True)
     items = db.Column(db.String(1000000))
     user_id = db.Column(db.Integer, db.ForeignKey('user.id'), nullable=False)
@@ -327,12 +384,8 @@ class Credit(db.Model):
     customer = db.Column(db.String(200))
     phone = db.Column(db.String(200))
 
-    # Relationship to OrderItem
-    
 
-
-# ✅ Order Items Model
-class OrderItem(db.Model):
+class OrderItem(SyncMixin, db.Model):
     id = db.Column(db.Integer, primary_key=True)
     order_id = db.Column(db.Integer, db.ForeignKey('order.id'), nullable=False)
     item_id = db.Column(db.Integer, db.ForeignKey('iteman.id'), nullable=False)
@@ -346,11 +399,11 @@ class OrderItem(db.Model):
     family = db.Column(db.String(1000000))
     table = db.Column(db.String(100))
     session = db.Column(db.String(200))
+
     item = db.relationship('Iteman', backref=db.backref('order_items', lazy=True))
 
 
-# ✅ Held Orders Model (For Holding Carts)
-class HeldCart(db.Model):
+class HeldCart(SyncMixin, db.Model):
     id = db.Column(db.Integer, primary_key=True)
     order_number = db.Column(db.String(20000), unique=True, index=True, nullable=True)
     customer_id = db.Column(db.Integer)
@@ -376,66 +429,59 @@ class HeldCart(db.Model):
     digital_printing_confirm = db.Column(db.String(200))
     large_format_confirm = db.Column(db.String(200))
     label_confirm = db.Column(db.String(200))
-    working_on_label = db.Column(db.String(200),default='not_started')
+    working_on_label = db.Column(db.String(200), default='not_started')
     working_on_id_label = db.Column(db.String(200))
-    working_on_large_format = db.Column(db.String(200),default='not_started')
+    working_on_large_format = db.Column(db.String(200), default='not_started')
     working_on_id_large_format = db.Column(db.String(200))
-    working_on_dtf = db.Column(db.String(200),default='not_started')
+    working_on_dtf = db.Column(db.String(200), default='not_started')
     working_on_id_dtf = db.Column(db.String(200))
-    working_on_digital_printing = db.Column(db.String(200),default='not_started')
+    working_on_digital_printing = db.Column(db.String(200), default='not_started')
     working_on_id_digital_printing = db.Column(db.String(200))
-    working_on_uv_dtf = db.Column(db.String(200),default='not_started')
+    working_on_uv_dtf = db.Column(db.String(200), default='not_started')
     working_on_id_uvdtf = db.Column(db.String(200))
-    # dtf_confirm = db.Column(db.String(200))
     food_confirm = db.Column(db.String(200))
     drink_confirm = db.Column(db.String(200))
     food_confirm_at = db.Column(db.String(200))
     drink_confirm_at = db.Column(db.String(200))
-    note= db.Column(db.String(1000000))
-    customer=db.Column(db.String(200))
-    delivery_status = db.Column(db.String(50), default='pending')  # pending, in_delivery, delivered
+    note = db.Column(db.String(1000000))
+    customer = db.Column(db.String(200))
+    delivery_status = db.Column(db.String(50), default='pending')
     delivered_by = db.Column(db.String(200))
     delivery_contact = db.Column(db.String(100))
     delivery_address = db.Column(db.String(500))
     delivery_note = db.Column(db.String(500))
     delivery_date = db.Column(db.DateTime)
-    working_on= db.Column(db.String(200),default='not_started')  # not_started, in_progress, completed  c
+    working_on = db.Column(db.String(200), default='not_started')
     working_on_id = db.Column(db.String(200))
     confirmed_by = db.Column(db.String(200))
     balance = db.Column(db.String(100))
     session = db.Column(db.String(200))
-
     payment_method = db.Column(db.String(200))
-# models.py
-# models.py
 
-# models.py - Updated ChatMessage with attachment support
-from datetime import datetime
-from flask_sqlalchemy import SQLAlchemy
-from sqlalchemy import Text
 
+# ============================================================
+# CHAT  (no SyncMixin — ephemeral, handled by Socket.IO)
+# ============================================================
 class ChatMessage(db.Model):
     __tablename__ = 'chat_messages'
-    
+
     id = db.Column(db.Integer, primary_key=True)
     sender_id = db.Column(db.Integer, db.ForeignKey('user.id'), nullable=False)
     receiver_id = db.Column(db.Integer, db.ForeignKey('user.id'), nullable=False)
-    message = db.Column(db.Text, nullable=True)  # ✅ Made nullable for file-only messages
+    message = db.Column(db.Text, nullable=True)
     room = db.Column(db.String(100))
-    timestamp = db.Column(db.DateTime, default=datetime.utcnow)
+    timestamp = db.Column(db.DateTime, default=lambda: datetime.now(timezone.utc))
     read = db.Column(db.Boolean, default=False)
-    
-    # ✅ New attachment fields
+
     attachment_name = db.Column(db.String(500), nullable=True)
-    attachment_type = db.Column(db.String(100), nullable=True)  # image/png, application/pdf, etc.
-    attachment_data = db.Column(db.Text, nullable=True)  # Base64 encoded data
+    attachment_type = db.Column(db.String(100), nullable=True)
+    attachment_data = db.Column(db.Text, nullable=True)   # base64
     attachment_size = db.Column(db.Integer, nullable=True)
     is_attachment = db.Column(db.Boolean, default=False)
-    
-    # Relationships
+
     sender = db.relationship('User', foreign_keys=[sender_id], backref='sent_messages')
     receiver = db.relationship('User', foreign_keys=[receiver_id], backref='received_messages')
-    
+
     def to_dict(self):
         return {
             'id': self.id,
@@ -447,11 +493,16 @@ class ChatMessage(db.Model):
             'read': self.read,
             'attachment_name': self.attachment_name,
             'attachment_type': self.attachment_type,
-            'attachment_data': self.attachment_data,  # Base64 data
+            'attachment_data': self.attachment_data,
             'attachment_size': self.attachment_size,
-            'is_attachment': self.is_attachment
+            'is_attachment': self.is_attachment,
         }
-class Payment(db.Model):
+
+
+# ============================================================
+# PAYMENTS
+# ============================================================
+class Payment(SyncMixin, db.Model):
     id = db.Column(db.Integer, primary_key=True)
     company_name = db.Column(db.String(1000000))
     refund_amount = db.Column(db.String(100))
@@ -474,9 +525,7 @@ class Payment(db.Model):
     created_by_id = db.Column(db.Integer, db.ForeignKey('user.id'))
 
 
-
-
-class PosPayment(db.Model):
+class PosPayment(SyncMixin, db.Model):
     id = db.Column(db.Integer, primary_key=True)
     company_name = db.Column(db.String(1000000))
     name = db.Column(db.String(255))
@@ -488,14 +537,36 @@ class PosPayment(db.Model):
     cashier = db.Column(db.String(100))
     customer = db.Column(db.String(400))
     phone = db.Column(db.String(400))
-    
     created_by_id = db.Column(db.Integer, db.ForeignKey('user.id'))
     session = db.Column(db.String(200))
     category = db.Column(db.String(200))
     cat = db.Column(db.String(200))
 
 
-class Item(db.Model):
+class EventPayment(SyncMixin, db.Model):
+    id = db.Column(db.Integer, primary_key=True)
+    name = db.Column(db.Text)
+    amount = db.Column(db.Text)
+    date = db.Column(db.Text)
+    note = db.Column(db.String(400))
+    balance = db.Column(db.String(400))
+    customer_name = db.Column(db.Text)
+    customer_phone = db.Column(db.String(400))
+    start_time = db.Column(db.Text)
+    end_time = db.Column(db.String(400))
+    company_name = db.Column(db.String(1000000))
+    received_by = db.Column(db.String(300))
+    status = db.Column(db.String(300))
+    created_date = db.Column(db.String(400))
+    created_by_id = db.Column(db.Integer, db.ForeignKey('user.id'))
+    session = db.Column(db.String(200))
+    method = db.Column(db.String(200))
+
+
+# ============================================================
+# EMPLOYEES / ATTENDANCE / RESERVATIONS / TODOS
+# ============================================================
+class Item(SyncMixin, db.Model):
     id = db.Column(db.Integer, primary_key=True)
     company_name = db.Column(db.String(1000000))
     item_name = db.Column(db.String(255))
@@ -517,10 +588,10 @@ class Item(db.Model):
     last_price = db.Column(db.String(100))
     last_quantity = db.Column(db.String(100))
     created_date = db.Column(db.DateTime)
-
     created_by_id = db.Column(db.Integer, db.ForeignKey('user.id'))
-    
-class Employee(db.Model):
+
+
+class Employee(SyncMixin, db.Model):
     id = db.Column(db.Integer, primary_key=True)
     company_name = db.Column(db.String(1000000))
     first_name = db.Column(db.String(400))
@@ -540,12 +611,14 @@ class Employee(db.Model):
     remark = db.Column(db.String(400))
     city = db.Column(db.String(400))
     created_by_id = db.Column(db.Integer, db.ForeignKey('user.id'))
+
     payment_by = db.relationship('SalaryPayment', foreign_keys='SalaryPayment.employee_id', lazy=True)
 
     def __repr__(self):
         return f"<Employee(id={self.id}, name={self.first_name} {self.last_name}, email={self.email})>"
 
-class Attendance(db.Model):
+
+class Attendance(SyncMixin, db.Model):
     id = db.Column(db.Integer, primary_key=True)
     company_name = db.Column(db.String(1000000))
     name = db.Column(db.String(400))
@@ -559,7 +632,8 @@ class Attendance(db.Model):
     def __repr__(self):
         return f"<Attendance(id={self.id}, name={self.name}, attendance={self.attendance})>"
 
-class Reservation(db.Model):
+
+class Reservation(SyncMixin, db.Model):
     id = db.Column(db.Integer, primary_key=True)
     name = db.Column(db.String(400))
     adult = db.Column(db.String(400))
@@ -582,7 +656,8 @@ class Reservation(db.Model):
     def __repr__(self):
         return f"<Reservation(id={self.id}, name={self.name}, room_number={self.room_number}, status={self.status})>"
 
-class Todo(db.Model):
+
+class Todo(SyncMixin, db.Model):
     id = db.Column(db.Integer, primary_key=True)
     name = db.Column(db.String(400))
     description = db.Column(db.String(400))
@@ -595,7 +670,11 @@ class Todo(db.Model):
     def __repr__(self):
         return f"<Todo(id={self.id}, name={self.name}, created_for={self.created_for})>"
 
-class Expenses(db.Model):
+
+# ============================================================
+# FINANCE
+# ============================================================
+class Expenses(SyncMixin, db.Model):
     id = db.Column(db.Integer, primary_key=True)
     name = db.Column(db.Text)
     amount = db.Column(db.Text)
@@ -610,28 +689,25 @@ class Expenses(db.Model):
 
     def __repr__(self):
         return f"<Expenses(id={self.id}, name={self.name}, amount={self.amount}, date={self.date})>"
-    
-class SalaryPayment(db.Model):
-    id = db.Column(db.Integer, primary_key=True)
 
+
+class SalaryPayment(SyncMixin, db.Model):
+    id = db.Column(db.Integer, primary_key=True)
     employee_id = db.Column(db.Integer, db.ForeignKey('employee.id'))
     employee_name = db.Column(db.String(200))
     position = db.Column(db.String(120))
-
     template_id = db.Column(db.Integer, db.ForeignKey('salary_template.id'))
-
     gross_salary = db.Column(db.Float)
     total_deductions = db.Column(db.Float)
     net_salary = db.Column(db.Float)
-
     session = db.Column(db.String(120))
     payment_method = db.Column(db.String(50))
-    payment_date = db.Column(db.DateTime, default=datetime.utcnow)
-
+    payment_date = db.Column(db.DateTime, default=lambda: datetime.now(timezone.utc))
     company_name = db.Column(db.String(1000000))
     created_by_id = db.Column(db.Integer, db.ForeignKey('user.id'))
 
-class GOP(db.Model):
+
+class GOP(SyncMixin, db.Model):
     id = db.Column(db.Integer, primary_key=True)
     name = db.Column(db.Text)
     amount = db.Column(db.Text)
@@ -645,7 +721,8 @@ class GOP(db.Model):
     def __repr__(self):
         return f"<GOP(id={self.id}, name={self.name}, amount={self.amount}, date={self.date})>"
 
-class Income(db.Model):
+
+class Income(SyncMixin, db.Model):
     id = db.Column(db.Integer, primary_key=True)
     name = db.Column(db.Text)
     amount = db.Column(db.Text)
@@ -664,12 +741,12 @@ class Income(db.Model):
     discount = db.Column(db.String(200))
     phone = db.Column(db.String(200))
     balance = db.Column(db.String(200))
-    
+
     def __repr__(self):
         return f"<Income(id={self.id}, name={self.name}, amount={self.amount}, date={self.date})>"
 
 
-class CanceldOrder(db.Model):
+class CanceldOrder(SyncMixin, db.Model):
     id = db.Column(db.Integer, primary_key=True)
     name = db.Column(db.Text)
     amount = db.Column(db.Text)
@@ -678,35 +755,12 @@ class CanceldOrder(db.Model):
     company_name = db.Column(db.String(1000000))
     created_date = db.Column(db.String(400))
     session = db.Column(db.String(200))
-   
+
     def __repr__(self):
         return f"<CanceldOrder(id={self.id}, name={self.name}, amount={self.amount}, date={self.date})>"
 
 
-class EventPayment(db.Model):
-    id = db.Column(db.Integer, primary_key=True)
-    name = db.Column(db.Text)
-    amount = db.Column(db.Text)
-    date = db.Column(db.Text)
-    note = db.Column(db.String(400))
-    balance = db.Column(db.String(400))
-    customer_name = db.Column(db.Text)
-    customer_phone = db.Column(db.String(400))
-    start_time = db.Column(db.Text)
-    end_time = db.Column(db.String(400))
-    company_name = db.Column(db.String(1000000))
-    received_by = db.Column(db.String(300))
-    status = db.Column(db.String(300))
-    created_date = db.Column(db.String(400))
-    created_by_id = db.Column(db.Integer, db.ForeignKey('user.id'))
-    session = db.Column(db.String(200))
-    method = db.Column(db.String(200))
-    
-    def __repr__(self):
-        return f"<Income(id={self.id}, name={self.name}, amount={self.amount}, date={self.date})>"
-    
-
-class FoodChef(db.Model):
+class FoodChef(SyncMixin, db.Model):
     id = db.Column(db.Integer, primary_key=True)
     name = db.Column(db.Text)
     food = db.Column(db.Text)
@@ -716,7 +770,8 @@ class FoodChef(db.Model):
     created_by_id = db.Column(db.String(400))
     session = db.Column(db.String(200))
 
-class Budget(db.Model):
+
+class Budget(SyncMixin, db.Model):
     id = db.Column(db.Integer, primary_key=True)
     name = db.Column(db.Text)
     amount = db.Column(db.Text)
@@ -729,7 +784,11 @@ class Budget(db.Model):
     def __repr__(self):
         return f"<Budget(id={self.id}, name={self.name}, amount={self.amount}, type={self.type})>"
 
-class Family(db.Model):
+
+# ============================================================
+# CATALOG (Family, Iteman, Unit, Category, Store, Department, Vendor)
+# ============================================================
+class Family(SyncMixin, db.Model):
     id = db.Column(db.Integer, primary_key=True)
     name = db.Column(db.Text)
     description = db.Column(db.Text)
@@ -739,7 +798,8 @@ class Family(db.Model):
     def __repr__(self):
         return f"<Family(id={self.id}, name={self.name}, description={self.description})>"
 
-class Iteman(db.Model):
+
+class Iteman(SyncMixin, db.Model):
     id = db.Column(db.Integer, primary_key=True)
     name = db.Column(db.Text)
     description = db.Column(db.Text)
@@ -752,13 +812,14 @@ class Iteman(db.Model):
     voided = db.Column(db.String(400))
     is_vip = db.Column(db.String(400))
     quantity = db.Column(db.String(1000000))
-    cocktail_setup = db.Column(JSON)  # Now using SQLAlchemy's JSON which works with SQLite
+    cocktail_setup = db.Column(JSON)
     company_name = db.Column(db.String(1000000))
 
     def __repr__(self):
         return f"<Iteman(id={self.id}, name={self.name}, price={self.price}, voided={self.voided})>"
 
-class Unit(db.Model):
+
+class Unit(SyncMixin, db.Model):
     id = db.Column(db.Integer, primary_key=True)
     name = db.Column(db.Text)
     description = db.Column(db.Text)
@@ -768,7 +829,23 @@ class Unit(db.Model):
     def __repr__(self):
         return f"<Unit(id={self.id}, name={self.name})>"
 
-class ReceivedItem(db.Model):
+
+class Category(SyncMixin, db.Model):
+    id = db.Column(db.Integer, primary_key=True)
+    name = db.Column(db.Text)
+    description = db.Column(db.Text)
+    company_name = db.Column(db.String(1000000))
+    created_date = db.Column(db.String(400))
+    created_by_id = db.Column(db.Integer, db.ForeignKey('user.id'))
+
+    def __repr__(self):
+        return f"<Category(id={self.id}, name={self.name}, description={self.description})>"
+
+
+# ============================================================
+# STOCK / INVENTORY
+# ============================================================
+class ReceivedItem(SyncMixin, db.Model):
     id = db.Column(db.Integer, primary_key=True)
     name = db.Column(db.Text)
     company_name = db.Column(db.String(1000000))
@@ -779,13 +856,14 @@ class ReceivedItem(db.Model):
 
     def __repr__(self):
         return f"<ReceivedItem(id={self.id}, name={self.name}, quantity={self.quantity})>"
-    
-class Customer(db.Model):
+
+
+class Customer(SyncMixin, db.Model):
     id = db.Column(db.Integer, primary_key=True)
     customer_id = db.Column(db.String(20), unique=True, nullable=False)
     firstname = db.Column(db.Text)
-    email=  db.Column(db.String(400))
-    dob=  db.Column(db.String(400))
+    email = db.Column(db.String(400))
+    dob = db.Column(db.String(400))
     company_name = db.Column(db.String(1000000))
     lastname = db.Column(db.Text)
     created_date = db.Column(db.String(400))
@@ -793,20 +871,16 @@ class Customer(db.Model):
     coupon_value = db.Column(db.String(400))
     coupon_applied = db.Column(db.String(400))
     created_by = db.Column(db.String(400))
+
     def __init__(self, **kwargs):
         super(Customer, self).__init__(**kwargs)
         if not self.customer_id:
             self.customer_id = self.generate_customer_id()
-    
+
     @staticmethod
     def generate_customer_id(prefix="AFG"):
-        """Generate customer ID with custom prefix"""
-        # Get count of existing customers
         count = Customer.query.count()
-        
-        # If there are existing customers, get the max number
         if count > 0:
-            # Get all customer IDs and extract numbers
             customers = Customer.query.with_entities(Customer.customer_id).all()
             numbers = []
             import re
@@ -815,18 +889,13 @@ class Customer(db.Model):
                     match = re.search(r'(\d+)', c.customer_id)
                     if match:
                         numbers.append(int(match.group(1)))
-            
-            if numbers:
-                next_number = max(numbers) + 1
-            else:
-                next_number = count + 1
+            next_number = max(numbers) + 1 if numbers else count + 1
         else:
             next_number = 1
-        
-        # Format: prefix + 3-digit number (padded with zeros)
         return f"{prefix}{next_number:03d}"
 
-class Stock(db.Model):
+
+class Stock(SyncMixin, db.Model):
     id = db.Column(db.Integer, primary_key=True)
     name = db.Column(db.Text)
     store = db.Column(db.Text)
@@ -837,9 +906,9 @@ class Stock(db.Model):
 
     def __repr__(self):
         return f"<Stock(id={self.id}, name={self.name}, store={self.store}, quantity={self.quantity})>"
-    
 
-class StockUsage(db.Model):
+
+class StockUsage(SyncMixin, db.Model):
     id = db.Column(db.Integer, primary_key=True)
     name = db.Column(db.Text)
     store = db.Column(db.Text)
@@ -850,9 +919,7 @@ class StockUsage(db.Model):
     session = db.Column(db.String(100))
 
 
-
-
-class returnRequest(db.Model):
+class returnRequest(SyncMixin, db.Model):
     id = db.Column(db.Integer, primary_key=True)
     item = db.Column(db.Text)
     item_id = db.Column(db.Text)
@@ -866,7 +933,8 @@ class returnRequest(db.Model):
     def __repr__(self):
         return f"<ReturnRequest(id={self.id}, item={self.item}, quantity={self.quantity}, status={self.status})>"
 
-class Store(db.Model):
+
+class Store(SyncMixin, db.Model):
     id = db.Column(db.Integer, primary_key=True)
     name = db.Column(db.Text)
     category = db.Column(db.Text)
@@ -877,7 +945,8 @@ class Store(db.Model):
     def __repr__(self):
         return f"<Store(id={self.id}, name={self.name}, category={self.category})>"
 
-class StockTransfer(db.Model):
+
+class StockTransfer(SyncMixin, db.Model):
     id = db.Column(db.Integer, primary_key=True)
     name = db.Column(db.Text)
     department = db.Column(db.Text)
@@ -887,9 +956,9 @@ class StockTransfer(db.Model):
 
     def __repr__(self):
         return f"<StockTransfer(id={self.id}, name={self.name}, quantity={self.quantity})>"
-    
 
-class StockTransferOut(db.Model):
+
+class StockTransferOut(SyncMixin, db.Model):
     id = db.Column(db.Integer, primary_key=True)
     name = db.Column(db.Text)
     department = db.Column(db.Text)
@@ -900,7 +969,8 @@ class StockTransferOut(db.Model):
     def __repr__(self):
         return f"<StockTransferOut(id={self.id}, name={self.name}, quantity={self.quantity})>"
 
-class Department(db.Model):
+
+class Department(SyncMixin, db.Model):
     id = db.Column(db.Integer, primary_key=True)
     name = db.Column(db.Text)
     description = db.Column(db.Text)
@@ -911,7 +981,8 @@ class Department(db.Model):
     def __repr__(self):
         return f"<Department(id={self.id}, name={self.name}, hod={self.hod})>"
 
-class Vendor(db.Model):
+
+class Vendor(SyncMixin, db.Model):
     id = db.Column(db.Integer, primary_key=True)
     name = db.Column(db.Text)
     phone = db.Column(db.Text)
@@ -922,19 +993,11 @@ class Vendor(db.Model):
     def __repr__(self):
         return f"<Vendor(id={self.id}, name={self.name}, phone={self.phone})>"
 
-class Category(db.Model):
-    id = db.Column(db.Integer, primary_key=True)
-    name = db.Column(db.Text)
-    description = db.Column(db.Text)
-    company_name = db.Column(db.String(1000000))
-    created_date = db.Column(db.String(400))
-    created_by_id = db.Column(db.Integer, db.ForeignKey('user.id'))
 
-    def __repr__(self):
-        return f"<Category(id={self.id}, name={self.name}, description={self.description})>"
-    
-    
-class SalaryTemplate(db.Model):
+# ============================================================
+# HR / PAYROLL
+# ============================================================
+class SalaryTemplate(SyncMixin, db.Model):
     id = db.Column(db.Integer, primary_key=True)
     name = db.Column(db.String(120), nullable=False)
     position = db.Column(db.String(120))
@@ -942,26 +1005,31 @@ class SalaryTemplate(db.Model):
     earnings = db.Column(db.JSON)
     deductions = db.Column(db.JSON)
     payment_link = db.relationship('SalaryPayment', backref='salary_template', lazy=True)
-    
-    created_at = db.Column(db.DateTime, default=datetime.utcnow)
-    
+    created_at = db.Column(db.DateTime, default=lambda: datetime.now(timezone.utc))
 
-class AccountGroup(db.Model):
+
+# ============================================================
+# ACCOUNTING
+# ============================================================
+class AccountGroup(SyncMixin, db.Model):
     id = db.Column(db.Integer, primary_key=True)
     name = db.Column(db.Text)
     subcategory = db.Column(db.String(400))
     created_date = db.Column(db.String(400))
-    
-class Account(db.Model):
+
+
+class Account(SyncMixin, db.Model):
     id = db.Column(db.Integer, primary_key=True)
     name = db.Column(db.Text)
     amount = db.Column(db.Text)
     subcategory = db.Column(db.String(400))
     created_date = db.Column(db.String(400))
-  
 
 
-class PurchaseRequest(db.Model):
+# ============================================================
+# PROCUREMENT
+# ============================================================
+class PurchaseRequest(SyncMixin, db.Model):
     id = db.Column(db.Integer, primary_key=True)
     item = db.Column(db.Text)
     requested_by = db.Column(db.Text)
@@ -980,7 +1048,8 @@ class PurchaseRequest(db.Model):
     def __repr__(self):
         return f"<PurchaseRequest(id={self.id}, item={self.item}, requested_by={self.requested_by}, status={self.status})>"
 
-class PurchaseOrder(db.Model):
+
+class PurchaseOrder(SyncMixin, db.Model):
     id = db.Column(db.Integer, primary_key=True)
     item = db.Column(db.Text)
     company_name = db.Column(db.String(1000000))
@@ -991,81 +1060,76 @@ class PurchaseOrder(db.Model):
 
     def __repr__(self):
         return f"<PurchaseOrder(id={self.id}, item={self.item}, quantity={self.quantity})>"
-    
 
-class Cart(db.Model):
+
+class Cart(SyncMixin, db.Model):
     id = db.Column(db.Integer, primary_key=True)
     requested_by = db.Column(db.String(255))
     company_name = db.Column(db.String(255))
     created_date = db.Column(db.String(100))
     status = db.Column(db.String(100), default='Pending')
 
-    # Relationship to link to PurchaseRequest
     requests = db.relationship('PurchaseRequest', backref='cart', lazy=True)
 
 
-# Add these models to your existing models.py file
-
-class BulkMessage(db.Model):
-    """Model for storing bulk messages"""
+# ============================================================
+# MESSAGING / SMS
+# ============================================================
+class BulkMessage(SyncMixin, db.Model):
     id = db.Column(db.Integer, primary_key=True)
     company_name = db.Column(db.String(1000000))
     subject = db.Column(db.String(500))
     message = db.Column(db.Text)
-    message_type = db.Column(db.String(50))  # 'sms', 'email', 'both'
-    recipient_type = db.Column(db.String(50))  # 'customers', 'employees', 'all', 'specific'
+    message_type = db.Column(db.String(50))
+    recipient_type = db.Column(db.String(50))
     recipient_count = db.Column(db.Integer, default=0)
     sent_count = db.Column(db.Integer, default=0)
     failed_count = db.Column(db.Integer, default=0)
-    status = db.Column(db.String(50), default='pending')  # pending, sending, completed, failed
+    status = db.Column(db.String(50), default='pending')
     scheduled_for = db.Column(db.DateTime, nullable=True)
     sent_at = db.Column(db.DateTime, nullable=True)
     created_by = db.Column(db.String(255))
     created_at = db.Column(db.DateTime, default=lambda: datetime.now(timezone.utc))
-    recipients = db.Column(db.Text)  # JSON string of recipient details
-    
+    recipients = db.Column(db.Text)
+
     def __repr__(self):
         return f"<BulkMessage(id={self.id}, subject={self.subject}, type={self.message_type}, status={self.status})>"
 
-class MessageRecipient(db.Model):
-    """Model for tracking individual message recipients"""
+
+class MessageRecipient(SyncMixin, db.Model):
     id = db.Column(db.Integer, primary_key=True)
     bulk_message_id = db.Column(db.Integer, db.ForeignKey('bulk_message.id'))
     recipient_name = db.Column(db.String(255))
     recipient_phone = db.Column(db.String(50))
     recipient_email = db.Column(db.String(255))
     recipient_role = db.Column(db.String(50))
-    message_type = db.Column(db.String(50))  # 'sms', 'email', 'both'
+    message_type = db.Column(db.String(50))
     sent = db.Column(db.Boolean, default=False)
     sent_at = db.Column(db.DateTime, nullable=True)
-    status = db.Column(db.String(50), default='pending')  # pending, sent, failed
+    status = db.Column(db.String(50), default='pending')
     error_message = db.Column(db.Text, nullable=True)
-    
-    # Relationship
+
     bulk_message = db.relationship('BulkMessage', backref='recipients_list')
-    
+
     def __repr__(self):
         return f"<MessageRecipient(id={self.id}, name={self.recipient_name}, sent={self.sent})>"
 
 
-
-class Sms(db.Model):
+class Sms(SyncMixin, db.Model):
     id = db.Column(db.Integer, primary_key=True)
     message = db.Column(db.String(2000000))
     receiver = db.Column(db.Float, nullable=False)
     created_at = db.Column(db.DateTime, default=lambda: datetime.now(timezone.utc))
     status = db.Column(db.String(1000000))
-  
 
-class SmsBundle(db.Model):
+
+class SmsBundle(SyncMixin, db.Model):
     id = db.Column(db.Integer, primary_key=True)
     main_size = db.Column(db.String(2000000))
     size = db.Column(db.String(2000000))
-  
-# models.py - Add these new models
 
-class SmsBundleTopUp(db.Model):
-    """Records every bundle purchase / top-up transaction."""
+
+class SmsBundleTopUp(SyncMixin, db.Model):
     id = db.Column(db.Integer, primary_key=True)
     company_name = db.Column(db.String(1000000))
     package_name = db.Column(db.String(200))
@@ -1073,16 +1137,13 @@ class SmsBundleTopUp(db.Model):
     amount = db.Column(db.Float, nullable=False)
     payment_method = db.Column(db.String(100))
     reference = db.Column(db.String(200), unique=True)
-    status = db.Column(db.String(50), default='pending')  # pending, completed, failed
+    status = db.Column(db.String(50), default='pending')
     previous_balance = db.Column(db.Integer, default=0)
     new_balance = db.Column(db.Integer, default=0)
     created_by = db.Column(db.String(255))
     created_at = db.Column(db.DateTime, default=lambda: datetime.now(timezone.utc))
     completed_at = db.Column(db.DateTime, nullable=True)
     note = db.Column(db.Text)
-
-    def __repr__(self):
-        return f"<SmsBundleTopUp(id={self.id}, units={self.units}, amount={self.amount}, status={self.status})>"
 
     def to_dict(self):
         return {
@@ -1102,21 +1163,17 @@ class SmsBundleTopUp(db.Model):
         }
 
 
-class SmsBundleRedeem(db.Model):
-    """Records every bundle redeem (voucher/code) transaction."""
+class SmsBundleRedeem(SyncMixin, db.Model):
     id = db.Column(db.Integer, primary_key=True)
     company_name = db.Column(db.String(1000000))
     redeem_code = db.Column(db.String(100), nullable=False)
     units_redeemed = db.Column(db.Integer, nullable=False)
     previous_balance = db.Column(db.Integer, default=0)
     new_balance = db.Column(db.Integer, default=0)
-    status = db.Column(db.String(50), default='completed')  # completed, failed, invalid
+    status = db.Column(db.String(50), default='completed')
     redeemed_by = db.Column(db.String(255))
     redeemed_at = db.Column(db.DateTime, default=lambda: datetime.now(timezone.utc))
     error_message = db.Column(db.Text)
-
-    def __repr__(self):
-        return f"<SmsBundleRedeem(id={self.id}, code={self.redeem_code}, units={self.units_redeemed})>"
 
     def to_dict(self):
         return {
@@ -1132,8 +1189,7 @@ class SmsBundleRedeem(db.Model):
         }
 
 
-class SmsRedeemVoucher(db.Model):
-    """Pre-generated redeem vouchers/codes that can be sold or issued."""
+class SmsRedeemVoucher(SyncMixin, db.Model):
     id = db.Column(db.Integer, primary_key=True)
     company_name = db.Column(db.String(1000000))
     code = db.Column(db.String(100), unique=True, nullable=False)
@@ -1145,30 +1201,23 @@ class SmsRedeemVoucher(db.Model):
     created_at = db.Column(db.DateTime, default=lambda: datetime.now(timezone.utc))
     expires_at = db.Column(db.DateTime, nullable=True)
 
-    def __repr__(self):
-        return f"<SmsRedeemVoucher(id={self.id}, code={self.code}, units={self.units}, used={self.is_used})>"
-
 
 # ============================================================
-# TAX MANAGEMENT MODELS
+# TAX
 # ============================================================
-
-class TaxRate(db.Model):
-    """A single configurable tax rate (e.g. VAT, NHIL, GETFund)."""
+class TaxRate(SyncMixin, db.Model):
     id = db.Column(db.Integer, primary_key=True)
     company_name = db.Column(db.String(1000000))
-    name = db.Column(db.String(200), nullable=False)          # "VAT", "NHIL", etc.
-    short_code = db.Column(db.String(50))                     # "VAT", "NHIL"
-    rate = db.Column(db.Float, nullable=False)                # percent, e.g. 15.0
+    name = db.Column(db.String(200), nullable=False)
+    short_code = db.Column(db.String(50))
+    rate = db.Column(db.Float, nullable=False)
     description = db.Column(db.Text)
     is_active = db.Column(db.Boolean, default=True)
-    is_default = db.Column(db.Boolean, default=False)         # seeded defaults
-    applies_to = db.Column(db.String(50), default='all')      # 'all', 'food', 'bar', 'printing', etc.
+    is_default = db.Column(db.Boolean, default=False)
+    applies_to = db.Column(db.String(50), default='all')
     display_order = db.Column(db.Integer, default=0)
     created_by = db.Column(db.String(255))
     created_at = db.Column(db.DateTime, default=lambda: datetime.now(timezone.utc))
-    updated_at = db.Column(db.DateTime, default=lambda: datetime.now(timezone.utc),
-                           onupdate=lambda: datetime.now(timezone.utc))
 
     def to_dict(self):
         return {
@@ -1186,18 +1235,15 @@ class TaxRate(db.Model):
         }
 
 
-class TaxConfiguration(db.Model):
-    """Company-level tax behaviour settings."""
+class TaxConfiguration(SyncMixin, db.Model):
     id = db.Column(db.Integer, primary_key=True)
     company_name = db.Column(db.String(1000000), unique=True)
-    tax_inclusive = db.Column(db.Boolean, default=False)      # prices include tax?
-    rounding_mode = db.Column(db.String(20), default='half_up')  # half_up | floor | ceil
+    tax_inclusive = db.Column(db.Boolean, default=False)
+    rounding_mode = db.Column(db.String(20), default='half_up')
     rounding_places = db.Column(db.Integer, default=2)
-    tax_number = db.Column(db.String(100))                    # company TIN/VAT number
+    tax_number = db.Column(db.String(100))
     show_tax_on_receipt = db.Column(db.Boolean, default=True)
     updated_by = db.Column(db.String(255))
-    updated_at = db.Column(db.DateTime, default=lambda: datetime.now(timezone.utc),
-                           onupdate=lambda: datetime.now(timezone.utc))
 
     def to_dict(self):
         return {
@@ -1211,19 +1257,19 @@ class TaxConfiguration(db.Model):
         }
 
 
-
-
+# ============================================================
+# PRINT LOG  (append-only — no SyncMixin needed)
+# ============================================================
 class PrintJobLog(db.Model):
-    """Windows print-spooler log entries pushed from each computer."""
     __tablename__ = 'print_job_log'
 
     id = db.Column(db.Integer, primary_key=True)
     company_name = db.Column(db.String(255), index=True)
-    computer_name = db.Column(db.String(255), index=True)   # which PC sent it
-    dedup_key = db.Column(db.String(400), unique=True, nullable=False)  # computer|record_id|time
+    computer_name = db.Column(db.String(255), index=True)
+    dedup_key = db.Column(db.String(400), unique=True, nullable=False)
 
     event_record_id = db.Column(db.BigInteger)
-    event_time = db.Column(db.DateTime, index=True)         # UTC time the job printed
+    event_time = db.Column(db.DateTime, index=True)
     job_id = db.Column(db.Integer)
     document_name = db.Column(db.Text)
     user_name = db.Column(db.String(255))
@@ -1232,7 +1278,6 @@ class PrintJobLog(db.Model):
     port = db.Column(db.String(100))
     size_bytes = db.Column(db.BigInteger)
     pages_printed = db.Column(db.Integer)
-
     received_at = db.Column(db.DateTime, default=lambda: datetime.now(timezone.utc))
 
     def to_dict(self):
@@ -1249,5 +1294,82 @@ class PrintJobLog(db.Model):
         }
 
 
+# ============================================================
+# MODEL REGISTRY — used by the sync worker
+# ============================================================
+# IMPORTANT: order matters! Parents must appear BEFORE children
+# so that FK dependencies are satisfied during push/pull.
+SYNC_MODELS = [
+    # Users & people
+    "User", "Customer", "Employee",
 
+    # Hotel
+    "RoomType", "Rooms", "Guests", "Booking", "Reservation",
+    "Payment", "Refund", "Wifi", "Session",
 
+    # Catalog
+    "Family", "Category", "Unit", "Iteman", "Item",
+    "Store", "Department", "Vendor",
+
+    # POS / orders
+    "Order", "OrderItem", "HeldCart", "Credit",
+    "PosPayment", "EventPayment", "CanceldOrder",
+
+    # HR / payroll
+    "Attendance", "SalaryTemplate", "SalaryPayment",
+
+    # Finance
+    "Income", "Expenses", "Budget", "GOP", "Account", "AccountGroup",
+    "Transaction", "Loan", "Insurance", "Card",
+
+    # Inventory
+    "Stock", "StockUsage", "StockTransfer", "StockTransferOut",
+    "ReceivedItem", "returnRequest", "PurchaseRequest", "PurchaseOrder", "Cart",
+
+    # Misc
+    "Task", "RoomReport", "Messager", "Todo", "FoodChef",
+
+    # SMS / messaging
+    "Sms", "SmsBundle", "SmsBundleTopUp", "SmsBundleRedeem", "SmsRedeemVoucher",
+    "BulkMessage", "MessageRecipient",
+
+    # Tax
+    "TaxRate", "TaxConfiguration",
+]
+
+__all__ = [
+    "db", "migrate", "SyncMixin", "SyncMeta", "SYNC_MODELS",
+    # User
+    "User",
+    # Hotel
+    "RoomType", "Rooms", "Guests", "Booking", "Refund", "Wifi", "Session",
+    "Reservation",
+    # POS
+    "Order", "OrderItem", "HeldCart", "Credit",
+    # Payments
+    "Payment", "PosPayment", "EventPayment",
+    # Chat
+    "ChatMessage",
+    # HR
+    "Employee", "Attendance", "SalaryTemplate", "SalaryPayment",
+    # Catalog
+    "Family", "Iteman", "Unit", "Category", "Store", "Department", "Vendor",
+    "Item",
+    # Inventory
+    "ReceivedItem", "Customer", "Stock", "StockUsage", "returnRequest",
+    "StockTransfer", "StockTransferOut",
+    # Finance
+    "Expenses", "GOP", "Income", "CanceldOrder", "FoodChef", "Budget",
+    "AccountGroup", "Account", "Transaction", "Loan", "Insurance", "Card",
+    # Procurement
+    "PurchaseRequest", "PurchaseOrder", "Cart",
+    # Misc
+    "Task", "RoomReport", "Messager", "Todo",
+    # Messaging
+    "BulkMessage", "MessageRecipient",
+    "Sms", "SmsBundle", "SmsBundleTopUp", "SmsBundleRedeem", "SmsRedeemVoucher",
+    # Tax
+    "TaxRate", "TaxConfiguration",
+    # Print
+    "PrintJobLog",
+]
