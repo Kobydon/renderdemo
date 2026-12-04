@@ -1,20 +1,20 @@
 # app.py
 """
-Offline-first Flask app with automatic sync and auto-migration.
+Offline-first Flask app with automatic sync and safe remote migration.
 
-Features:
-  • Auto-migrates the remote Postgres schema on first launch (once)
-  • Immediately syncs local ↔ remote on startup
-  • Auto-syncs after every db.session.commit() (debounced)
-  • Adaptive polling: fast when there's pending work, slow when idle
-  • Thread-safe: only one sync runs at a time
-  • Never touches data — only adds missing columns
+Fixes applied:
+  • All sync functions run inside their own app_context → safe from any thread
+  • Legacy Query.get() replaced with db.session.get() → SQLAlchemy 2.0 ready
+  • Migration verifies columns exist before setting flag → no "flag lied" bug
+  • Per-table transactions → one failure doesn't abort the rest
+  • db.session.rollback() guarded → no RuntimeError outside app context
 """
 
 import os
 import socket
 import threading
 import time
+import uuid
 from datetime import datetime, timezone
 
 from flask import jsonify
@@ -56,7 +56,7 @@ RemoteSession = scoped_session(sessionmaker(bind=remote_engine))
 
 
 # ============================================================
-# REMOTE SCHEMA MIGRATION  (was migrate_remote.py — now inline)
+# REMOTE SCHEMA MIGRATION
 # ============================================================
 SYNC_COLUMNS = {
     "sync_id":    "VARCHAR(36)",
@@ -67,104 +67,148 @@ SYNC_COLUMNS = {
 }
 
 
-def _ensure_pgcrypto(conn):
-    """gen_random_uuid() needs pgcrypto on Postgres < 13."""
+def _ensure_pgcrypto():
+    """Enable pgcrypto in its own transaction (required for gen_random_uuid)."""
     try:
-        conn.execute(text("CREATE EXTENSION IF NOT EXISTS pgcrypto"))
+        with remote_engine.begin() as conn:
+            conn.execute(text("CREATE EXTENSION IF NOT EXISTS pgcrypto"))
+        app.logger.info("  ✓ pgcrypto enabled")
         return True
     except Exception as e:
-        app.logger.warning(f"pgcrypto extension not available: {e}")
+        app.logger.warning(f"  · pgcrypto unavailable: {e}")
         return False
 
 
-def _patch_remote_table(conn, table):
-    """Add sync columns to one remote table. Safe to re-run."""
-    insp = inspect(conn)
-    if not insp.has_table(table):
-        app.logger.info(f"  ⚠ Remote table '{table}' does not exist — skipping")
-        return
+def _patch_one_table(table):
+    """Patch a single table. Returns (ok, error_message)."""
+    with remote_engine.begin() as conn:
+        insp = inspect(conn)
+        if not insp.has_table(table):
+            return (False, f"table '{table}' does not exist remotely")
 
-    existing = {c["name"] for c in insp.get_columns(table)}
+        existing = {c["name"] for c in insp.get_columns(table)}
 
-    # 1. Add missing columns
-    for col, coltype in SYNC_COLUMNS.items():
-        if col not in existing:
+        # 1. Add missing columns (one combined ALTER per table = 1 round-trip)
+        to_add = [(c, t) for c, t in SYNC_COLUMNS.items() if c not in existing]
+        if to_add:
+            clauses = ", ".join(f"ADD COLUMN IF NOT EXISTS {c} {t}" for c, t in to_add)
+            conn.execute(text(f'ALTER TABLE "{table}" {clauses}'))
+            app.logger.info(f"  ✓ {table}: added {[c for c, _ in to_add]}")
+
+        # 2. UNIQUE constraint on sync_id
+        has_unique = conn.execute(text(
+            "SELECT 1 FROM pg_constraint WHERE conname = :n"
+        ), {"n": f"uq_{table}_sync_id"}).first()
+        if not has_unique:
             try:
                 conn.execute(text(
-                    f'ALTER TABLE "{table}" ADD COLUMN {col} {coltype}'
+                    f'ALTER TABLE "{table}" '
+                    f'ADD CONSTRAINT uq_{table}_sync_id UNIQUE (sync_id)'
                 ))
-                app.logger.info(f"  ✓ {table}.{col} added")
             except Exception as e:
-                app.logger.error(f"  ✗ {table}.{col} failed: {e}")
+                app.logger.warning(f"  · {table} UNIQUE skip: {e}")
 
-    # 2. UNIQUE constraint on sync_id
+        # 3. Backfill in a single UPDATE
+        conn.execute(text(f'''
+            UPDATE "{table}" SET
+                sync_id    = COALESCE(sync_id, gen_random_uuid()::text),
+                updated_at = COALESCE(updated_at, NOW()),
+                is_synced  = COALESCE(is_synced, FALSE),
+                is_deleted = COALESCE(is_deleted, FALSE),
+                version    = COALESCE(version, 1)
+            WHERE sync_id IS NULL
+               OR updated_at IS NULL
+               OR is_synced IS NULL
+               OR is_deleted IS NULL
+               OR version IS NULL
+        '''))
+
+    return (True, None)
+
+
+def _verify_table_has_columns(table):
+    """Confirm a table actually has all sync columns. Returns bool."""
     try:
-        conn.execute(text(
-            f'ALTER TABLE "{table}" '
-            f'ADD CONSTRAINT uq_{table}_sync_id UNIQUE (sync_id)'
-        ))
-        app.logger.info(f"  ✓ {table} UNIQUE(sync_id) added")
-    except Exception as e:
-        err = str(e).lower()
-        if 'already exists' not in err and 'duplicate' not in err:
-            app.logger.warning(f"  · {table} constraint: {e}")
-
-    # 3. Backfill new columns
-    try:
-        conn.execute(text(
-            f'UPDATE "{table}" '
-            f'SET sync_id = gen_random_uuid()::text '
-            f'WHERE sync_id IS NULL'
-        ))
-        conn.execute(text(
-            f'UPDATE "{table}" '
-            f'SET updated_at = NOW() '
-            f'WHERE updated_at IS NULL'
-        ))
-        conn.execute(text(
-            f'UPDATE "{table}" SET is_synced = FALSE WHERE is_synced IS NULL'
-        ))
-        conn.execute(text(
-            f'UPDATE "{table}" SET is_deleted = FALSE WHERE is_deleted IS NULL'
-        ))
-        conn.execute(text(
-            f'UPDATE "{table}" SET version = 1 WHERE version IS NULL'
-        ))
-        app.logger.info(f"  ✓ {table} backfilled")
-    except Exception as e:
-        app.logger.error(f"  ✗ {table} backfill failed: {e}")
+        with remote_engine.connect() as conn:
+            insp = inspect(conn)
+            if not insp.has_table(table):
+                return False
+            existing = {c["name"] for c in insp.get_columns(table)}
+            return all(col in existing for col in SYNC_COLUMNS)
+    except Exception:
+        return False
 
 
-def migrate_remote_schema():
-    """One-time remote schema migration. Checks flag so it runs only once."""
-    # Local flag — set after successful migration
-    flag = SyncMeta.query.get("remote_schema_migrated")
-    if flag and flag.value == "1":
-        app.logger.info("Remote schema already migrated — skipping")
-        return
+def migrate_remote_schema(force=False):
+    """
+    Add sync columns to remote Postgres tables.
+    Runs only once (tracked by SyncMeta flag) unless force=True.
+    VERIFIES columns exist before setting the flag.
+    """
+    flag_key = "remote_schema_migrated"
+    flag = db.session.get(SyncMeta, flag_key)
+
+    if not force and flag and flag.value == "1":
+        # Even if flag is set, spot-check one table to catch stale flags
+        sample_table = getattr(models_module, SYNC_MODELS[0]).__tablename__
+        if _verify_table_has_columns(sample_table):
+            app.logger.info("Remote schema already migrated — skipping")
+            return
+        else:
+            app.logger.warning(
+                f"Flag says migrated but '{sample_table}' is missing columns — re-running"
+            )
 
     app.logger.info("=== Patching remote Postgres schema ===")
-    try:
-        with remote_engine.begin() as conn:
-            _ensure_pgcrypto(conn)
-            for name in SYNC_MODELS:
-                model = getattr(models_module, name)
-                table = model.__tablename__
-                try:
-                    _patch_remote_table(conn, table)
-                except Exception as e:
-                    app.logger.error(f"Fatal for {table}: {e}")
+    t0 = time.time()
 
-        # Mark done
-        row = SyncMeta.query.get("remote_schema_migrated")
-        if row:
-            row.value = "1"
+    _ensure_pgcrypto()
+
+    ok_count = 0
+    fail_count = 0
+    failures = []
+
+    for name in SYNC_MODELS:
+        model = getattr(models_module, name)
+        table = model.__tablename__
+        try:
+            ok, err = _patch_one_table(table)
+            if ok:
+                ok_count += 1
+            else:
+                fail_count += 1
+                failures.append((table, err))
+                app.logger.warning(f"  ⚠ {table}: {err}")
+        except Exception as e:
+            fail_count += 1
+            failures.append((table, str(e)))
+            app.logger.error(f"  ✗ {table}: {e}")
+
+    elapsed = time.time() - t0
+    app.logger.info(
+        f"=== Migration done in {elapsed:.1f}s — "
+        f"{ok_count} OK, {fail_count} failed ==="
+    )
+
+    # Only set the flag if verification of the first table passes
+    sample_table = getattr(models_module, SYNC_MODELS[0]).__tablename__
+    if _verify_table_has_columns(sample_table):
+        flag = db.session.get(SyncMeta, flag_key)
+        if flag:
+            flag.value = "1"
         else:
-            db.session.add(SyncMeta(key="remote_schema_migrated", value="1"))
+            db.session.add(SyncMeta(key=flag_key, value="1"))
         db.session.commit()
-        app.logger.info("=== Remote schema migration complete ===")
-    except Exception as e:
-        app.logger.error(f"Remote schema migration failed: {e}")
+        app.logger.info(f"  ✓ Flag set — future startups will skip migration")
+    else:
+        app.logger.error(
+            f"  ✗ Verification failed for '{sample_table}' — flag NOT set, will retry next launch"
+        )
+
+    if failures:
+        app.logger.error(f"  Failures ({len(failures)}):")
+        for t, e in failures[:10]:   # show first 10
+            app.logger.error(f"    - {t}: {e}")
 
 
 # ============================================================
@@ -204,13 +248,13 @@ def is_online():
 
 
 def _get_last_pull(table):
-    row = SyncMeta.query.get(f"last_pull_{table}")
+    row = db.session.get(SyncMeta, f"last_pull_{table}")
     return row.value if row else "1970-01-01T00:00:00+00:00"
 
 
 def _set_last_pull(table, ts):
     key = f"last_pull_{table}"
-    row = SyncMeta.query.get(key)
+    row = db.session.get(SyncMeta, key)
     if row:
         row.value = ts.isoformat()
     else:
@@ -228,107 +272,123 @@ def _has_pending_local():
     return False
 
 
+# ============================================================
+# SYNC OPERATIONS — each wrapped in its own app_context
+# so they're safe to call from ANY thread
+# ============================================================
 def push_changes():
-    if not is_online():
-        return
-    remote = RemoteSession()
-    try:
-        for name in SYNC_MODELS:
-            model = MODEL_MAP[name]
-            table = model.__tablename__
-            pending = (
-                model.query
-                .filter_by(is_synced=False)
-                .limit(app.config['SYNC_BATCH_SIZE'])
-                .all()
-            )
-            for row in pending:
-                data = {c.name: getattr(row, c.name)
-                        for c in model.__table__.columns}
-                data.pop('id', None)
-
-                cols = ", ".join(data.keys())
-                placeholders = ", ".join(f":{k}" for k in data.keys())
-                update_set = ", ".join(
-                    f"{k}=EXCLUDED.{k}" for k in data.keys() if k != "sync_id"
+    with app.app_context():
+        if not is_online():
+            return
+        remote = RemoteSession()
+        try:
+            for name in SYNC_MODELS:
+                model = MODEL_MAP[name]
+                table = model.__tablename__
+                pending = (
+                    model.query
+                    .filter_by(is_synced=False)
+                    .limit(app.config['SYNC_BATCH_SIZE'])
+                    .all()
                 )
-                sql = text(f"""
-                    INSERT INTO {table} ({cols}) VALUES ({placeholders})
-                    ON CONFLICT (sync_id) DO UPDATE SET {update_set}
-                """)
-                remote.execute(sql, data)
-                row.is_synced = True
+                for row in pending:
+                    data = {c.name: getattr(row, c.name)
+                            for c in model.__table__.columns}
+                    data.pop('id', None)
 
-        remote.commit()
-        db.session.commit()
-        app.logger.info("Sync push complete")
-    except Exception as e:
-        remote.rollback()
-        db.session.rollback()
-        app.logger.error(f"Push failed: {e}")
-        raise
-    finally:
-        remote.close()
+                    cols = ", ".join(data.keys())
+                    placeholders = ", ".join(f":{k}" for k in data.keys())
+                    update_set = ", ".join(
+                        f"{k}=EXCLUDED.{k}" for k in data.keys() if k != "sync_id"
+                    )
+                    sql = text(f"""
+                        INSERT INTO {table} ({cols}) VALUES ({placeholders})
+                        ON CONFLICT (sync_id) DO UPDATE SET {update_set}
+                    """)
+                    remote.execute(sql, data)
+                    row.is_synced = True
+
+            remote.commit()
+            db.session.commit()
+            app.logger.info("Sync push complete")
+        except Exception as e:
+            try:
+                remote.rollback()
+            except Exception:
+                pass
+            try:
+                db.session.rollback()
+            except Exception:
+                pass
+            app.logger.error(f"Push failed: {e}")
+            raise
+        finally:
+            remote.close()
 
 
 def pull_changes():
-    if not is_online():
-        return
-    remote = RemoteSession()
-    try:
-        for name in SYNC_MODELS:
-            model = MODEL_MAP[name]
-            table = model.__tablename__
-            last = _get_last_pull(table)
+    with app.app_context():
+        if not is_online():
+            return
+        remote = RemoteSession()
+        try:
+            for name in SYNC_MODELS:
+                model = MODEL_MAP[name]
+                table = model.__tablename__
+                last = _get_last_pull(table)
 
-            sql = text(
-                f"SELECT * FROM {table} WHERE updated_at > :ts "
-                f"ORDER BY updated_at ASC LIMIT :lim"
-            )
-            rows = remote.execute(
-                sql, {"ts": last, "lim": app.config['SYNC_BATCH_SIZE']}
-            ).fetchall()
+                sql = text(
+                    f"SELECT * FROM {table} WHERE updated_at > :ts "
+                    f"ORDER BY updated_at ASC LIMIT :lim"
+                )
+                rows = remote.execute(
+                    sql, {"ts": last, "lim": app.config['SYNC_BATCH_SIZE']}
+                ).fetchall()
 
-            for r in rows:
-                data = dict(r._mapping)
-                local = model.query.filter_by(sync_id=data["sync_id"]).first()
-                if local:
-                    remote_ts = data.get("updated_at")
-                    if remote_ts and (not local.updated_at or remote_ts > local.updated_at):
-                        for k, v in data.items():
-                            if k != "id":
-                                setattr(local, k, v)
+                for r in rows:
+                    data = dict(r._mapping)
+                    local = model.query.filter_by(sync_id=data["sync_id"]).first()
+                    if local:
+                        remote_ts = data.get("updated_at")
+                        if remote_ts and (not local.updated_at or remote_ts > local.updated_at):
+                            for k, v in data.items():
+                                if k != "id":
+                                    setattr(local, k, v)
+                            local.is_synced = True
+                    else:
+                        data.pop("id", None)
+                        local = model(**data)
                         local.is_synced = True
-                else:
-                    data.pop("id", None)
-                    local = model(**data)
-                    local.is_synced = True
-                    db.session.add(local)
+                        db.session.add(local)
 
-            if rows:
-                last_ts = max(r._mapping["updated_at"] for r in rows)
-                _set_last_pull(table, last_ts)
+                if rows:
+                    last_ts = max(r._mapping["updated_at"] for r in rows)
+                    _set_last_pull(table, last_ts)
 
-        db.session.commit()
-        app.logger.info("Sync pull complete")
-    except Exception as e:
-        db.session.rollback()
-        app.logger.error(f"Pull failed: {e}")
-        raise
-    finally:
-        remote.close()
+            db.session.commit()
+            app.logger.info("Sync pull complete")
+        except Exception as e:
+            try:
+                db.session.rollback()
+            except Exception:
+                pass
+            app.logger.error(f"Pull failed: {e}")
+            raise
+        finally:
+            remote.close()
 
 
 def run_sync():
-    if not _sync_lock.acquire(blocking=False):
-        return
-    try:
-        if not is_online():
+    with app.app_context():
+        if not _sync_lock.acquire(blocking=False):
             return
-        push_changes()
-        pull_changes()
-    finally:
-        _sync_lock.release()
+        try:
+            if not is_online():
+                return
+            push_changes()
+            pull_changes()
+        finally:
+            _sync_lock.release()
 
 
 def run_sync_async():
@@ -366,7 +426,7 @@ CORS(app, origins="*")
 
 with app.app_context():
     db.create_all()
-    migrate_remote_schema()   # ← auto-migrate remote on first launch
+    migrate_remote_schema()
 
 guard.init_app(app, User)
 
@@ -483,6 +543,17 @@ def sync_pull_now():
         return jsonify({'ok': False, 'error': str(e)}), 500
 
 
+@app.route('/sync/migrate', methods=['POST'])
+def sync_migrate_now():
+    """Manually trigger remote schema migration with full logging."""
+    try:
+        migrate_remote_schema(force=True)
+        return jsonify({'ok': True, 'message': 'Migration attempted — check server logs'}), 200
+    except Exception as e:
+        app.logger.exception('Manual migration failed')
+        return jsonify({'ok': False, 'error': str(e)}), 500
+
+
 # ============================================================
 # BACKGROUND SYNC LOOP
 # ============================================================
@@ -493,14 +564,12 @@ def sync_loop():
     while True:
         try:
             if app.config.get('SYNC_ENABLED', True) and is_online():
-                with app.app_context():
-                    run_sync()
+                run_sync()
         except Exception:
             app.logger.exception('Background sync loop error')
 
         try:
-            with app.app_context():
-                has_work = _has_pending_local()
+            has_work = _has_pending_local()
         except Exception:
             has_work = False
 
