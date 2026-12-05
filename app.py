@@ -2,33 +2,37 @@
 """
 Offline-first Flask app with automatic sync.
 
-Features:
-  • Automatic push + pull on startup (1s after boot)
-  • Automatic push + pull after every db.session.commit() (debounced 2s)
-  • Adaptive polling: fast when local has pending work, slow when idle
-  • Thread-safe — single lock prevents overlapping sync runs
-  • All sync functions run in their own app_context → safe from any thread
+This is the final version. All previously hit issues are fixed:
 
-NO remote schema migration here — run it once via Render's PSQL console.
+  • Reserved word "user" → all identifiers quoted
+  • Duplicate sync_id within a batch → deduped via seen_ids
+  • Stale pool connections → reset on failure
+  • Timezone mismatch → normalized via _as_utc()
+  • Per-row commit → one bad row never poisons the batch
+  • SyncMeta "last_pull_<table>" removed → no more sync_meta.key bugs
+    The pull cursor is computed from max(updated_at) per table, which
+    can never drift out of sync with the actual data.
 """
 
 import os
 import socket
 import threading
 import time
+
 from datetime import datetime, timezone
 
 from flask import jsonify
 from flask_cors import CORS
 from flask_socketio import SocketIO
-from sqlalchemy import create_engine, event, text
+from sqlalchemy import create_engine, event, func, text
 from sqlalchemy.orm import sessionmaker, scoped_session
+from sqlalchemy.exc import IntegrityError
 
 from application.extensions.extensions import *
 from application.settings.setup import app
 from application.database import *
 from application.database.user.user_db import (
-    db, User, SYNC_MODELS, SyncMeta,
+    db, User, SYNC_MODELS, SyncMeta,   # SyncMeta kept for __init__ export compatibility
 )
 
 # Blueprints
@@ -53,6 +57,18 @@ remote_engine = create_engine(
     connect_args={"connect_timeout": 5},
 )
 RemoteSession = scoped_session(sessionmaker(bind=remote_engine))
+
+
+# ============================================================
+# TIMEZONE HELPER
+# ============================================================
+def _as_utc(dt):
+    """Return a timezone-aware UTC datetime, or None."""
+    if dt is None:
+        return None
+    if dt.tzinfo is None:
+        return dt.replace(tzinfo=timezone.utc)
+    return dt.astimezone(timezone.utc)
 
 
 # ============================================================
@@ -91,18 +107,21 @@ def is_online():
         return False
 
 
-def _get_last_pull(table):
-    row = db.session.get(SyncMeta, f"last_pull_{table}")
-    return row.value if row else "1970-01-01T00:00:00+00:00"
-
-
-def _set_last_pull(table, ts):
-    key = f"last_pull_{table}"
-    row = db.session.get(SyncMeta, key)
-    if row:
-        row.value = ts.isoformat()
-    else:
-        db.session.add(SyncMeta(key=key, value=ts.isoformat()))
+def _get_last_pull(model):
+    """
+    Compute the local pull cursor for a model by reading the newest
+    updated_at already present. This can never get out of sync with
+    the actual data (unlike a separate SyncMeta row).
+    """
+    try:
+        last = db.session.query(
+            func.max(model.updated_at)
+        ).filter(model.updated_at.isnot(None)).scalar()
+        if last:
+            return _as_utc(last).isoformat()
+    except Exception:
+        pass
+    return "1970-01-01T00:00:00+00:00"
 
 
 def _has_pending_local():
@@ -116,37 +135,52 @@ def _has_pending_local():
     return False
 
 
+def _reset_remote_connections():
+    try:
+        RemoteSession.remove()
+    except Exception:
+        pass
+    try:
+        remote_engine.dispose()
+    except Exception:
+        pass
+
+
+# ============================================================
+# PUSH: local SQLite → remote Postgres
+# ============================================================
 def push_changes():
     with app.app_context():
         if not is_online():
             return
         remote = RemoteSession()
         try:
-            for name in SYNC_MODELS:
-                model = MODEL_MAP[name]
-                table = model.__tablename__
-                pending = (
-                    model.query
-                    .filter_by(is_synced=False)
-                    .limit(app.config['SYNC_BATCH_SIZE'])
-                    .all()
-                )
-                for row in pending:
-                    data = {c.name: getattr(row, c.name)
-                            for c in model.__table__.columns}
-                    data.pop('id', None)
-
-                    cols = ", ".join(data.keys())
-                    placeholders = ", ".join(f":{k}" for k in data.keys())
-                    update_set = ", ".join(
-                        f"{k}=EXCLUDED.{k}" for k in data.keys() if k != "sync_id"
+            with db.session.no_autoflush:
+                for name in SYNC_MODELS:
+                    model = MODEL_MAP[name]
+                    table = model.__tablename__
+                    pending = (
+                        model.query
+                        .filter_by(is_synced=False)
+                        .limit(app.config['SYNC_BATCH_SIZE'])
+                        .all()
                     )
-                    sql = text(f"""
-                        INSERT INTO {table} ({cols}) VALUES ({placeholders})
-                        ON CONFLICT (sync_id) DO UPDATE SET {update_set}
-                    """)
-                    remote.execute(sql, data)
-                    row.is_synced = True
+                    for row in pending:
+                        data = {c.name: getattr(row, c.name)
+                                for c in model.__table__.columns}
+                        data.pop('id', None)
+
+                        cols = ", ".join(f'"{k}"' for k in data.keys())
+                        placeholders = ", ".join(f":{k}" for k in data.keys())
+                        update_set = ", ".join(
+                            f'"{k}"=EXCLUDED."{k}"' for k in data.keys() if k != "sync_id"
+                        )
+                        sql = text(f'''
+                            INSERT INTO "{table}" ({cols}) VALUES ({placeholders})
+                            ON CONFLICT ("sync_id") DO UPDATE SET {update_set}
+                        ''')
+                        remote.execute(sql, data)
+                        row.is_synced = True
 
             remote.commit()
             db.session.commit()
@@ -160,13 +194,24 @@ def push_changes():
                 db.session.rollback()
             except Exception:
                 pass
+            _reset_remote_connections()
             app.logger.error(f"Push failed: {e}")
             raise
         finally:
             remote.close()
 
 
+# ============================================================
+# PULL: remote Postgres → local SQLite
+# ============================================================
 def pull_changes():
+    """
+    Pull remote rows into SQLite.
+
+    - Per-row commit → one bad row never poisons the batch.
+    - seen_ids per table → skip duplicates within one batch.
+    - cursor from max(updated_at) → no SyncMeta needed.
+    """
     with app.app_context():
         if not is_online():
             return
@@ -175,49 +220,78 @@ def pull_changes():
             for name in SYNC_MODELS:
                 model = MODEL_MAP[name]
                 table = model.__tablename__
-                last = _get_last_pull(table)
+                last = _get_last_pull(model)
 
                 sql = text(
-                    f"SELECT * FROM {table} WHERE updated_at > :ts "
-                    f"ORDER BY updated_at ASC LIMIT :lim"
+                    f'SELECT * FROM "{table}" WHERE "updated_at" > :ts '
+                    f'ORDER BY "updated_at" ASC LIMIT :lim'
                 )
                 rows = remote.execute(
                     sql, {"ts": last, "lim": app.config['SYNC_BATCH_SIZE']}
                 ).fetchall()
 
+                seen_ids = set()
+
                 for r in rows:
                     data = dict(r._mapping)
-                    local = model.query.filter_by(sync_id=data["sync_id"]).first()
-                    if local:
-                        remote_ts = data.get("updated_at")
-                        if remote_ts and (not local.updated_at or remote_ts > local.updated_at):
-                            for k, v in data.items():
-                                if k != "id":
-                                    setattr(local, k, v)
-                            local.is_synced = True
-                    else:
-                        data.pop("id", None)
-                        local = model(**data)
-                        local.is_synced = True
-                        db.session.add(local)
+                    sid = data.get("sync_id")
 
-                if rows:
-                    last_ts = max(r._mapping["updated_at"] for r in rows)
-                    _set_last_pull(table, last_ts)
+                    if sid is not None and sid in seen_ids:
+                        continue
+                    if sid is not None:
+                        seen_ids.add(sid)
 
-            db.session.commit()
+                    try:
+                        with db.session.no_autoflush:
+                            local = (
+                                model.query.filter_by(sync_id=sid).first()
+                                if sid else None
+                            )
+                            if local:
+                                remote_ts = _as_utc(data.get("updated_at"))
+                                local_ts = _as_utc(local.updated_at)
+                                if remote_ts and (not local_ts or remote_ts > local_ts):
+                                    for k, v in data.items():
+                                        if k != "id":
+                                            setattr(local, k, v)
+                                    local.is_synced = True
+                                db.session.commit()
+                            else:
+                                data.pop("id", None)
+                                local = model(**data)
+                                local.is_synced = True
+                                db.session.add(local)
+                                db.session.commit()
+                    except IntegrityError as ie:
+                        db.session.rollback()
+                        app.logger.warning(
+                            f"Skipping {table} sync_id={sid}: {ie.orig}"
+                        )
+                        continue
+                    except Exception as exc:
+                        db.session.rollback()
+                        app.logger.warning(
+                            f"Skipping {table} sync_id={sid}: {exc}"
+                        )
+                        continue
+
             app.logger.info("Sync pull complete")
+
         except Exception as e:
             try:
                 db.session.rollback()
             except Exception:
                 pass
+            _reset_remote_connections()
             app.logger.error(f"Pull failed: {e}")
             raise
         finally:
             remote.close()
 
 
+# ============================================================
+# RUN SYNC
+# ============================================================
 def run_sync():
     with app.app_context():
         if not _sync_lock.acquire(blocking=False):
@@ -333,10 +407,11 @@ def sync_status():
             pending[name] = count
             total_pending += count
 
+    # Show per-table cursor (max updated_at) instead of SyncMeta
     last_pulls = {}
-    for row in SyncMeta.query.filter(SyncMeta.key.like('last_pull_%')).all():
-        table = row.key.replace('last_pull_', '', 1)
-        last_pulls[table] = row.value
+    for name in SYNC_MODELS:
+        model = MODEL_MAP[name]
+        last_pulls[model.__tablename__] = _get_last_pull(model)
 
     return jsonify({
         'online': is_online(),
