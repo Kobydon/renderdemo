@@ -1,0 +1,25 @@
+# Local SQLite database and its WAL files
+instance/local.db
+instance/local.db-wal
+instance/local.db-shm
+
+# Or catch everything in instance/
+instance/
+
+# Python bytecode
+__pycache__/
+*.pyc
+*.pyo
+
+# Environment variables
+.env
+
+# PyInstaller build artifacts
+build/
+dist/
+*.spec
+
+# IDE files
+.vscode/
+.idea/
+*.swp
