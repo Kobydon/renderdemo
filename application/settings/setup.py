@@ -78,7 +78,7 @@ app.config['REMOTE_DATABASE_URI'] = REMOTE_DATABASE_URI
 # ============================================================
 app.config['SYNC_ENABLED']        = True
 app.config['SYNC_INTERVAL_SEC']   = 60
-app.config['SYNC_BATCH_SIZE'] = 10000
+app.config['SYNC_BATCH_SIZE'] = 2000000
 app.config['SYNC_ONLINE_TIMEOUT'] = 3
 app.config['SYNC_ONLINE_HOST']    = ('8.8.8.8', 53)
 app.config['TESTING'] = False
