@@ -30,6 +30,26 @@ CORS(app, origins="*")
 with app.app_context():
     db.create_all()
 
+    # One-time upgrade: order items now carry their attached files, so these columns
+    # must be unlimited TEXT (they were VARCHAR(2000000) / VARCHAR(1000000), and an
+    # order with ~2 MB of files was refused). create_all() never changes existing
+    # columns, so do it here. In PostgreSQL VARCHAR -> TEXT keeps all data and is instant.
+    try:
+        from sqlalchemy import text as _sql
+        if db.engine.dialect.name == "postgresql":
+            _widen = [("held_cart", "items"), ("order", "items"), ("credit", "items")]
+            for _table, _column in _widen:
+                _kind = db.session.execute(_sql(
+                    "SELECT data_type FROM information_schema.columns "
+                    "WHERE table_name = :t AND column_name = :c"), {"t": _table, "c": _column}).scalar()
+                if _kind == "character varying":
+                    db.session.execute(_sql('ALTER TABLE "%s" ALTER COLUMN "%s" TYPE TEXT' % (_table, _column)))
+                    print("✅ %s.%s is now TEXT (unlimited)" % (_table, _column))
+            db.session.commit()
+    except Exception as _e:
+        db.session.rollback()
+        print("⚠️ Could not widen order item columns: %s" % _e)
+
 # ===================== SOCKET.IO SETUP =====================
 
 # ✅ Initialize SocketIO

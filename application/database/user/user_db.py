@@ -297,7 +297,7 @@ class Session(db.Model):
 
 class Order(db.Model):
     id = db.Column(db.Integer, primary_key=True)
-    items = db.Column(db.String(1000000))
+    items = db.Column(db.Text)   # unlimited (was String(1000000))
     user_id = db.Column(db.Integer, db.ForeignKey('user.id'), nullable=False)
     total = db.Column(db.Float, nullable=False)
     created_at = db.Column(db.DateTime, default=lambda: datetime.now(timezone.utc))
@@ -315,7 +315,7 @@ class Order(db.Model):
     
 class Credit(db.Model):
     id = db.Column(db.Integer, primary_key=True)
-    items = db.Column(db.String(1000000))
+    items = db.Column(db.Text)   # unlimited (was String(1000000))
     user_id = db.Column(db.Integer, db.ForeignKey('user.id'), nullable=False)
     total = db.Column(db.Float, nullable=False)
     created_at = db.Column(db.DateTime, default=lambda: datetime.now(timezone.utc))
@@ -355,7 +355,7 @@ class HeldCart(db.Model):
     order_number = db.Column(db.String(20000), unique=True, index=True, nullable=True)
     customer_id = db.Column(db.Integer)
     user_id = db.Column(db.Integer, db.ForeignKey('user.id'), nullable=False)
-    items = db.Column(db.String(2000000))
+    items = db.Column(db.Text)   # unlimited: items carry their attached files (was String(2000000))
     total = db.Column(db.Float, nullable=False)
     created_at = db.Column(db.DateTime, default=lambda: datetime.now(timezone.utc))
     company_name = db.Column(db.String(1000000))
