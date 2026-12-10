@@ -5626,7 +5626,8 @@ def hold_order():
                         "checked_by": str(flask_praetorian.current_user().firstname+" "+flask_praetorian.current_user().lastname) if item.get("is_checked", "no") == "yes" else "",
                         "category": str(item.get("category", "")).strip(),
                         "confirmed": False,
-                        "is_vip": item.get("is_vip", "no")
+                        "is_vip": item.get("is_vip", "no"),
+                        **attachment_fields(item)
                     })
 
             contain_drink = any(item.get("family") == "drink" for item in updated_items)
@@ -5678,7 +5679,8 @@ def hold_order():
                     "confirmed": False,
                     "is_checked": "no",
                     "checked_by": "",
-                    "is_vip": item.get("is_vip", "no")
+                    "is_vip": item.get("is_vip", "no"),
+                    **attachment_fields(item)
                 } for item in data["cartItems"]]
             except (ValueError, TypeError, KeyError):
                 return jsonify({"error": "Invalid cart items format"}), 400
@@ -6221,14 +6223,7 @@ def hold_order_customer():
                     updated_items.append(existing_items_dict[item_id])
                 else:
                     # Include attachment data if present
-                    attachment_data = None
-                    if item.get('attachment'):
-                        attachment_data = {
-                            "base64": item['attachment'].get('base64', ''),
-                            "name": item['attachment'].get('name', ''),
-                            "type": item['attachment'].get('type', ''),
-                            "size": item['attachment'].get('size', 0)
-                        }
+                    files = attachment_fields(item)   # every file, plus the first one for older pages
                     
                     updated_items.append({
                         "id": item_id,
@@ -6242,7 +6237,7 @@ def hold_order_customer():
                         "category": str(item.get("category", "")).strip(),
                         "confirmed": False,
                         "is_vip": item.get("is_vip", "no"),
-                        "attachment": attachment_data
+                        **files
                     })
 
             contain_drink = any(item.get("family") == "drink" for item in updated_items)
@@ -6288,14 +6283,7 @@ def hold_order_customer():
             try:
                 cart_items = []
                 for item in data["cartItems"]:
-                    attachment_data = None
-                    if item.get('attachment'):
-                        attachment_data = {
-                            "base64": item['attachment'].get('base64', ''),
-                            "name": item['attachment'].get('name', ''),
-                            "type": item['attachment'].get('type', ''),
-                            "size": item['attachment'].get('size', 0)
-                        }
+                    files = attachment_fields(item)   # every file, plus the first one for older pages
                     
                     # Ensure we use the correct ID
                     item_id = item.get("id")
@@ -6317,7 +6305,7 @@ def hold_order_customer():
                         "is_checked": "no",
                         "checked_by": "",
                         "is_vip": item.get("is_vip", "no"),
-                        "attachment": attachment_data
+                        **files
                     })
             except Exception as e:
                 print(f"Error processing cart items: {str(e)}")
@@ -10913,7 +10901,7 @@ import flask_praetorian
 # ---------------------------------------------------------------------------
 # SMS settings
 # ---------------------------------------------------------------------------
-SMS_DELAY_SECONDS = 10 * 60  # 10 minutes
+SMS_DELAY_SECONDS = 15 * 60  # ready-for-pickup SMS goes out 15 minutes after "Ready for Delivery"
 SMS_HOST = 'api.smsonlinegh.com'
 SMS_REQUEST_URI = '/v5/message/sms/send'
 SMS_SENDER_ID = 'Assempa Fie'  # max 11 characters
@@ -11265,6 +11253,25 @@ def send_ready_sms_now(clean_phone, customer_name, order_ref):
         return False
 
 
+def send_ready_email_background(email_msg, order_ref):
+    """
+    Sends the ready-for-pickup email in a background thread, so the
+    "Ready for Delivery" request returns at once instead of waiting for the mail server.
+    """
+    def work():
+        if email_msg is not None:
+            try:
+                with app.app_context():
+                    mail.send(email_msg)
+                print(f"✅ Ready for pickup email sent for order #{order_ref}")
+            except Exception as email_error:
+                print(f"⚠️ Failed to send ready for pickup email for order #{order_ref}: {str(email_error)}")
+
+    t = threading.Thread(target=work, daemon=True)
+    t.start()
+    return t
+
+
 def schedule_ready_sms(clean_phone, customer_name, order_ref, delay_seconds=SMS_DELAY_SECONDS):
     """Schedule the SMS to go out after delay_seconds. Returns the scheduled send time."""
     timer = threading.Timer(
@@ -11348,11 +11355,10 @@ def cutting_order(order_ref):
                 if full_name:
                     customer_name = full_name
 
-        email_sent = False
-        sms_scheduled = False
-        sms_scheduled_for = None
+        email_msg = None
+        clean_phone = None
 
-        # ========== SEND EMAIL (immediately) ==========
+        # ========== PREPARE EMAIL ==========
         if customer_email:
             try:
                 now = datetime.now()
@@ -11362,44 +11368,46 @@ def cutting_order(order_ref):
                     order_ref=display_ref,
                     year=now.year
                 )
-
-                msg = Message(
+                email_msg = Message(
                     subject=f"✅ Order #{display_ref} - Ready for Pickup - A Graphics",
                     html=html_content,
                     sender="afgghana@gmail.com",
                     recipients=[customer_email]
                 )
-
-                mail.send(msg)
-                email_sent = True
-                print(f"✅ Ready for pickup email sent to {customer_email} for order #{display_ref}")
-
             except Exception as email_error:
-                print(f"⚠️ Failed to send ready for pickup email to {customer_email}: {str(email_error)}")
-                email_sent = False
+                print(f"⚠️ Could not prepare ready for pickup email for {customer_email}: {str(email_error)}")
+                email_msg = None
         else:
             print(f"ℹ️ No email provided for order #{display_ref}, skipping email notification")
 
-        # ========== SCHEDULE SMS (sent after 10 minutes) ==========
+        # ========== CHECK PHONE ==========
         if phone_number:
-            try:
-                clean_phone = ''.join(filter(str.isdigit, str(phone_number)))
-
-                # Valid Ghana number: 10 digits starting with 0
-                if len(clean_phone) == 10 and clean_phone.startswith('0'):
-                    send_at = schedule_ready_sms(clean_phone, customer_name, display_ref)
-                    sms_scheduled = True
-                    sms_scheduled_for = send_at.isoformat()
-                    print(f"🕒 SMS for order #{display_ref} scheduled for {send_at.strftime('%H:%M:%S')} "
-                          f"({SMS_DELAY_SECONDS // 60} min delay)")
-                else:
-                    print(f"⚠️ Invalid phone number format: {clean_phone}")
-
-            except Exception as sms_error:
-                print(f"⚠️ Failed to schedule ready for pickup SMS: {str(sms_error)}")
-                sms_scheduled = False
+            digits = ''.join(filter(str.isdigit, str(phone_number)))
+            # Valid Ghana number: 10 digits starting with 0
+            if len(digits) == 10 and digits.startswith('0'):
+                clean_phone = digits
+            else:
+                print(f"⚠️ Invalid phone number format: {digits}")
         else:
             print(f"ℹ️ No phone number provided for order #{display_ref}, skipping SMS notification")
+
+        # ========== SEND EMAIL NOW (in the background, response does not wait) ==========
+        if email_msg is not None:
+            send_ready_email_background(email_msg, display_ref)
+        email_sent = email_msg is not None          # being sent now
+
+        # ========== SCHEDULE SMS (sent after 15 minutes) ==========
+        sms_scheduled = False
+        sms_scheduled_for = None
+        if clean_phone:
+            try:
+                send_at = schedule_ready_sms(clean_phone, customer_name, display_ref)
+                sms_scheduled = True
+                sms_scheduled_for = send_at.isoformat()
+                print(f"🕒 SMS for order #{display_ref} scheduled for {send_at.strftime('%H:%M:%S')} "
+                      f"({SMS_DELAY_SECONDS // 60} min delay)")
+            except Exception as sms_error:
+                print(f"⚠️ Failed to schedule ready for pickup SMS: {str(sms_error)}")
 
         # ========== RETURN RESPONSE ==========
         return jsonify({
@@ -11876,6 +11884,45 @@ def extract_measurement(item):
     return fmt(width), fmt(height), unit, (fmt(area) if area is not None else None)
 
 
+def collect_attachments(item):
+    """
+    All files attached to a cart item, as a list of
+    {"base64", "name", "type", "size"}.  Accepts the new "attachments" list and the
+    older single "attachment" field, so old and new screens both work.
+    """
+    files = []
+    seen = set()
+    raw = []
+    if isinstance(item, dict):
+        if isinstance(item.get("attachments"), list):
+            raw.extend(item.get("attachments"))
+        if isinstance(item.get("attachment"), dict):
+            raw.append(item.get("attachment"))
+    for a in raw:
+        if not isinstance(a, dict):
+            continue
+        data = a.get("base64") or a.get("data") or a.get("url") or ""
+        if not data:
+            continue
+        name = str(a.get("name") or "attachment")
+        key = (name, len(data), data[-64:])
+        if key in seen:
+            continue
+        seen.add(key)
+        try:
+            size = int(a.get("size") or 0)
+        except (ValueError, TypeError):
+            size = 0
+        files.append({"base64": data, "name": name, "type": str(a.get("type") or ""), "size": size})
+    return files
+
+
+def attachment_fields(item):
+    """The two item fields that carry files: the first file (for older pages) and all of them."""
+    files = collect_attachments(item)
+    return {"attachment": files[0] if files else None, "attachments": files}
+
+
 def prepare_cart_item(item, user):
     if not isinstance(item, dict):
         raise ValueError("Each cart item must be an object.")
@@ -11971,6 +12018,7 @@ def prepare_cart_item(item, user):
         "measurementUnit": unit,
         "measurementArea": area,
         "showMeasurement": show_measurement,
+        **attachment_fields(item),
     }
 
 
@@ -12013,6 +12061,15 @@ def merge_item(old_item, new_item, cart_id):
 
     if new_item.get("checked_by"):
         old_item["checked_by"] = new_item["checked_by"]
+
+    new_files = new_item.get("attachments") or []
+    if new_files:
+        old_item["attachments"] = new_files
+        old_item["attachment"] = new_files[0]
+    else:
+        old_files = collect_attachments(old_item)
+        old_item["attachments"] = old_files
+        old_item["attachment"] = old_files[0] if old_files else None
 
     return old_item
 

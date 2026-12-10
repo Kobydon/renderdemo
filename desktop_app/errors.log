@@ -1,0 +1,290 @@
+2026-12-08 20:25:52  loading data
+Traceback (most recent call last):
+  File "C:\Users\User\Desktop\renderdemo\desktop_app\api_client.py", line 150, in _http_fast
+    conn.request(method, url_path, body=body, headers=headers)
+  File "C:\Users\User\AppData\Local\Programs\Python\Python37\lib\http\client.py", line 1262, in request
+    self._send_request(method, url, body, headers, encode_chunked)
+  File "C:\Users\User\AppData\Local\Programs\Python\Python37\lib\http\client.py", line 1308, in _send_request
+    self.endheaders(body, encode_chunked=encode_chunked)
+  File "C:\Users\User\AppData\Local\Programs\Python\Python37\lib\http\client.py", line 1257, in endheaders
+    self._send_output(message_body, encode_chunked=encode_chunked)
+  File "C:\Users\User\AppData\Local\Programs\Python\Python37\lib\http\client.py", line 1028, in _send_output
+    self.send(msg)
+  File "C:\Users\User\AppData\Local\Programs\Python\Python37\lib\http\client.py", line 968, in send
+    self.connect()
+  File "C:\Users\User\AppData\Local\Programs\Python\Python37\lib\http\client.py", line 1424, in connect
+    super().connect()
+  File "C:\Users\User\AppData\Local\Programs\Python\Python37\lib\http\client.py", line 940, in connect
+    (self.host,self.port), self.timeout, self.source_address)
+  File "C:\Users\User\AppData\Local\Programs\Python\Python37\lib\socket.py", line 707, in create_connection
+    for res in getaddrinfo(host, port, 0, SOCK_STREAM):
+  File "C:\Users\User\AppData\Local\Programs\Python\Python37\lib\socket.py", line 752, in getaddrinfo
+    for res in _socket.getaddrinfo(host, port, family, type, proto, flags):
+socket.gaierror: [Errno 11001] getaddrinfo failed
+
+During handling of the above exception, another exception occurred:
+
+Traceback (most recent call last):
+  File "C:\Users\User\Desktop\renderdemo\desktop_app\api_client.py", line 396, in login
+    {"username": username, "password": password}, auth=False)
+  File "C:\Users\User\Desktop\renderdemo\desktop_app\api_client.py", line 180, in _http
+    headers, timeout or config.REQUEST_TIMEOUT)
+  File "C:\Users\User\Desktop\renderdemo\desktop_app\api_client.py", line 162, in _http_fast
+    raise NotSent("No internet connection (%s)" % e)
+api_client.NotSent: No internet connection ([Errno 11001] getaddrinfo failed)
+
+During handling of the above exception, another exception occurred:
+
+Traceback (most recent call last):
+  File "main.py", line 184, in worker
+    res = func()
+  File "main.py", line 408, in <lambda>
+    self.app.run_bg(lambda: self.app.api.login(u, p), lambda _: self.app.show_main(), err,
+  File "C:\Users\User\Desktop\renderdemo\desktop_app\api_client.py", line 402, in login
+    raise AuthError("No internet. Offline sign-in only works for users who have signed "
+api_client.AuthError: No internet. Offline sign-in only works for users who have signed in online on this computer before.
+
+----------------------------------------------------------------------
+2026-12-08 20:25:53  loading data
+Traceback (most recent call last):
+  File "C:\Users\User\Desktop\renderdemo\desktop_app\api_client.py", line 150, in _http_fast
+    conn.request(method, url_path, body=body, headers=headers)
+  File "C:\Users\User\AppData\Local\Programs\Python\Python37\lib\http\client.py", line 1262, in request
+    self._send_request(method, url, body, headers, encode_chunked)
+  File "C:\Users\User\AppData\Local\Programs\Python\Python37\lib\http\client.py", line 1308, in _send_request
+    self.endheaders(body, encode_chunked=encode_chunked)
+  File "C:\Users\User\AppData\Local\Programs\Python\Python37\lib\http\client.py", line 1257, in endheaders
+    self._send_output(message_body, encode_chunked=encode_chunked)
+  File "C:\Users\User\AppData\Local\Programs\Python\Python37\lib\http\client.py", line 1028, in _send_output
+    self.send(msg)
+  File "C:\Users\User\AppData\Local\Programs\Python\Python37\lib\http\client.py", line 968, in send
+    self.connect()
+  File "C:\Users\User\AppData\Local\Programs\Python\Python37\lib\http\client.py", line 1424, in connect
+    super().connect()
+  File "C:\Users\User\AppData\Local\Programs\Python\Python37\lib\http\client.py", line 940, in connect
+    (self.host,self.port), self.timeout, self.source_address)
+  File "C:\Users\User\AppData\Local\Programs\Python\Python37\lib\socket.py", line 707, in create_connection
+    for res in getaddrinfo(host, port, 0, SOCK_STREAM):
+  File "C:\Users\User\AppData\Local\Programs\Python\Python37\lib\socket.py", line 752, in getaddrinfo
+    for res in _socket.getaddrinfo(host, port, family, type, proto, flags):
+socket.gaierror: [Errno 11001] getaddrinfo failed
+
+During handling of the above exception, another exception occurred:
+
+Traceback (most recent call last):
+  File "C:\Users\User\Desktop\renderdemo\desktop_app\api_client.py", line 396, in login
+    {"username": username, "password": password}, auth=False)
+  File "C:\Users\User\Desktop\renderdemo\desktop_app\api_client.py", line 180, in _http
+    headers, timeout or config.REQUEST_TIMEOUT)
+  File "C:\Users\User\Desktop\renderdemo\desktop_app\api_client.py", line 162, in _http_fast
+    raise NotSent("No internet connection (%s)" % e)
+api_client.NotSent: No internet connection ([Errno 11001] getaddrinfo failed)
+
+During handling of the above exception, another exception occurred:
+
+Traceback (most recent call last):
+  File "main.py", line 184, in worker
+    res = func()
+  File "main.py", line 408, in <lambda>
+    self.app.run_bg(lambda: self.app.api.login(u, p), lambda _: self.app.show_main(), err,
+  File "C:\Users\User\Desktop\renderdemo\desktop_app\api_client.py", line 402, in login
+    raise AuthError("No internet. Offline sign-in only works for users who have signed "
+api_client.AuthError: No internet. Offline sign-in only works for users who have signed in online on this computer before.
+
+----------------------------------------------------------------------
+2026-12-09 11:15:59  loading data
+Traceback (most recent call last):
+  File "C:\Users\User\Desktop\renderdemo\desktop_app\api_client.py", line 150, in _http_fast
+    conn.request(method, url_path, body=body, headers=headers)
+  File "C:\Users\User\AppData\Local\Programs\Python\Python37\lib\http\client.py", line 1262, in request
+    self._send_request(method, url, body, headers, encode_chunked)
+  File "C:\Users\User\AppData\Local\Programs\Python\Python37\lib\http\client.py", line 1308, in _send_request
+    self.endheaders(body, encode_chunked=encode_chunked)
+  File "C:\Users\User\AppData\Local\Programs\Python\Python37\lib\http\client.py", line 1257, in endheaders
+    self._send_output(message_body, encode_chunked=encode_chunked)
+  File "C:\Users\User\AppData\Local\Programs\Python\Python37\lib\http\client.py", line 1028, in _send_output
+    self.send(msg)
+  File "C:\Users\User\AppData\Local\Programs\Python\Python37\lib\http\client.py", line 968, in send
+    self.connect()
+  File "C:\Users\User\AppData\Local\Programs\Python\Python37\lib\http\client.py", line 1424, in connect
+    super().connect()
+  File "C:\Users\User\AppData\Local\Programs\Python\Python37\lib\http\client.py", line 940, in connect
+    (self.host,self.port), self.timeout, self.source_address)
+  File "C:\Users\User\AppData\Local\Programs\Python\Python37\lib\socket.py", line 707, in create_connection
+    for res in getaddrinfo(host, port, 0, SOCK_STREAM):
+  File "C:\Users\User\AppData\Local\Programs\Python\Python37\lib\socket.py", line 752, in getaddrinfo
+    for res in _socket.getaddrinfo(host, port, family, type, proto, flags):
+socket.gaierror: [Errno 11001] getaddrinfo failed
+
+During handling of the above exception, another exception occurred:
+
+Traceback (most recent call last):
+  File "C:\Users\User\Desktop\renderdemo\desktop_app\api_client.py", line 248, in call
+    res = self._http(method, path, data, auth, timeout)
+  File "C:\Users\User\Desktop\renderdemo\desktop_app\api_client.py", line 180, in _http
+    headers, timeout or config.REQUEST_TIMEOUT)
+  File "C:\Users\User\Desktop\renderdemo\desktop_app\api_client.py", line 162, in _http_fast
+    raise NotSent("No internet connection (%s)" % e)
+api_client.NotSent: No internet connection ([Errno 11001] getaddrinfo failed)
+
+During handling of the above exception, another exception occurred:
+
+Traceback (most recent call last):
+  File "main.py", line 184, in worker
+    res = func()
+  File "C:\Users\User\Desktop\renderdemo\desktop_app\screens_dashboard.py", line 330, in <lambda>
+    self.bg(lambda: self.api.post("/guest/held_cart_report", payload), ok, msg="Generating report...")
+  File "C:\Users\User\Desktop\renderdemo\desktop_app\api_client.py", line 319, in post
+    return self.call("POST", path, data if data is not None else {}, **kw)
+  File "C:\Users\User\Desktop\renderdemo\desktop_app\api_client.py", line 254, in call
+    raise ApiError("You are offline and this information has not been saved on this "
+api_client.ApiError: You are offline and this information has not been saved on this computer yet. Open it once while online.
+
+----------------------------------------------------------------------
+2026-12-09 11:16:04  loading data
+Traceback (most recent call last):
+  File "C:\Users\User\Desktop\renderdemo\desktop_app\api_client.py", line 150, in _http_fast
+    conn.request(method, url_path, body=body, headers=headers)
+  File "C:\Users\User\AppData\Local\Programs\Python\Python37\lib\http\client.py", line 1262, in request
+    self._send_request(method, url, body, headers, encode_chunked)
+  File "C:\Users\User\AppData\Local\Programs\Python\Python37\lib\http\client.py", line 1308, in _send_request
+    self.endheaders(body, encode_chunked=encode_chunked)
+  File "C:\Users\User\AppData\Local\Programs\Python\Python37\lib\http\client.py", line 1257, in endheaders
+    self._send_output(message_body, encode_chunked=encode_chunked)
+  File "C:\Users\User\AppData\Local\Programs\Python\Python37\lib\http\client.py", line 1028, in _send_output
+    self.send(msg)
+  File "C:\Users\User\AppData\Local\Programs\Python\Python37\lib\http\client.py", line 968, in send
+    self.connect()
+  File "C:\Users\User\AppData\Local\Programs\Python\Python37\lib\http\client.py", line 1424, in connect
+    super().connect()
+  File "C:\Users\User\AppData\Local\Programs\Python\Python37\lib\http\client.py", line 940, in connect
+    (self.host,self.port), self.timeout, self.source_address)
+  File "C:\Users\User\AppData\Local\Programs\Python\Python37\lib\socket.py", line 707, in create_connection
+    for res in getaddrinfo(host, port, 0, SOCK_STREAM):
+  File "C:\Users\User\AppData\Local\Programs\Python\Python37\lib\socket.py", line 752, in getaddrinfo
+    for res in _socket.getaddrinfo(host, port, family, type, proto, flags):
+socket.gaierror: [Errno 11001] getaddrinfo failed
+
+During handling of the above exception, another exception occurred:
+
+Traceback (most recent call last):
+  File "C:\Users\User\Desktop\renderdemo\desktop_app\api_client.py", line 248, in call
+    res = self._http(method, path, data, auth, timeout)
+  File "C:\Users\User\Desktop\renderdemo\desktop_app\api_client.py", line 180, in _http
+    headers, timeout or config.REQUEST_TIMEOUT)
+  File "C:\Users\User\Desktop\renderdemo\desktop_app\api_client.py", line 162, in _http_fast
+    raise NotSent("No internet connection (%s)" % e)
+api_client.NotSent: No internet connection ([Errno 11001] getaddrinfo failed)
+
+During handling of the above exception, another exception occurred:
+
+Traceback (most recent call last):
+  File "main.py", line 184, in worker
+    res = func()
+  File "C:\Users\User\Desktop\renderdemo\desktop_app\screens_dashboard.py", line 330, in <lambda>
+    self.bg(lambda: self.api.post("/guest/held_cart_report", payload), ok, msg="Generating report...")
+  File "C:\Users\User\Desktop\renderdemo\desktop_app\api_client.py", line 319, in post
+    return self.call("POST", path, data if data is not None else {}, **kw)
+  File "C:\Users\User\Desktop\renderdemo\desktop_app\api_client.py", line 254, in call
+    raise ApiError("You are offline and this information has not been saved on this "
+api_client.ApiError: You are offline and this information has not been saved on this computer yet. Open it once while online.
+
+----------------------------------------------------------------------
+2026-12-09 11:16:24  loading data
+Traceback (most recent call last):
+  File "C:\Users\User\Desktop\renderdemo\desktop_app\api_client.py", line 150, in _http_fast
+    conn.request(method, url_path, body=body, headers=headers)
+  File "C:\Users\User\AppData\Local\Programs\Python\Python37\lib\http\client.py", line 1262, in request
+    self._send_request(method, url, body, headers, encode_chunked)
+  File "C:\Users\User\AppData\Local\Programs\Python\Python37\lib\http\client.py", line 1308, in _send_request
+    self.endheaders(body, encode_chunked=encode_chunked)
+  File "C:\Users\User\AppData\Local\Programs\Python\Python37\lib\http\client.py", line 1257, in endheaders
+    self._send_output(message_body, encode_chunked=encode_chunked)
+  File "C:\Users\User\AppData\Local\Programs\Python\Python37\lib\http\client.py", line 1028, in _send_output
+    self.send(msg)
+  File "C:\Users\User\AppData\Local\Programs\Python\Python37\lib\http\client.py", line 968, in send
+    self.connect()
+  File "C:\Users\User\AppData\Local\Programs\Python\Python37\lib\http\client.py", line 1424, in connect
+    super().connect()
+  File "C:\Users\User\AppData\Local\Programs\Python\Python37\lib\http\client.py", line 940, in connect
+    (self.host,self.port), self.timeout, self.source_address)
+  File "C:\Users\User\AppData\Local\Programs\Python\Python37\lib\socket.py", line 707, in create_connection
+    for res in getaddrinfo(host, port, 0, SOCK_STREAM):
+  File "C:\Users\User\AppData\Local\Programs\Python\Python37\lib\socket.py", line 752, in getaddrinfo
+    for res in _socket.getaddrinfo(host, port, family, type, proto, flags):
+socket.gaierror: [Errno 11001] getaddrinfo failed
+
+During handling of the above exception, another exception occurred:
+
+Traceback (most recent call last):
+  File "C:\Users\User\Desktop\renderdemo\desktop_app\api_client.py", line 248, in call
+    res = self._http(method, path, data, auth, timeout)
+  File "C:\Users\User\Desktop\renderdemo\desktop_app\api_client.py", line 180, in _http
+    headers, timeout or config.REQUEST_TIMEOUT)
+  File "C:\Users\User\Desktop\renderdemo\desktop_app\api_client.py", line 162, in _http_fast
+    raise NotSent("No internet connection (%s)" % e)
+api_client.NotSent: No internet connection ([Errno 11001] getaddrinfo failed)
+
+During handling of the above exception, another exception occurred:
+
+Traceback (most recent call last):
+  File "main.py", line 184, in worker
+    res = func()
+  File "C:\Users\User\Desktop\renderdemo\desktop_app\screens_dashboard.py", line 524, in fetch
+    res = self.api.get("/guest/get_sms_bundle_packages")
+  File "C:\Users\User\Desktop\renderdemo\desktop_app\api_client.py", line 316, in get
+    return self.call("GET", path, **kw)
+  File "C:\Users\User\Desktop\renderdemo\desktop_app\api_client.py", line 254, in call
+    raise ApiError("You are offline and this information has not been saved on this "
+api_client.ApiError: You are offline and this information has not been saved on this computer yet. Open it once while online.
+
+----------------------------------------------------------------------
+2026-12-09 11:16:34  loading data
+Traceback (most recent call last):
+  File "C:\Users\User\Desktop\renderdemo\desktop_app\api_client.py", line 150, in _http_fast
+    conn.request(method, url_path, body=body, headers=headers)
+  File "C:\Users\User\AppData\Local\Programs\Python\Python37\lib\http\client.py", line 1262, in request
+    self._send_request(method, url, body, headers, encode_chunked)
+  File "C:\Users\User\AppData\Local\Programs\Python\Python37\lib\http\client.py", line 1308, in _send_request
+    self.endheaders(body, encode_chunked=encode_chunked)
+  File "C:\Users\User\AppData\Local\Programs\Python\Python37\lib\http\client.py", line 1257, in endheaders
+    self._send_output(message_body, encode_chunked=encode_chunked)
+  File "C:\Users\User\AppData\Local\Programs\Python\Python37\lib\http\client.py", line 1028, in _send_output
+    self.send(msg)
+  File "C:\Users\User\AppData\Local\Programs\Python\Python37\lib\http\client.py", line 968, in send
+    self.connect()
+  File "C:\Users\User\AppData\Local\Programs\Python\Python37\lib\http\client.py", line 1424, in connect
+    super().connect()
+  File "C:\Users\User\AppData\Local\Programs\Python\Python37\lib\http\client.py", line 940, in connect
+    (self.host,self.port), self.timeout, self.source_address)
+  File "C:\Users\User\AppData\Local\Programs\Python\Python37\lib\socket.py", line 707, in create_connection
+    for res in getaddrinfo(host, port, 0, SOCK_STREAM):
+  File "C:\Users\User\AppData\Local\Programs\Python\Python37\lib\socket.py", line 752, in getaddrinfo
+    for res in _socket.getaddrinfo(host, port, family, type, proto, flags):
+socket.gaierror: [Errno 11001] getaddrinfo failed
+
+During handling of the above exception, another exception occurred:
+
+Traceback (most recent call last):
+  File "C:\Users\User\Desktop\renderdemo\desktop_app\api_client.py", line 248, in call
+    res = self._http(method, path, data, auth, timeout)
+  File "C:\Users\User\Desktop\renderdemo\desktop_app\api_client.py", line 180, in _http
+    headers, timeout or config.REQUEST_TIMEOUT)
+  File "C:\Users\User\Desktop\renderdemo\desktop_app\api_client.py", line 162, in _http_fast
+    raise NotSent("No internet connection (%s)" % e)
+api_client.NotSent: No internet connection ([Errno 11001] getaddrinfo failed)
+
+During handling of the above exception, another exception occurred:
+
+Traceback (most recent call last):
+  File "main.py", line 184, in worker
+    res = func()
+  File "C:\Users\User\Desktop\renderdemo\desktop_app\screens_dashboard.py", line 524, in fetch
+    res = self.api.get("/guest/get_sms_bundle_packages")
+  File "C:\Users\User\Desktop\renderdemo\desktop_app\api_client.py", line 316, in get
+    return self.call("GET", path, **kw)
+  File "C:\Users\User\Desktop\renderdemo\desktop_app\api_client.py", line 254, in call
+    raise ApiError("You are offline and this information has not been saved on this "
+api_client.ApiError: You are offline and this information has not been saved on this computer yet. Open it once while online.
+
+----------------------------------------------------------------------

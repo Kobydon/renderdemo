@@ -1,0 +1,175 @@
+"""
+Keeps every order's files on this computer, so the printing staff can open them
+straight away (also offline):
+
+    Documents\\AssempaFie Jobs\\<order number> - <customer>\\<item> - <file name>
+
+Files are written in a background thread whenever the job queues load or sync.
+A file that is already there (same size) is not written again.
+"""
+import base64
+import os
+import queue
+import re
+import sys
+import threading
+
+import config
+
+_BAD = re.compile(r'[<>:"/\\|?*\x00-\x1f]+')
+_jobs = queue.Queue()
+_worker = None
+_lock = threading.Lock()
+_listeners = []          # called (on the worker thread) after each order is saved
+
+
+def base_folder():
+    home = os.path.expanduser("~")
+    docs = os.path.join(home, "Documents")
+    root = os.path.join(docs if os.path.isdir(docs) else home, config.JOB_FILES_FOLDER)
+    try:
+        os.makedirs(root, exist_ok=True)
+    except OSError:
+        from local_store import data_dir
+        root = os.path.join(data_dir(), "job_files")
+        os.makedirs(root, exist_ok=True)
+    return root
+
+
+def _clean(text, limit=60):
+    text = _BAD.sub("_", str(text or "")).strip(" .")
+    return (text[:limit].rstrip(" .")) or "file"
+
+
+def order_folder(order):
+    ref = order.get("order_number") or order.get("id") or "order"
+    cust = order.get("customer_name") or order.get("customer") or ""
+    name = _clean(ref) + ((" - " + _clean(cust, 40)) if cust and str(cust) != str(ref) else "")
+    return os.path.join(base_folder(), name)
+
+
+def _files_of(item):
+    from ui import item_files
+    return item_files(item)
+
+
+def file_path(order, item, index, f):
+    """Where a file of an item is kept. Same order/item/file always gives the same path."""
+    item_name = _clean(item.get("name") or item.get("item_name") or "item", 40)
+    fname = _clean(f.get("name") or "attachment-%d" % (index + 1), 80)
+    stem, ext = os.path.splitext(fname)
+    tag = str(item.get("cart_item_id") or "")[-4:]
+    label = "%s%s - %s" % (item_name, (" " + tag) if tag else "", stem)
+    return os.path.join(order_folder(order), label[:120] + ext)
+
+
+def _decode(f):
+    src = f.get("base64") or f.get("data") or ""
+    if not src or src.startswith("http"):
+        return None
+    raw = src.split(",", 1)[1] if src.startswith("data:") else src
+    try:
+        return base64.b64decode(raw)
+    except (ValueError, TypeError):
+        return None
+
+
+def save_file(order, item, index, f):
+    """Write one file (if it is not there yet). Returns its path, or None for web links."""
+    path = file_path(order, item, index, f)
+    try:
+        want = int(f.get("size") or 0)
+    except (ValueError, TypeError):
+        want = 0
+    if os.path.exists(path) and (not want or os.path.getsize(path) == want):
+        return path
+    data = _decode(f)
+    if data is None:
+        return None
+    os.makedirs(os.path.dirname(path), exist_ok=True)
+    tmp = path + ".part"
+    with open(tmp, "wb") as fh:
+        fh.write(data)
+    os.replace(tmp, path)
+    return path
+
+
+def save_order(order):
+    """Write every file of one order. Returns the number of files it has."""
+    from screens_sales import parse_items
+    n = 0
+    for it in parse_items(order.get("items")):
+        for i, f in enumerate(_files_of(it)):
+            try:
+                if save_file(order, it, i, f):
+                    n += 1
+            except (IOError, OSError) as e:
+                _log("could not save %s: %s" % (f.get("name"), e))
+    return n
+
+
+def _log(msg):
+    try:
+        with open(os.path.join(base_folder(), "_download_log.txt"), "a", encoding="utf-8") as fh:
+            fh.write(msg + "\n")
+    except (IOError, OSError):
+        pass
+
+
+def _run():
+    while True:
+        orders = _jobs.get()
+        for o in orders:
+            try:
+                if save_order(o):
+                    for cb in list(_listeners):
+                        try:
+                            cb(o)
+                        except Exception:
+                            pass
+            except Exception as e:          # never stop the worker
+                _log("order %s: %s" % (o.get("order_number") or o.get("id"), e))
+
+
+def save_orders_in_background(orders):
+    """Queue orders whose files should be on this computer (non-blocking)."""
+    global _worker
+    from screens_sales import parse_items
+    have = [o for o in orders or [] if any(_files_of(it) for it in parse_items(o.get("items")))]
+    if not have:
+        return 0
+    with _lock:
+        if _worker is None or not _worker.is_alive():
+            _worker = threading.Thread(target=_run, daemon=True, name="job-files")
+            _worker.start()
+    _jobs.put([dict(o) for o in have])
+    return len(have)
+
+
+def open_path(path):
+    if sys.platform.startswith("win"):
+        os.startfile(path)
+    elif sys.platform == "darwin":
+        os.system('open "%s"' % path)
+    else:
+        os.system('xdg-open "%s"' % path)
+
+
+def open_file(order, item, index, f):
+    """Open a file from this computer (saving it first if it is not there yet)."""
+    src = f.get("url") or f.get("base64") or f.get("data") or ""
+    if src.startswith("http"):
+        import webbrowser
+        webbrowser.open(src)
+        return None
+    path = save_file(order, item, index, f)
+    if path:
+        open_path(path)
+    return path
+
+
+def open_order_folder(order):
+    folder = order_folder(order) if order else base_folder()
+    os.makedirs(folder, exist_ok=True)
+    open_path(folder)
+    return folder

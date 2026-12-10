@@ -1,0 +1,488 @@
+"""
+AssempaFie Graphics Desktop - Tkinter desktop version of the Asempa web app.
+
+* Uses the ONLINE server and database whenever there is internet.
+* Keeps working without internet: lists come from the copy saved on this computer
+  and changes are queued, then synced automatically (no duplicates).
+* Python 3.7+ and no extra packages.
+
+Run:   python main.py
+"""
+import time
+import queue
+import threading
+import datetime
+import os
+import traceback
+import tkinter as tk
+from tkinter import ttk, messagebox, simpledialog
+
+import config
+from api_client import ApiClient, AuthError
+import screens_sales as S
+import screens_admin as A
+import screens_more as M
+
+
+# ======================================================================
+# menus per role (same landing rules as the website's sign-in page)
+# ======================================================================
+PRODUCTION = [
+    (("digital_printing",), "Digital Printing Jobs", "q_digital",
+     "/guest/get_helding_orders", "/guest/get_helding_ordersa", "full"),
+    (("large_format", "bartender"), "Large Format Jobs", "q_large",
+     "/guest/get_helding_orders_drinks", "/guest/get_helding_orders_processed_drinks", "basic"),
+    (("dtf",), "DTF Jobs", "q_dtf",
+     "/guest/get_helding_orders_dtf", "/guest/get_helding_orders_dtf_processed", "basic"),
+    (("uvdtf",), "UV DTF Jobs", "q_uvdtf",
+     "/guest/get_helding_orders_dtf_uv", "/guest/get_helding_orders_uvdtf_processed", "basic"),
+    (("label",), "Label Jobs", "q_label",
+     "/guest/get_helding_orders_label", "/guest/get_helding_orders_label_processed", "basic"),
+]
+
+
+_DEPT_OF = {"q_digital": "digital_printing", "q_large": "large_format", "q_dtf": "dtf",
+            "q_uvdtf": "uvdtf", "q_label": "label"}
+
+
+def _queue(title, inc, done, procs, key=None):
+    return lambda p, a: S.DeptQueueScreen(p, a, title, inc, done, procs, dept=_DEPT_OF.get(key))
+
+
+def build_menu(api):
+    sales = [("Sales", "POS / Sell", "pos", S.PosScreen),
+             ("Sales", "Pending Orders", "pending", S.PendingScreen),
+             ("Sales", "Track Order", "track", S.TrackOrderScreen)]
+    prod_all = [("Production", t, k, _queue(t, i, d, p, k)) for roles, t, k, i, d, p in PRODUCTION]
+    dispatch = [("Production", "Dispatch & Delivery", "dispatch", S.DispatchScreen)]
+    me = [("Account", "My Profile", "profile", A.ProfileScreen),
+          ("Account", "Offline Sync", "sync", S.SyncScreen)]
+
+    if api.is_admin():
+        return A.ADMIN_MENU[:1] + sales + prod_all + dispatch + A.ADMIN_MENU[1:] + M.MORE_MENU + me
+    if api.has_role(*config.CUSTOMER_ROLES):
+        return [("", "Shop", "shop", lambda p, a: S.PosScreen(p, a, customer_mode=True)),
+                ("", "My Orders", "my_orders", lambda p, a: S.OrdersListScreen(
+                    p, a, "My Orders", "/guest/get_helding_orders_customers",
+                    ["id", "order_number", "total", "balance", "paid_status", "status", "delivery_status",
+                     "created_at"])),
+                ("", "My Payments", "my_payments", lambda p, a: S.OrdersListScreen(
+                    p, a, "My Payments", "/guest/get_customer_payments", kind="payments")),
+                ("", "Track Order", "track", S.TrackOrderScreen)] + me
+    if api.has_role(*config.GIVER_ROLES):
+        return dispatch + [("", "Track Order", "track", S.TrackOrderScreen)] + me
+    mine = [("Production", t, k, _queue(t, i, d, p, k)) for roles, t, k, i, d, p in PRODUCTION
+            if api.has_role(*roles)]
+    if mine:
+        return mine + [("", "Track Order", "track", S.TrackOrderScreen)] + me
+    # waiters / sales / online / cashier and anyone else
+    return sales + [("Sales", "Customers", "customers", A.crud(A.CUSTOMERS)),
+                    ("Sales", "Sessions", "sessions", A.SessionsScreen)] + me
+
+
+# ======================================================================
+# error log - every unexpected error is written to errors.log in this folder
+# ======================================================================
+def log_error(where, err=None):
+    text = "%s  %s\n%s\n" % (datetime.datetime.now().strftime("%Y-%m-%d %H:%M:%S"), where,
+                              traceback.format_exc() if err is None or err is True else
+                              "".join(traceback.format_exception(type(err), err, err.__traceback__)))
+    for folder in (os.path.dirname(os.path.abspath(__file__)), None):
+        try:
+            if folder is None:
+                from local_store import data_dir
+                folder = data_dir()
+            with open(os.path.join(folder, "errors.log"), "a", encoding="utf-8") as fh:
+                fh.write(text + "-" * 70 + "\n")
+            return
+        except Exception:
+            continue
+
+
+# ======================================================================
+# application window
+# ======================================================================
+class App(tk.Tk):
+    def __init__(self):
+        tk.Tk.__init__(self)
+        self.title(config.APP_TITLE)
+        self.geometry("1320x780")
+        self.minsize(1050, 640)
+        try:
+            self.state("zoomed")
+        except tk.TclError:
+            pass
+        self.api = ApiClient()
+        self.report_callback_exception = lambda *a: (log_error("button / window event", a[1]),
+                                                     messagebox.showerror("Error", "%s\n\nDetails were saved "
+                                                                          "to errors.log" % a[1]))
+        self._queue = queue.Queue()
+        self._busy = 0
+        self._asking_login = False
+        self._setup_style()
+
+        bar = tk.Frame(self, bg="#1f2937")
+        bar.pack(side="bottom", fill="x")
+        self.online_lbl = tk.Label(bar, text="● Checking...", fg="#eab308", bg="#1f2937",
+                                   font=("Segoe UI", 9, "bold"))
+        self.online_lbl.pack(side="left", padx=8, pady=3)
+        self.sync_lbl = tk.Label(bar, text="", fg="#fbbf24", bg="#1f2937", font=("Segoe UI", 9, "bold"),
+                                 cursor="hand2")
+        self.sync_lbl.pack(side="left", padx=8)
+        self.sync_lbl.bind("<Button-1>", lambda e: self.show_screen("sync"))
+        self.status_lbl = tk.Label(bar, text="", fg="#e5e7eb", bg="#1f2937", font=("Segoe UI", 9))
+        self.status_lbl.pack(side="left", padx=8)
+        self.user_lbl = tk.Label(bar, text="", fg="#e5e7eb", bg="#1f2937", font=("Segoe UI", 9))
+        self.user_lbl.pack(side="right", padx=8)
+
+        self.container = ttk.Frame(self)
+        self.container.pack(fill="both", expand=True)
+        self.current = None
+        self.after(100, self._poll_queue)
+        self._health_loop()
+        self.update_waiting()
+        self.show_login()
+        self.protocol("WM_DELETE_WINDOW", self.on_close)
+
+    @property
+    def screens(self):
+        return getattr(self.current, "screens", {})
+
+    def show_screen(self, key):
+        if isinstance(self.current, Shell):
+            return self.current.show(key)
+        return None
+
+    def _setup_style(self):
+        s = ttk.Style(self)
+        try:
+            s.theme_use("clam")
+        except tk.TclError:
+            pass
+        s.configure(".", font=("Segoe UI", 10))
+        s.configure("Header.TLabel", font=("Segoe UI", 18, "bold"))
+        s.configure("Big.TLabel", font=("Segoe UI", 14, "bold"))
+        s.configure("Accent.TButton", font=("Segoe UI", 10, "bold"), foreground="white", background="#2563eb")
+        s.map("Accent.TButton", background=[("active", "#1d4ed8")])
+        s.configure("Green.TButton", font=("Segoe UI", 10, "bold"), foreground="white", background="#16a34a")
+        s.map("Green.TButton", background=[("active", "#15803d")])
+        s.configure("Treeview", rowheight=24)
+        s.configure("Treeview.Heading", font=("Segoe UI", 9, "bold"))
+        s.configure("Side.Treeview", rowheight=28, background="#111827", fieldbackground="#111827",
+                    foreground="#e5e7eb", font=("Segoe UI", 10))
+        s.map("Side.Treeview", background=[("selected", "#2563eb")], foreground=[("selected", "white")])
+
+    # ------------------------------------------------------ background work
+    def run_bg(self, func, on_ok=None, on_err=None, msg="Working..."):
+        self._busy += 1
+        if msg:
+            self.set_status(msg)
+            self.config(cursor="watch")
+
+        def worker():
+            try:
+                res = func()
+                self._queue.put((on_ok, res, None, on_err, self.api.last_cache_time))
+            except Exception as e:
+                self._queue.put((on_ok, None, e, on_err, None))
+        threading.Thread(target=worker, daemon=True).start()
+
+    def _poll_queue(self):
+        try:
+            while True:
+                ok, res, err, on_err, cached = self._queue.get_nowait()
+                if ok == "__health__":
+                    self._set_online(res)
+                    continue
+                if ok == "__sync__":
+                    self._sync_done(res)
+                    continue
+                self._busy = max(0, self._busy - 1)
+                if self._busy == 0:
+                    self.config(cursor="")
+                    self.set_status("")
+                if err is not None:
+                    self.handle_error(err, on_err)
+                    continue
+                if cached:
+                    self.set_status("Offline - showing data saved on this computer at %s"
+                                    % datetime.datetime.fromtimestamp(cached).strftime("%d %b %H:%M"))
+                if isinstance(res, dict) and res.get("queued"):
+                    self.update_waiting()
+                if ok:
+                    try:
+                        ok(res)
+                    except tk.TclError as e:
+                        log_error("showing loaded data", True)
+                        if "invalid command name" not in str(e):     # not just a closed window
+                            messagebox.showerror("Error", "Could not show the data: %s\n\n"
+                                                 "Details were saved to errors.log" % e)
+                    except Exception as e:
+                        log_error("showing loaded data", True)
+                        messagebox.showerror("Error", "%s\n\nDetails were saved to errors.log" % e)
+        except queue.Empty:
+            pass
+        self.after(100, self._poll_queue)
+
+    def handle_error(self, err, on_err=None):
+        log_error("loading data", err)
+        self.update_waiting()
+        if isinstance(err, AuthError) and self.api.token and not self.api.offline_login:
+            self.ask_relogin()
+            return
+        if on_err:
+            on_err(err)
+        else:
+            messagebox.showerror("Error", str(err))
+
+    def set_status(self, text):
+        self.status_lbl.config(text=text)
+
+    # ------------------------------------------------------ online + sync
+    def _health_loop(self):
+        api = self.api
+
+        def worker():
+            ok = api.health()
+            self._queue.put(("__health__", ok, None, None, None))
+            if ok and api.token:
+                if api.offline_login:
+                    api.relogin_online()
+                if api.waiting():
+                    self._queue.put(("__sync__", api.sync(), None, None, None))
+        threading.Thread(target=worker, daemon=True).start()
+        self.after(config.HEALTH_CHECK_EVERY * 1000, self._health_loop)
+
+    def sync_now(self):
+        api = self.api
+
+        def worker():
+            ok = api.health()
+            self._queue.put(("__health__", ok, None, None, None))
+            if not ok:
+                self._queue.put(("__sync__", "offline", None, None, None))
+                return
+            if api.offline_login:
+                api.relogin_online()
+            self._queue.put(("__sync__", api.sync(), None, None, None))
+        self.set_status("Syncing...")
+        threading.Thread(target=worker, daemon=True).start()
+
+    def _sync_done(self, res):
+        self.set_status("")
+        if res == "offline":
+            messagebox.showinfo("Sync", "Still no internet. Changes stay safely on this computer.")
+        else:
+            sent, failed, needs_login = res
+            if sent:
+                self.set_status("%d change(s) sent to the online database" % sent)
+                for s in self.screens.values():
+                    if hasattr(s, "_loaded") and s._loaded and s.winfo_ismapped():
+                        try:
+                            s.refresh()
+                        except Exception:
+                            pass
+            if failed:
+                messagebox.showwarning("Sync", "%d change(s) were refused by the server. "
+                                               "See Offline Sync for details." % failed)
+            if needs_login:
+                self.ask_relogin()
+        self.update_waiting()
+        sync = self.screens.get("sync")
+        if sync is not None:
+            sync.refresh()
+
+    def update_waiting(self):
+        n = self.api.waiting()
+        checks = len([o for o in self.api.store.pending() if o["status"] in ("check", "failed")])
+        if n:
+            txt = "↻ %d change(s) waiting to sync" % n
+            if checks:
+                txt += " (%d need attention)" % checks
+            self.sync_lbl.config(text=txt)
+        else:
+            self.sync_lbl.config(text="")
+
+    def ask_relogin(self):
+        if self._asking_login or not self.api.user:
+            return
+        self._asking_login = True
+        pw = simpledialog.askstring("Sign in again", "Your online login has expired.\nEnter the password for "
+                                    "%s to continue syncing:" % self.api.username(), show="•", parent=self)
+        self._asking_login = False
+        if not pw:
+            return
+        user = self.api.username()
+
+        def err(e):
+            messagebox.showerror("Sign in", str(e))
+        self.run_bg(lambda: (self.api.login(user, pw), self.api.sync()),
+                    lambda r: self._sync_done(r[1]), err, msg="Signing in...")
+
+    def _set_online(self, ok):
+        if ok:
+            self.online_lbl.config(text="● Online database", fg="#22c55e")
+        else:
+            self.online_lbl.config(text="● Offline - working on this computer", fg="#ef4444")
+
+    # ------------------------------------------------------------- screens
+    def _switch(self, widget):
+        if self.current is not None:
+            self.current.destroy()
+        self.current = widget
+        widget.pack(fill="both", expand=True)
+
+    def show_login(self):
+        self.user_lbl.config(text="")
+        self._switch(LoginFrame(self.container, self))
+
+    def show_main(self):
+        mode = " - OFFLINE sign-in" if self.api.offline_login else ""
+        self.user_lbl.config(text="Signed in: %s  (%s)%s" % (self.api.full_name(),
+                                                            (self.api.user or {}).get("roles") or "user", mode))
+        self._switch(Shell(self.container, self))
+        if not self.api.offline_login:
+            threading.Thread(target=self.api.prefetch, daemon=True).start()
+            self.sync_now_quiet()
+
+    def sync_now_quiet(self):
+        if self.api.waiting():
+            threading.Thread(target=lambda: self._queue.put(("__sync__", self.api.sync(), None, None, None)),
+                             daemon=True).start()
+
+    def logout(self):
+        n = self.api.waiting()
+        extra = "\n\n%d change(s) are still waiting to sync. They stay on this computer and will be sent " \
+                "the next time someone signs in with internet." % n if n else ""
+        if messagebox.askyesno("Logout", "Do you want to log out?" + extra):
+            self.run_bg(self.api.logout, lambda _: self.show_login(), msg="Logging out...")
+
+    def on_close(self):
+        n = self.api.waiting()
+        if n and not messagebox.askyesno("Exit", "%d change(s) have not been sent to the online database yet.\n"
+                                                 "They are saved on this computer and will sync next time.\n\n"
+                                                 "Exit now?" % n):
+            return
+        self.destroy()
+
+
+class LoginFrame(ttk.Frame):
+    def __init__(self, parent, app):
+        ttk.Frame.__init__(self, parent)
+        self.app = app
+        box = ttk.Frame(self, padding=30)
+        box.place(relx=0.5, rely=0.45, anchor="center")
+        ttk.Label(box, text=config.COMPANY_NAME, style="Header.TLabel").grid(row=0, column=0, pady=(0, 4))
+        ttk.Label(box, text="Sign in").grid(row=1, column=0, pady=(0, 18))
+        ttk.Label(box, text="Username").grid(row=2, column=0, sticky="w")
+        self.user = ttk.Entry(box, width=34)
+        self.user.grid(row=3, column=0, pady=(0, 10), ipady=3)
+        ttk.Label(box, text="Password").grid(row=4, column=0, sticky="w")
+        self.pw = ttk.Entry(box, width=34, show="•")
+        self.pw.grid(row=5, column=0, pady=(0, 14), ipady=3)
+        self.btn = ttk.Button(box, text="Sign in", style="Accent.TButton", command=self.do_login)
+        self.btn.grid(row=6, column=0, sticky="ew", ipady=4)
+        self.msg = ttk.Label(box, text="", foreground="#dc2626", wraplength=300)
+        self.msg.grid(row=7, column=0, pady=(10, 0))
+        link = ttk.Label(box, text="New customer? Create an account", foreground="#2563eb", cursor="hand2")
+        link.grid(row=8, column=0, pady=(14, 0))
+        ttk.Label(box, text="Developed by %s" % config.DEVELOPER, foreground="#6b7280",
+                  font=("Segoe UI", 9, "italic")).grid(row=9, column=0, pady=(24, 0))
+        link.bind("<Button-1>", lambda e: M.signup(self, app))
+        self.user.focus_set()
+        self.user.bind("<Return>", lambda e: self.pw.focus_set())
+        self.pw.bind("<Return>", lambda e: self.do_login())
+
+    def do_login(self):
+        u, p = self.user.get().strip(), self.pw.get()
+        if not u or not p:
+            self.msg.config(text="Enter username and password", foreground="#dc2626")
+            return
+        self.btn.state(["disabled"])
+        self.msg.config(text="Connecting to the online server... (the first sign-in can take up to a minute)",
+                        foreground="#2563eb")
+
+        def err(e):
+            self.btn.state(["!disabled"])
+            self.msg.config(text=str(e), foreground="#dc2626")
+        self.app.run_bg(lambda: self.app.api.login(u, p), lambda _: self.app.show_main(), err,
+                        msg="Signing in...")
+
+
+class Shell(ttk.Frame):
+    """Sidebar menu + content area."""
+
+    def __init__(self, parent, app):
+        ttk.Frame.__init__(self, parent)
+        self.app = app
+        self.menu = build_menu(app.api)
+        self.factories = dict((k, f) for g, l, k, f in self.menu)
+        self.labels = dict((k, l) for g, l, k, f in self.menu)
+        self.screens = {}
+        self.current_key = None
+
+        side = tk.Frame(self, bg="#111827", width=240)
+        side.pack(side="left", fill="y")
+        side.pack_propagate(False)
+        tk.Label(side, text=config.COMPANY_NAME, bg="#111827", fg="white", wraplength=220, justify="left",
+                 font=("Segoe UI", 13, "bold")).pack(anchor="w", padx=12, pady=(12, 2))
+        tk.Label(side, text=app.api.full_name(), bg="#111827", fg="#9ca3af",
+                 font=("Segoe UI", 9)).pack(anchor="w", padx=12, pady=(0, 8))
+        self.search = tk.StringVar()
+        self.search.trace_add("write", lambda *a: self.fill())
+        ttk.Entry(side, textvariable=self.search).pack(fill="x", padx=10, pady=(0, 6))
+        self.tree = ttk.Treeview(side, show="tree", style="Side.Treeview", selectmode="browse")
+        self.tree.pack(fill="both", expand=True, padx=4)
+        self.tree.bind("<<TreeviewSelect>>", self._picked)
+        tk.Button(side, text="Logout", command=app.logout, bg="#374151", fg="white", relief="flat",
+                  activebackground="#4b5563").pack(fill="x", padx=10, pady=10)
+
+        self.content = ttk.Frame(self)
+        self.content.pack(side="left", fill="both", expand=True)
+        self.fill()
+        if self.menu:
+            self.show(self.menu[0][2])
+
+    def fill(self):
+        q = self.search.get().strip().lower()
+        self.tree.delete(*self.tree.get_children())
+        groups = {}
+        for g, label, key, f in self.menu:
+            if q and q not in label.lower() and q not in g.lower():
+                continue
+            parent = ""
+            if g:
+                if g not in groups:
+                    groups[g] = self.tree.insert("", "end", iid="grp:" + g, text=g, open=bool(q))
+                parent = groups[g]
+            self.tree.insert(parent, "end", iid=key, text=("    " if g else "") + label)
+
+    def _picked(self, _e):
+        sel = self.tree.selection()
+        if not sel:
+            return
+        key = sel[0]
+        if key.startswith("grp:"):
+            self.tree.item(key, open=not self.tree.item(key, "open"))
+            return
+        self.show(key)
+
+    def show(self, key):
+        if key not in self.factories:
+            return None
+        if self.current_key and self.current_key in self.screens:
+            self.screens[self.current_key].pack_forget()
+        scr = self.screens.get(key)
+        if scr is None:
+            scr = self.factories[key](self.content, self.app)
+            self.screens[key] = scr
+        scr.pack(fill="both", expand=True)
+        self.current_key = key
+        self.app.title("%s - %s" % (config.APP_TITLE, self.labels.get(key, "")))
+        if hasattr(scr, "on_show"):
+            scr.on_show()
+        return scr
+
+
+if __name__ == "__main__":
+    App().mainloop()
