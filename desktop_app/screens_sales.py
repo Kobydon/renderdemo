@@ -67,6 +67,17 @@ def size_text(it):
     return "%g x %g %s" % (to_float(m[0]), to_float(m[1]), m[2]) if m else ""
 
 
+def item_status_text(item):
+    """Item status, same wording as the website's Givers page (getStatusText)."""
+    c = (item or {}).get("confirmed")
+    if c is True:
+        return "Printed"
+    if c is False:
+        return "Processing"
+    return {"cutting": "Cutting", "delivered": "Delivered", "in_delivery": "In Delivery",
+            "ready for pickup": "Ready for Pickup"}.get(c, "N/A") if isinstance(c, str) else "N/A"
+
+
 def item_rows(items, raw=False):
     out = []
     for it in parse_items(items):
@@ -81,6 +92,7 @@ def item_rows(items, raw=False):
              "family": it.get("family"), "category": it.get("category"),
              "confirmed": "Yes" if it.get("confirmed") else "",
              "checked": ", ".join(checks), "printed_by": it.get("checked_by") or "",
+             "work_done_by": it.get("checked_by") or "N/A", "status": item_status_text(it),
              "attachment": files_text(it)}
         if raw:
             r["_raw"] = it
@@ -1431,9 +1443,9 @@ class DeptQueueScreen(Screen):
                     "status", "attachment"]
         done_items = ["item", "description", "measurements", "area", "qty", "price", "subtotal",
                       "status", "checked", "printed_by", "attachment"]
-        if not dept:
+        if not dept:      # Givers: same item columns as the website's givers page
             in_items = done_items = ["name", "category", "description", "size", "area", "qty", "price",
-                                     "total", "confirmed", "attachment", "checked", "printed_by"]
+                                     "total", "work_done_by", "status", "attachment"]
         for key, label in (("in", "Incoming Orders"), ("done", "Processed Orders")):
             f = ttk.Frame(self.nb, padding=4)
             self.nb.add(f, text=label)

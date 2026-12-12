@@ -24,6 +24,8 @@ def register_socket_handlers(socketio):
                     'user_id': user_id,
                     'joined_at': datetime.now().isoformat()
                 }
+                # personal room: new messages reach this user even when their chat is closed
+                join_room(f"user_{user_id}")
                 
                 # Broadcast online users list
                 emit('online_users', list(online_users.keys()), broadcast=True)
@@ -154,6 +156,41 @@ def register_socket_handlers(socketio):
             db.session.rollback()
             print(f"❌ Message error: {e}")
             emit('error', {'error': str(e)})
+
+    # ---------------- voice / video calls (WebRTC): the server only passes messages between
+    # the two people; the call itself goes directly between their browsers.
+    def _relay(event, data):
+        to = data.get('to')
+        if to:
+            payload = dict(data)
+            payload.pop('to', None)
+            emit(event, payload, room=f"user_{to}")
+
+    @socketio.on('call_offer')          # {to, from, from_name, sdp, video}
+    def handle_call_offer(data):
+        try:
+            if str(data.get('to')) not in online_users:
+                emit('call_unavailable', {'to': data.get('to')})
+                return
+            _relay('call_offer', data)
+        except Exception as e:
+            print(f"❌ call_offer error: {e}")
+
+    @socketio.on('call_answer')         # {to, from, sdp}
+    def handle_call_answer(data):
+        _relay('call_answer', data)
+
+    @socketio.on('call_ice')            # {to, from, candidate}
+    def handle_call_ice(data):
+        _relay('call_ice', data)
+
+    @socketio.on('call_decline')        # {to, from}
+    def handle_call_decline(data):
+        _relay('call_decline', data)
+
+    @socketio.on('call_end')            # {to, from}
+    def handle_call_end(data):
+        _relay('call_end', data)
 
     @socketio.on('typing')
     def handle_typing(data):

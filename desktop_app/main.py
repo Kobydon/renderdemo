@@ -20,6 +20,7 @@ from tkinter import ttk, messagebox, simpledialog
 import config
 from api_client import ApiClient, AuthError
 import screens_sales as S
+import screens_chat as CH
 import screens_admin as A
 import screens_more as M
 
@@ -55,7 +56,8 @@ def build_menu(api):
              ("Sales", "Track Order", "track", S.TrackOrderScreen)]
     prod_all = [("Production", t, k, _queue(t, i, d, p, k)) for roles, t, k, i, d, p in PRODUCTION]
     dispatch = [("Production", "Dispatch & Delivery", "dispatch", S.DispatchScreen)]
-    me = [("Account", "My Profile", "profile", A.ProfileScreen),
+    me = [("Account", "Team Chat", "chat", CH.ChatScreen),
+          ("Account", "My Profile", "profile", A.ProfileScreen),
           ("Account", "Offline Sync", "sync", S.SyncScreen)]
 
     if api.is_admin():
@@ -119,6 +121,7 @@ class App(tk.Tk):
         self._queue = queue.Queue()
         self._busy = 0
         self._asking_login = False
+        self.chat_notifier = None
         self._setup_style()
 
         bar = tk.Frame(self, bg="#1f2937")
@@ -238,6 +241,16 @@ class App(tk.Tk):
     def set_status(self, text):
         self.status_lbl.config(text=text)
 
+    def chat_unread(self, n):
+        """Show the number of unread chat messages on the Team Chat menu entry."""
+        if isinstance(self.current, Shell):
+            self.current.set_label("chat", "Team Chat  (%d new)" % n if n else "Team Chat")
+
+    def _stop_chat(self):
+        if self.chat_notifier:
+            self.chat_notifier.stop()
+            self.chat_notifier = None
+
     # ------------------------------------------------------ online + sync
     def _health_loop(self):
         api = self.api
@@ -333,6 +346,7 @@ class App(tk.Tk):
         widget.pack(fill="both", expand=True)
 
     def show_login(self):
+        self._stop_chat()
         self.user_lbl.config(text="")
         self._switch(LoginFrame(self.container, self))
 
@@ -341,6 +355,8 @@ class App(tk.Tk):
         self.user_lbl.config(text="Signed in: %s  (%s)%s" % (self.api.full_name(),
                                                             (self.api.user or {}).get("roles") or "user", mode))
         self._switch(Shell(self.container, self))
+        self._stop_chat()
+        self.chat_notifier = CH.ChatNotifier(self)
         if not self.api.offline_login:
             threading.Thread(target=self.api.prefetch, daemon=True).start()
             self.sync_now_quiet()
@@ -437,11 +453,54 @@ class Shell(ttk.Frame):
         tk.Button(side, text="Logout", command=app.logout, bg="#374151", fg="white", relief="flat",
                   activebackground="#4b5563").pack(fill="x", padx=10, pady=10)
 
-        self.content = ttk.Frame(self)
-        self.content.pack(side="left", fill="both", expand=True)
+        right = ttk.Frame(self)
+        right.pack(side="left", fill="both", expand=True)
+        self._chat_banner(right)
+        self.content = ttk.Frame(right)
+        self.content.pack(fill="both", expand=True)
         self.fill()
         if self.menu:
             self.show(self.menu[0][2])
+
+    # ---------------- "live chat is now active" banner (small, closes for good)
+    def _banner_file(self):
+        from local_store import data_dir
+        user = (self.app.api.user or {}).get("username") or self.app.api.full_name() or "user"
+        return os.path.join(data_dir(), "chat_banner_closed_%s" % "".join(
+            c for c in str(user) if c.isalnum()))
+
+    def _chat_banner(self, parent):
+        if "chat" not in self.factories:
+            return
+        try:
+            if os.path.exists(self._banner_file()):
+                return
+        except Exception:
+            pass
+        bar = tk.Frame(parent, bg="#dbeafe")
+        bar.pack(fill="x")
+        msg = tk.Label(bar, text="💬  Live chat is now active - chat with your team from Team Chat in the menu.",
+                       bg="#dbeafe", fg="#1e40af", font=("Segoe UI", 9), cursor="hand2")
+        msg.pack(side="left", padx=8, pady=2)
+        msg.bind("<Button-1>", lambda e: self.show("chat"))
+
+        def close():
+            bar.destroy()
+            try:
+                open(self._banner_file(), "w").close()
+            except Exception:
+                pass
+        tk.Button(bar, text="✕", command=close, bg="#dbeafe", fg="#1e40af", relief="flat", bd=0,
+                  activebackground="#bfdbfe", cursor="hand2").pack(side="right", padx=6)
+
+    def set_label(self, key, text):
+        try:
+            if self.tree.exists(key):
+                self.labels[key] = text
+                g = [m[0] for m in self.menu if m[2] == key]
+                self.tree.item(key, text=(("    " if g and g[0] else "") + text))
+        except tk.TclError:
+            pass
 
     def fill(self):
         q = self.search.get().strip().lower()
@@ -455,7 +514,7 @@ class Shell(ttk.Frame):
                 if g not in groups:
                     groups[g] = self.tree.insert("", "end", iid="grp:" + g, text=g, open=bool(q))
                 parent = groups[g]
-            self.tree.insert(parent, "end", iid=key, text=("    " if g else "") + label)
+            self.tree.insert(parent, "end", iid=key, text=("    " if g else "") + self.labels.get(key, label))
 
     def _picked(self, _e):
         sel = self.tree.selection()

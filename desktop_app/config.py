@@ -3,6 +3,8 @@
 # PostgreSQL database on Render. Nothing is stored in a local database.
 
 API_URL = "https://renderdemo-pnzm.onrender.com"
+# Website address (used by Team Chat to open voice/video calls in the browser). Put it in when known.
+WEBSITE_URL = ""
 
 # Render free servers "sleep" and can take up to ~60s to wake up.
 REQUEST_TIMEOUT = 90          # seconds
