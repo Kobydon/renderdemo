@@ -371,8 +371,9 @@ class PosScreen(Screen):
             self.pc_btn = ttk.Button(top, text="Payment cart (0)", command=self.payment_cart_dialog)
             self.pc_btn.pack(side="right", padx=3)
             ttk.Button(top, text="Held orders", command=self.held_dialog).pack(side="right", padx=3)
-            ttk.Button(top, text="Close session", command=self.close_session).pack(side="right", padx=3)
-            ttk.Button(top, text="Open session", command=self.open_session).pack(side="right", padx=3)
+            if self.api.is_admin():      # only admins may open or close a session
+                ttk.Button(top, text="Close session", command=self.close_session).pack(side="right", padx=3)
+                ttk.Button(top, text="Open session", command=self.open_session).pack(side="right", padx=3)
 
         paned = ttk.PanedWindow(self, orient="horizontal")
         paned.pack(fill="both", expand=True)
@@ -398,7 +399,8 @@ class PosScreen(Screen):
             self.order_e.pack(side="left")
             self.order_e.bind("<Return>", lambda e: self.search_order())
             ttk.Button(row, text="Load", command=self.search_order).pack(side="left", padx=2)
-        self.items_table = TableView(left, columns=["name", "category", "unit", "price", "quantity"], height=20,
+        # (stock left is not shown to staff at the POS)
+        self.items_table = TableView(left, columns=["name", "category", "price"], height=20,
                                      on_double=lambda r: self.add_item(r))
         self.items_table.pack(fill="both", expand=True)
         ttk.Button(left, text="Add to cart  →", style="Accent.TButton",
@@ -412,6 +414,11 @@ class PosScreen(Screen):
         self.cart_table = TableView(right, columns=["name", "qty", "price", "total", "attachment"], height=9,
                                     show_tools=False)
         self.cart_table.pack(fill="both", expand=True)
+        # like the website: click the Qty (or Price) of a cart line and type - it takes effect at once
+        self.cart_table.tree.bind("<ButtonRelease-1>", self._cell_click, add="+")
+        self._cell_editor = None
+        ttk.Label(right, text="Click a quantity%s in the cart to change it." %
+                  ("" if customer_mode else " or price"), foreground="#64748b").pack(anchor="w")
         btns = ttk.Frame(right)
         btns.pack(fill="x", pady=4)
         ttk.Button(btns, text="+", width=3, command=lambda: self.change_qty(1)).pack(side="left")
@@ -535,10 +542,16 @@ class PosScreen(Screen):
 
     # ---------------------------------------------------------------- session
     def open_session(self):
+        if not self.api.is_admin():
+            messagebox.showinfo("Session", "Only an admin can open a session.")
+            return
         if messagebox.askyesno("Session", "Open a new session? Any open session will be ended."):
             self.bg(self.api.open_session, lambda _: self.refresh(), msg="Opening session...")
 
     def close_session(self):
+        if not self.api.is_admin():
+            messagebox.showinfo("Session", "Only an admin can close the session.")
+            return
         if not self.session:
             messagebox.showinfo("Session", "No session is open.")
             return
@@ -642,6 +655,92 @@ class PosScreen(Screen):
             return None
         i = int(sel[0])
         return i if i < len(self.cart) else None
+
+    # ---- type the quantity / price straight into the cart
+    def _cell_click(self, e):
+        tree = self.cart_table.tree
+        row = tree.identify_row(e.y)
+        col = tree.identify_column(e.x)
+        if not row or not col:
+            return
+        try:
+            name = tree["columns"][int(col[1:]) - 1]
+        except (ValueError, IndexError):
+            return
+        editable = ["qty"] + ([] if self.customer_mode else ["price"])
+        if name not in editable:
+            return
+        i = int(row)
+        if i >= len(self.cart):
+            return
+        box = tree.bbox(row, col)
+        if not box:
+            return
+        self._close_editor(save=True)
+        x, y, w, h = box
+        var = tk.StringVar(value=str(int(to_float(self.cart[i].get("qty"), 1))) if name == "qty"
+                           else "%.2f" % to_float(self.cart[i].get("price")))
+        ent = ttk.Entry(tree, textvariable=var, justify="right")
+        ent.place(x=x, y=y, width=max(w, 60), height=h)
+        ent.focus_set()
+        ent.select_range(0, "end")
+        self._cell_editor = (ent, var, i, name, self.cart[i].get("cart_item_id"))
+        var.trace_add("write", lambda *a: self._apply_cell(live=True))
+        ent.bind("<Return>", lambda ev: self._close_editor(save=True))
+        ent.bind("<KP_Enter>", lambda ev: self._close_editor(save=True))
+        ent.bind("<Escape>", lambda ev: self._close_editor(save=False))
+        ent.bind("<FocusOut>", lambda ev: self._close_editor(save=True))
+
+    def _apply_cell(self, live=False):
+        """Put the typed value into the cart line; totals update while typing."""
+        if not self._cell_editor:
+            return False
+        ent, var, i, name, cid = self._cell_editor
+        if i >= len(self.cart) or self.cart[i].get("cart_item_id") != cid:
+            return False
+        text = var.get().strip()
+        try:
+            v = float(text)
+        except ValueError:
+            return False
+        if name == "qty":
+            if v < 1 or v != int(v):
+                return False
+            self.cart[i]["qty"] = int(v)
+        else:
+            if v < 0:
+                return False
+            self.cart[i]["price"] = round(v, 2)
+        line = self.cart[i]
+        try:
+            self.cart_table.tree.set(str(i), "qty", line.get("qty"))
+            self.cart_table.tree.set(str(i), "price", "%.2f" % to_float(line.get("price")))
+            self.cart_table.tree.set(str(i), "total", "%.2f" % (to_float(line.get("price")) *
+                                                                 to_float(line.get("qty"), 1)))
+        except tk.TclError:
+            pass
+        self.update_totals()
+        return True
+
+    def _close_editor(self, save=True):
+        if not self._cell_editor:
+            return
+        ent, var, i, name, cid = self._cell_editor
+        ok = self._apply_cell() if save else False
+        self._cell_editor = None
+        if save and not ok and var.get().strip():
+            messagebox.showwarning("Cart", "Quantity must be a whole number of 1 or more." if name == "qty"
+                                   else "Price must be a number of 0 or more.")
+        try:
+            ent.destroy()
+        except tk.TclError:
+            pass
+        self.refresh_cart()
+        if i < len(self.cart):
+            try:
+                self.cart_table.tree.selection_set(str(i))
+            except tk.TclError:
+                pass
 
     def change_qty(self, delta):
         i = self._line()

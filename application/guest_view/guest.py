@@ -7730,6 +7730,14 @@ from flask import jsonify, request
 import json
 from flask_praetorian import auth_required, current_user
 
+def _still_waiting():
+    """Only orders that still have an item waiting (confirmed false), so the incoming lists
+    do not read every old order and its files from the database on each refresh.
+    The full check (family + confirmed == False) is still done below exactly as before."""
+    return or_(HeldCart.items.contains('"confirmed": false'),
+               HeldCart.items.contains('"confirmed":false'))
+
+
 @guest.route('/get_helding_orders', methods=['GET'])
 @flask_praetorian.auth_required
 def get_helding_orders():
@@ -7744,18 +7752,18 @@ def get_helding_orders():
         
         contain_digital_printing="yes",  # Only orders with food
          # Only unconfirmed food orders
-    ).all()
+    ).filter(_still_waiting()).all()   # only orders that still have waiting items (fast)
 
     orders_list = []
 
     for order in held_orders:
         try:
             items = json.loads(order.items)  # Convert JSON string to list
-            print(f"Order {order.id} items:", items)  # Debugging
+            pass  # print(f"Order {order.id} items:", items)  # Debugging   (switched off: printed whole orders incl. files - very slow)
 
             # Filter items by "food" family and unconfirmed status
             filtered_items = [item for item in items if item.get("family") == "digital_printing" and item.get("confirmed") == False]  
-            print(f"Filtered items for order {order.id}:", filtered_items)  # Debugging
+            pass  # print(f"Filtered items for order {order.id}:", filtered_items)  # Debugging   (switched off: printed whole orders incl. files - very slow)
 
             if filtered_items:  # Only include orders with unconfirmed food items
                 orders_list.append({
@@ -7813,7 +7821,7 @@ def get_helding_ordersa():
     for order in held_orders:
         try:
             items = json.loads(order.items)  # Convert JSON string to list
-            print(f"Order {order.id} items:", items)  # Debugging
+            pass  # print(f"Order {order.id} items:", items)  # Debugging   (switched off: printed whole orders incl. files - very slow)
 
             # Filter items by "food" family and unconfirmed status
             filtered_items = [item for item in items if item.get("family") == "digital_printing" and (item.get("confirmed") == True or item.get("confirmed") in [
@@ -7821,7 +7829,7 @@ def get_helding_ordersa():
                     "delivered",
                     "printed","in_delivery"
                 ])]  
-            print(f"Filtered items for order {order.id}:", filtered_items)  # Debugging
+            pass  # print(f"Filtered items for order {order.id}:", filtered_items)  # Debugging   (switched off: printed whole orders incl. files - very slow)
 
             if filtered_items:  # Only include orders with unconfirmed food items
                 orders_list.append({
@@ -7870,18 +7878,18 @@ def get_helding_orders_drinks():
     ).filter(
         HeldCart.contain_large_format == "yes",  # Orders with drinks
       # Unconfirmed drinks
-    ).all()
+    ).filter(_still_waiting()).all()   # only orders that still have waiting items (fast)
 
     orders_list = []
 
     for order in held_orders:
         try:
-            print(f"Raw items JSON for order {order.id}:", order.items)  # Debug
+            pass  # print(f"Raw items JSON for order {order.id}:", order.items)  # Debug   (switched off: printed whole orders incl. files - very slow)
             items = json.loads(order.items)
 
             # Filter items to include only drinks
             filtered_items = [item for item in items if item.get("family") == "large_format" and item.get("confirmed") == False]
-            print(f"Filtered items for order {order.id}:", filtered_items)
+            pass  # print(f"Filtered items for order {order.id}:", filtered_items)   (switched off: printed whole orders incl. files - very slow)
 
             if filtered_items:
                 orders_list.append({
@@ -7941,14 +7949,14 @@ def get_helding_orders_processed_drinks():
 
     for order in held_orders:
         try:
-            print(f"Raw items JSON for order {order.id}:", order.items)  # Debug
+            pass  # print(f"Raw items JSON for order {order.id}:", order.items)  # Debug   (switched off: printed whole orders incl. files - very slow)
             items = json.loads(order.items)
 
             # Filter items to include only drinks
             filtered_items = [item for item in items if item.get("family") == "large_format" and item.get("confirmed") == True or item.get("confirmed") in [
                     "ready for pickup", "delivered", "printed","in_delivery"
                 ]]
-            print(f"Filtered items for order {order.id}:", filtered_items)
+            pass  # print(f"Filtered items for order {order.id}:", filtered_items)   (switched off: printed whole orders incl. files - very slow)
 
             if filtered_items:
                 orders_list.append({
@@ -8001,18 +8009,18 @@ def get_helding_orders_dtf_uv():
     ).filter(
         HeldCart.contain_uvdtf == "yes",  # Orders with drinks
       # Unconfirmed drinks
-    ).all()
+    ).filter(_still_waiting()).all()   # only orders that still have waiting items (fast)
 
     orders_list = []
 
     for order in held_orders:
         try:
-            print(f"Raw items JSON for order {order.id}:", order.items)  # Debug
+            pass  # print(f"Raw items JSON for order {order.id}:", order.items)  # Debug   (switched off: printed whole orders incl. files - very slow)
             items = json.loads(order.items)
 
             # Filter items to include only drinks
             filtered_items = [item for item in items if item.get("family") == "uvdtf" and item.get("confirmed") == False]
-            print(f"Filtered items for order {order.id}:", filtered_items)
+            pass  # print(f"Filtered items for order {order.id}:", filtered_items)   (switched off: printed whole orders incl. files - very slow)
 
             if filtered_items:
                 orders_list.append({
@@ -8075,14 +8083,14 @@ def get_helding_orders_uvdtf_processed():
 
     for order in held_orders:
         try:
-            print(f"Raw items JSON for order {order.id}:", order.items)  # Debug
+            pass  # print(f"Raw items JSON for order {order.id}:", order.items)  # Debug   (switched off: printed whole orders incl. files - very slow)
             items = json.loads(order.items)
 
             # Filter items to include only uvdtf
             filtered_items = [item for item in items if item.get("family") == "uvdtf" and item.get("confirmed") == True or item.get("confirmed") in [
                     "ready for pickup", "delivered", "printed","in_delivery"
                 ]]
-            print(f"Filtered items for order {order.id}:", filtered_items)
+            pass  # print(f"Filtered items for order {order.id}:", filtered_items)   (switched off: printed whole orders incl. files - very slow)
 
             if filtered_items:
                 orders_list.append({
@@ -8134,18 +8142,18 @@ def get_helding_orders_label():
     ).filter(
         HeldCart.contain_label == "yes",  # Orders with drinks
       # Unconfirmed drinks
-    ).all()
+    ).filter(_still_waiting()).all()   # only orders that still have waiting items (fast)
 
     orders_list = []
 
     for order in held_orders:
         try:
-            print(f"Raw items JSON for order {order.id}:", order.items)  # Debug
+            pass  # print(f"Raw items JSON for order {order.id}:", order.items)  # Debug   (switched off: printed whole orders incl. files - very slow)
             items = json.loads(order.items)
 
             # Filter items to include only drinks
             filtered_items = [item for item in items if item.get("family") == "label" and item.get("confirmed") == False]
-            print(f"Filtered items for order {order.id}:", filtered_items)
+            pass  # print(f"Filtered items for order {order.id}:", filtered_items)   (switched off: printed whole orders incl. files - very slow)
 
             if filtered_items:
                 orders_list.append({
@@ -8203,13 +8211,13 @@ def get_helding_orders_label_processed():
 
     for order in held_orders:
         try:
-            print(f"Raw items JSON for order {order.id}:", order.items)  # Debug
+            pass  # print(f"Raw items JSON for order {order.id}:", order.items)  # Debug   (switched off: printed whole orders incl. files - very slow)
             items = json.loads(order.items)
 
             # Filter items to include only drinks
             filtered_items = [item for item in items if item.get("family") == "label" and item.get("confirmed") == True or item.get("confirmed") in [
                     "ready for pickup", "delivered", "printed","in_delivery"]]
-            print(f"Filtered items for order {order.id}:", filtered_items)
+            pass  # print(f"Filtered items for order {order.id}:", filtered_items)   (switched off: printed whole orders incl. files - very slow)
 
             if filtered_items:
                 orders_list.append({
@@ -8259,18 +8267,18 @@ def get_helding_orders_dtf():
     ).filter(
         HeldCart.contain_dtf == "yes",  # Orders with drinks
       # Unconfirmed drinks
-    ).all()
+    ).filter(_still_waiting()).all()   # only orders that still have waiting items (fast)
 
     orders_list = []
 
     for order in held_orders:
         try:
-            print(f"Raw items JSON for order {order.id}:", order.items)  # Debug
+            pass  # print(f"Raw items JSON for order {order.id}:", order.items)  # Debug   (switched off: printed whole orders incl. files - very slow)
             items = json.loads(order.items)
 
             # Filter items to include only drinks
             filtered_items = [item for item in items if item.get("family") == "dtf" and item.get("confirmed") == False]
-            print(f"Filtered items for order {order.id}:", filtered_items)
+            pass  # print(f"Filtered items for order {order.id}:", filtered_items)   (switched off: printed whole orders incl. files - very slow)
 
             if filtered_items:
                 orders_list.append({
@@ -8952,14 +8960,14 @@ def get_helding_orders_dtf_processed():
 
     for order in held_orders:
         try:
-            print(f"Raw items JSON for order {order.id}:", order.items)  # Debug
+            pass  # print(f"Raw items JSON for order {order.id}:", order.items)  # Debug   (switched off: printed whole orders incl. files - very slow)
             items = json.loads(order.items)
 
             # Filter items to include only drinks
             filtered_items = [item for item in items if item.get("family") == "dtf" and item.get("confirmed") == True or item.get("confirmed") in [
                     "ready for pickup", "delivered", "printed","in_delivery"
                 ]]
-            print(f"Filtered items for order {order.id}:", filtered_items)
+            pass  # print(f"Filtered items for order {order.id}:", filtered_items)   (switched off: printed whole orders incl. files - very slow)
 
             if filtered_items:
                 orders_list.append({

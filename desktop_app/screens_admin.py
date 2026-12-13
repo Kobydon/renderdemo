@@ -91,8 +91,10 @@ class SessionsScreen(Screen):
 
     def __init__(self, parent, app):
         Screen.__init__(self, parent, app)
-        self.header(buttons=[("Open new session", self.open), ("Close current session", self.close),
-                             ("Refresh", self.refresh)])
+        btns = []
+        if self.api.is_admin():          # only admins may open or close a session
+            btns = [("Open new session", self.open), ("Close current session", self.close)]
+        self.header(buttons=btns + [("Refresh", self.refresh)])
         self.cur = ttk.Label(self, text="", font=("Segoe UI", 11))
         self.cur.pack(anchor="w", pady=(0, 6))
         self.table = TableView(self, columns=["id", "status", "open_date", "open_by", "close_date", "close_by"])
@@ -113,10 +115,16 @@ class SessionsScreen(Screen):
         self.bg(lambda: rows(self.api.get("/guest/get_all_session")), ok, msg="Loading sessions...")
 
     def open(self):
+        if not self.api.is_admin():
+            messagebox.showinfo("Session", "Only an admin can open a session.")
+            return
         if messagebox.askyesno("Open session", "Open a new session? Any current session will be ended."):
             self.bg(self.api.open_session, lambda _: self.refresh(), msg="Opening session...")
 
     def close(self):
+        if not self.api.is_admin():
+            messagebox.showinfo("Session", "Only an admin can close the session.")
+            return
         if not self.current:
             messagebox.showinfo("Session", "No session is open.")
             return

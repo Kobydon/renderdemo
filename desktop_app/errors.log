@@ -288,3 +288,43 @@ Traceback (most recent call last):
 api_client.ApiError: You are offline and this information has not been saved on this computer yet. Open it once while online.
 
 ----------------------------------------------------------------------
+2026-12-12 20:02:27  loading data
+Traceback (most recent call last):
+  File "C:\Users\User\Desktop\renderdemo\desktop_app\api_client.py", line 396, in login
+    {"username": username, "password": password}, auth=False)
+  File "C:\Users\User\Desktop\renderdemo\desktop_app\api_client.py", line 185, in _http
+    raise AuthError(msg or "Not authorized", status)
+api_client.AuthError: AuthenticationError
+
+During handling of the above exception, another exception occurred:
+
+Traceback (most recent call last):
+  File "main.py", line 187, in worker
+    if msg:
+  File "main.py", line 424, in <lambda>
+    self.msg.config(text="Connecting to the online server... (the first sign-in can take up to a minute)",
+  File "C:\Users\User\Desktop\renderdemo\desktop_app\api_client.py", line 409, in login
+    raise AuthError("Wrong username or password")
+api_client.AuthError: Wrong username or password
+
+----------------------------------------------------------------------
+2026-12-12 20:27:05  loading data
+Traceback (most recent call last):
+  File "C:\Users\User\Desktop\renderdemo\desktop_app\api_client.py", line 396, in login
+    {"username": username, "password": password}, auth=False)
+  File "C:\Users\User\Desktop\renderdemo\desktop_app\api_client.py", line 185, in _http
+    raise AuthError(msg or "Not authorized", status)
+api_client.AuthError: AuthenticationError
+
+During handling of the above exception, another exception occurred:
+
+Traceback (most recent call last):
+  File "main.py", line 200, in worker
+    res = func()
+  File "main.py", line 437, in <lambda>
+    self.app.run_bg(lambda: self.app.api.login(u, p), lambda _: self.app.show_main(), err,
+  File "C:\Users\User\Desktop\renderdemo\desktop_app\api_client.py", line 409, in login
+    raise AuthError("Wrong username or password")
+api_client.AuthError: Wrong username or password
+
+----------------------------------------------------------------------

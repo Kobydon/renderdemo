@@ -8,6 +8,7 @@ AssempaFie Graphics Desktop - Tkinter desktop version of the Asempa web app.
 
 Run:   python main.py
 """
+import sys
 import time
 import queue
 import threading
@@ -51,13 +52,20 @@ def _queue(title, inc, done, procs, key=None):
 
 
 def build_menu(api):
+    """Every role's menu, with Team Chat as its own line near the top (2nd, so the first
+    screen after sign-in stays the same)."""
+    menu = _role_menu(api)
+    chat = ("", "Team Chat", "chat", CH.ChatScreen)
+    return menu[:1] + [chat] + menu[1:]
+
+
+def _role_menu(api):
     sales = [("Sales", "POS / Sell", "pos", S.PosScreen),
              ("Sales", "Pending Orders", "pending", S.PendingScreen),
              ("Sales", "Track Order", "track", S.TrackOrderScreen)]
     prod_all = [("Production", t, k, _queue(t, i, d, p, k)) for roles, t, k, i, d, p in PRODUCTION]
     dispatch = [("Production", "Dispatch & Delivery", "dispatch", S.DispatchScreen)]
-    me = [("Account", "Team Chat", "chat", CH.ChatScreen),
-          ("Account", "My Profile", "profile", A.ProfileScreen),
+    me = [("Account", "My Profile", "profile", A.ProfileScreen),
           ("Account", "Offline Sync", "sync", S.SyncScreen)]
 
     if api.is_admin():
@@ -108,6 +116,11 @@ class App(tk.Tk):
     def __init__(self):
         tk.Tk.__init__(self)
         self.title(config.APP_TITLE)
+        try:      # company logo as the window icon (works for run.bat and the installed .exe)
+            here = getattr(sys, "_MEIPASS", os.path.dirname(os.path.abspath(__file__)))
+            self.iconbitmap(os.path.join(here, "assempa.ico"))
+        except Exception:
+            pass
         self.geometry("1320x780")
         self.minsize(1050, 640)
         try:
@@ -449,7 +462,9 @@ class Shell(ttk.Frame):
         ttk.Entry(side, textvariable=self.search).pack(fill="x", padx=10, pady=(0, 6))
         self.tree = ttk.Treeview(side, show="tree", style="Side.Treeview", selectmode="browse")
         self.tree.pack(fill="both", expand=True, padx=4)
-        self.tree.bind("<<TreeviewSelect>>", self._picked)
+        self.tree.bind("<Button-1>", self._clicked)              # one click opens a screen / group
+        self.tree.bind("<Double-1>", lambda e: "break")         # (no extra toggle on double-click)
+        self.tree.bind("<Return>", self._picked)
         tk.Button(side, text="Logout", command=app.logout, bg="#374151", fg="white", relief="flat",
                   activebackground="#4b5563").pack(fill="x", padx=10, pady=10)
 
@@ -515,6 +530,18 @@ class Shell(ttk.Frame):
                     groups[g] = self.tree.insert("", "end", iid="grp:" + g, text=g, open=bool(q))
                 parent = groups[g]
             self.tree.insert(parent, "end", iid=key, text=("    " if g else "") + self.labels.get(key, label))
+
+    def _clicked(self, e):
+        key = self.tree.identify_row(e.y)
+        if not key:
+            return "break"
+        if key.startswith("grp:"):
+            self.tree.item(key, open=not self.tree.item(key, "open"))
+        else:
+            self.tree.selection_set(key)
+            self.tree.focus(key)
+            self.show(key)
+        return "break"
 
     def _picked(self, _e):
         sel = self.tree.selection()
