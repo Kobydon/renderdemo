@@ -7730,6 +7730,81 @@ from flask import jsonify, request
 import json
 from flask_praetorian import auth_required, current_user
 
+# =========================================================================================
+# Light job lists: with ?light=1 the order lists carry only the NAMES of attached files
+# (not the files themselves), so they load fast even when many big files are waiting.
+# A file is fetched when someone opens it:  GET /guest/order_item_files/<order id>?key=..
+# Without ?light=1 every list works exactly as before.
+# =========================================================================================
+_FILE_DATA_KEYS = ("data", "base64")
+
+
+def _item_file_list(item):
+    lst = item.get("attachments")
+    if isinstance(lst, list) and any(isinstance(a, dict) and (a.get("data") or a.get("base64") or a.get("url"))
+                                     for a in lst):
+        return [a for a in lst if isinstance(a, dict)]
+    a = item.get("attachment")
+    return [a] if isinstance(a, dict) and (a.get("data") or a.get("base64") or a.get("url")) else []
+
+
+def _light_item(item, order_id):
+    files = _item_file_list(item)
+    if not files:
+        return item
+    key = str(item.get("cart_item_id") or "")
+    stubs = []
+    for i, f in enumerate(files):
+        stub = {k: v for k, v in f.items() if k not in _FILE_DATA_KEYS}
+        stub.update({"has_data": bool(f.get("data") or f.get("base64")), "order_id": order_id,
+                     "item_key": key, "item_name": item.get("name") or item.get("item_name") or "",
+                     "index": i})
+        stubs.append(stub)
+    light = dict(item)
+    light["attachments"] = stubs
+    light["attachment"] = stubs[0]
+    return light
+
+
+def _light_orders(orders_list):
+    if request.args.get("light") != "1":
+        return orders_list
+    out = []
+    for o in orders_list:
+        o = dict(o)
+        o["items"] = [_light_item(it, o.get("id")) if isinstance(it, dict) else it for it in (o.get("items") or [])]
+        out.append(o)
+    return out
+
+
+@guest.route('/order_item_files/<int:order_id>', methods=['GET'])
+@flask_praetorian.auth_required
+def order_item_files(order_id):
+    """All files of one item of an order (asked for by the light job lists)."""
+    order = HeldCart.query.get(order_id)
+    if not order:
+        return jsonify({"error": "Order not found"}), 404
+    try:
+        items = json.loads(order.items or "[]")
+    except (ValueError, TypeError):
+        items = []
+    key = request.args.get("key") or ""
+    name = request.args.get("name") or ""
+    found = None
+    for it in items:
+        if not isinstance(it, dict):
+            continue
+        if key and str(it.get("cart_item_id") or "") == key:
+            found = it
+            break
+        if not key and name and (it.get("name") or it.get("item_name") or "") == name and _item_file_list(it):
+            found = it
+            break
+    if found is None:
+        return jsonify({"error": "Item not found"}), 404
+    return jsonify({"attachments": _item_file_list(found)}), 200
+
+
 @guest.route('/get_helding_orders', methods=['GET'])
 @flask_praetorian.auth_required
 def get_helding_orders():
@@ -7787,7 +7862,7 @@ def get_helding_orders():
         except (json.JSONDecodeError, TypeError) as e:
             print(f"Error decodings JSON for order {order.id}: {e}")  # Debugging
 
-    return jsonify(orders_list), 200
+    return jsonify(_light_orders(orders_list)), 200   # ?light=1: files sent on demand
 
 
 
@@ -7853,7 +7928,7 @@ def get_helding_ordersa():
         except (json.JSONDecodeError, TypeError) as e:
             print(f"Error decoding JSON for orders {order.id}: {e}")  # Debugging
 
-    return jsonify(orders_list), 200
+    return jsonify(_light_orders(orders_list)), 200   # ?light=1: files sent on demand
 
 @guest.route('/get_helding_orders_drinks', methods=['GET'])
 @flask_praetorian.auth_required
@@ -7913,7 +7988,7 @@ def get_helding_orders_drinks():
         except (json.JSONDecodeError, TypeError) as e:
             print(f"Error decoding JSON for order {order.id}: {e}")
 
-    return jsonify(orders_list), 200
+    return jsonify(_light_orders(orders_list)), 200   # ?light=1: files sent on demand
 
 
 
@@ -7979,7 +8054,7 @@ def get_helding_orders_processed_drinks():
         except (json.JSONDecodeError, TypeError) as e:
             print(f"Error decoding JSON for order {order.id}: {e}")
 
-    return jsonify(orders_list), 200
+    return jsonify(_light_orders(orders_list)), 200   # ?light=1: files sent on demand
 
 
 
@@ -8043,7 +8118,7 @@ def get_helding_orders_dtf_uv():
         except (json.JSONDecodeError, TypeError) as e:
             print(f"Error decoding JSON for order {order.id}: {e}")
 
-    return jsonify(orders_list), 200
+    return jsonify(_light_orders(orders_list)), 200   # ?light=1: files sent on demand
 
 
 
@@ -8112,7 +8187,7 @@ def get_helding_orders_uvdtf_processed():
         except (json.JSONDecodeError, TypeError) as e:
             print(f"Error decoding JSON for order {order.id}: {e}")
 
-    return jsonify(orders_list), 200
+    return jsonify(_light_orders(orders_list)), 200   # ?light=1: files sent on demand
 
 
 
@@ -8176,7 +8251,7 @@ def get_helding_orders_label():
         except (json.JSONDecodeError, TypeError) as e:
             print(f"Error decoding JSON for order {order.id}: {e}")
 
-    return jsonify(orders_list), 200
+    return jsonify(_light_orders(orders_list)), 200   # ?light=1: files sent on demand
 
 
 
@@ -8240,7 +8315,7 @@ def get_helding_orders_label_processed():
         except (json.JSONDecodeError, TypeError) as e:
             print(f"Error decoding JSON for order {order.id}: {e}")
 
-    return jsonify(orders_list), 200
+    return jsonify(_light_orders(orders_list)), 200   # ?light=1: files sent on demand
 
    
 
@@ -8301,7 +8376,7 @@ def get_helding_orders_dtf():
         except (json.JSONDecodeError, TypeError) as e:
             print(f"Error decoding JSON for order {order.id}: {e}")
 
-    return jsonify(orders_list), 200
+    return jsonify(_light_orders(orders_list)), 200   # ?light=1: files sent on demand
 
 
 @guest.route('/update_delivery_status', methods=['POST'])
@@ -8990,7 +9065,7 @@ def get_helding_orders_dtf_processed():
         except (json.JSONDecodeError, TypeError) as e:
             print(f"Error decoding JSON for order {order.id}: {e}")
 
-    return jsonify(orders_list), 200
+    return jsonify(_light_orders(orders_list)), 200   # ?light=1: files sent on demand
 
 
 import json

@@ -130,10 +130,11 @@ def item_files(item):
     out = []
     lst = item.get("attachments")
     if isinstance(lst, list):
-        out = [a for a in lst if isinstance(a, dict) and (a.get("base64") or a.get("data") or a.get("url"))]
+        out = [a for a in lst if isinstance(a, dict) and (a.get("base64") or a.get("data") or a.get("url")
+                                                         or a.get("has_data"))]
     if not out:
         a = item.get("attachment")
-        if isinstance(a, dict) and (a.get("base64") or a.get("data") or a.get("url")):
+        if isinstance(a, dict) and (a.get("base64") or a.get("data") or a.get("url") or a.get("has_data")):
             out = [a]
     return out
 

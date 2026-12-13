@@ -246,7 +246,8 @@ class ApiClient(object):
             key = self.store.key(method, path, data if method != "GET" else None)
             try:
                 res = self._http(method, path, data, auth, timeout)
-                self.store.cache_put(key, res)
+                if not path.startswith("/guest/order_item_files"):   # files are kept in the job folder instead
+                    self.store.cache_put(key, res)
                 return res
             except (NotSent, MaybeSent):
                 cached, when = self.store.cache_get(key)

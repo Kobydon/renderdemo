@@ -1482,6 +1482,13 @@ def _num_size(num):
     return 11
 
 
+def _light_path(path):
+    """Job lists without the file contents (much faster); files come when opened / saved."""
+    if not path or "givers" in path or "light=1" in path:
+        return path
+    return path + ("&" if "?" in path else "?") + "light=1"
+
+
 class DeptQueueScreen(Screen):
     """Incoming / processed jobs for one production department
     (view-order, view-drink-order, view-dtf-order, view-label-order pages)."""
@@ -1491,7 +1498,8 @@ class DeptQueueScreen(Screen):
         self.title = title
         self.dept = dept
         self.info = DEPARTMENTS_INFO.get(dept) or {}
-        self.incoming, self.processed = incoming, processed
+        self.incoming, self.processed = _light_path(incoming), _light_path(processed)
+        attach_store.set_api(self.api)          # files are fetched from the server when needed
         self.process_list = config.PRINT_PROCESSES if processes in (True, "full") else \
             (config.PRINT_PROCESSES_BASIC if processes else [])
         self.customers = {}

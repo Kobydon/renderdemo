@@ -51,7 +51,7 @@ class ChatScreen(Screen):
         self._loading = False
         self._timer = None
         self._ptimer = None
-        self.header(text="Team Chat", buttons=[("📞 Voice / video call", self.call_info), ("Refresh", self.refresh)])
+        self.header(text="Team Chat", buttons=[("Refresh", self.refresh)])
 
         pw = ttk.PanedWindow(self, orient="horizontal")
         pw.pack(fill="both", expand=True)
@@ -114,17 +114,22 @@ class ChatScreen(Screen):
         ttk.Label(right, text="Enter = send   ·   Shift+Enter = new line", foreground="#94a3b8").pack(anchor="w")
 
     def call_info(self):
-        """Tkinter (standard Python) has no microphone/camera support, so calls run in the web browser."""
-        url = getattr(config, "WEBSITE_URL", "")
-        who = full_name(self.active) if self.active else "the person"
-        text = ("Voice and video calls work in the website's chat (Chrome or Edge, with a microphone/camera).\n\n"
-                "Open the website, sign in, click the 💬 chat bubble, pick %s and press 📞 or 🎥.\n"
-                "%s will hear the call if they have the website open." % (who, who))
-        if url and messagebox.askyesno("Voice / video call", text + "\n\nOpen the website now?"):
-            import webbrowser
-            webbrowser.open(url)
-        elif not url:
-            messagebox.showinfo("Voice / video call", text)
+        """Tkinter (standard Python) has no microphone/camera, so calls happen in the web browser:
+        this opens the website's chat with the selected person, ready to call."""
+        url = (getattr(config, "WEBSITE_URL", "") or "").strip()
+        if not self.active:
+            messagebox.showinfo("Voice / video call", "Select the person you want to call first.")
+            return
+        who = full_name(self.active)
+        if not url:
+            messagebox.showinfo("Voice / video call", "Calls work in the website's chat (Chrome or Edge).")
+            return
+        link = "%s%schat=%s" % (url, "&" if "?" in url else "?", self.active.get("id"))
+        import webbrowser
+        webbrowser.open(link)
+        toast(self.app, "Opening the call in your browser",
+              "Sign in if asked, then press 📞 (voice) or 🎥 (video) to call %s.\n"
+              "%s needs the website open to answer." % (who, who), kind="info")
 
     # ------------------------------------------------------------ loading
     def on_show(self):

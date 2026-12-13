@@ -21,6 +21,36 @@ _jobs = queue.Queue()
 _worker = None
 _lock = threading.Lock()
 _listeners = []          # called (on the worker thread) after each order is saved
+_api = None              # set by the job screens: used to fetch files the light lists leave out
+_fetched = {}            # (order id, item key, item name) -> that item's files (with data)
+
+
+def set_api(api):
+    global _api
+    _api = api
+
+
+def _fetch(f):
+    """The job lists only carry file names (fast). Get this file's contents from the server."""
+    if _api is None or not f.get("order_id"):
+        return None
+    k = (f.get("order_id"), f.get("item_key") or "", f.get("item_name") or "")
+    files = _fetched.get(k)
+    if files is None:
+        from urllib.parse import urlencode
+        q = {"key": k[1]} if k[1] else {"name": k[2]}
+        res = _api.get("/guest/order_item_files/%s?%s" % (k[0], urlencode(q)))
+        files = (res or {}).get("attachments") if isinstance(res, dict) else None
+        if not isinstance(files, list):
+            return None
+        if len(_fetched) > 50:
+            _fetched.clear()
+        _fetched[k] = files
+    try:
+        full = files[int(f.get("index") or 0)]
+    except (IndexError, ValueError, TypeError):
+        return None
+    return full if isinstance(full, dict) else None
 
 
 def base_folder():
@@ -65,6 +95,9 @@ def file_path(order, item, index, f):
 
 def _decode(f):
     src = f.get("base64") or f.get("data") or ""
+    if not src and f.get("has_data"):
+        full = _fetch(f)
+        src = (full or {}).get("base64") or (full or {}).get("data") or ""
     if not src or src.startswith("http"):
         return None
     raw = src.split(",", 1)[1] if src.startswith("data:") else src
