@@ -7730,14 +7730,6 @@ from flask import jsonify, request
 import json
 from flask_praetorian import auth_required, current_user
 
-def _still_waiting():
-    """Only orders that still have an item waiting (confirmed false), so the incoming lists
-    do not read every old order and its files from the database on each refresh.
-    The full check (family + confirmed == False) is still done below exactly as before."""
-    return or_(HeldCart.items.contains('"confirmed": false'),
-               HeldCart.items.contains('"confirmed":false'))
-
-
 @guest.route('/get_helding_orders', methods=['GET'])
 @flask_praetorian.auth_required
 def get_helding_orders():
@@ -7752,7 +7744,7 @@ def get_helding_orders():
         
         contain_digital_printing="yes",  # Only orders with food
          # Only unconfirmed food orders
-    ).filter(_still_waiting()).all()   # only orders that still have waiting items (fast)
+    ).all()
 
     orders_list = []
 
@@ -7878,7 +7870,7 @@ def get_helding_orders_drinks():
     ).filter(
         HeldCart.contain_large_format == "yes",  # Orders with drinks
       # Unconfirmed drinks
-    ).filter(_still_waiting()).all()   # only orders that still have waiting items (fast)
+    ).all()
 
     orders_list = []
 
@@ -8009,7 +8001,7 @@ def get_helding_orders_dtf_uv():
     ).filter(
         HeldCart.contain_uvdtf == "yes",  # Orders with drinks
       # Unconfirmed drinks
-    ).filter(_still_waiting()).all()   # only orders that still have waiting items (fast)
+    ).all()
 
     orders_list = []
 
@@ -8142,7 +8134,7 @@ def get_helding_orders_label():
     ).filter(
         HeldCart.contain_label == "yes",  # Orders with drinks
       # Unconfirmed drinks
-    ).filter(_still_waiting()).all()   # only orders that still have waiting items (fast)
+    ).all()
 
     orders_list = []
 
@@ -8267,7 +8259,7 @@ def get_helding_orders_dtf():
     ).filter(
         HeldCart.contain_dtf == "yes",  # Orders with drinks
       # Unconfirmed drinks
-    ).filter(_still_waiting()).all()   # only orders that still have waiting items (fast)
+    ).all()
 
     orders_list = []
 
