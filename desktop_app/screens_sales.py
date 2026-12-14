@@ -21,7 +21,7 @@ from api_client import rows
 from local_store import data_dir
 from ui import (Screen, TableView, ResultView, FormDialog, DetailWindow, F, pick_file, DateEntry,
                 parse_when, iso_date, show_when, toast, pick_files, item_files, set_item_files, files_text,
-                FilesDialog, size_label,
+                FilesDialog, size_label, SearchPicker,
                 open_attachment, to_float, money, cell, today, month_start)
 import attach_store
 
@@ -120,11 +120,12 @@ def print_text(text, parent=None, name="asempa_print.txt", title="Receipt", wide
 class TextWindow(tk.Toplevel):
     """Shows printable text (receipt, bill, job ticket) with a Print button."""
 
-    def __init__(self, parent, title, text, fname):
+    def __init__(self, parent, title, text, fname, html=None):
         tk.Toplevel.__init__(self, parent)
         self.title(title)
         self.geometry("420x580")
         self.text = text
+        self.html = html          # printed page (when given), e.g. the website-style POS receipt
         self._logo = None
         png = os.path.join(os.path.dirname(os.path.abspath(__file__)), "asempa_small.png")
         if os.path.exists(png):
@@ -139,9 +140,18 @@ class TextWindow(tk.Toplevel):
         t.pack(fill="both", expand=True, padx=8, pady=8)
         b = ttk.Frame(self)
         b.pack(fill="x", padx=8, pady=(0, 8))
-        ttk.Button(b, text="Print", style="Accent.TButton",
-                   command=lambda: print_text(self.text, self, fname, title=title)).pack(side="left")
+        ttk.Button(b, text="Print", style="Accent.TButton", command=lambda: self._print(fname, title)).pack(side="left")
         ttk.Button(b, text="Close", command=self.destroy).pack(side="right")
+
+
+    def _print(self, fname, title):
+        if self.html:
+            try:
+                exporters.print_html(self.html, os.path.splitext(fname)[0] + ".html")
+                return
+            except Exception as e:
+                messagebox.showerror("Print", "Could not print: %s" % e, parent=self)
+        print_text(self.text, self, fname, title=title)
 
 
 def receipt_lines(items, header):
@@ -426,7 +436,6 @@ class PosScreen(Screen):
         ttk.Button(btns, text="Qty", command=self.set_qty).pack(side="left", padx=2)
         if not customer_mode:
             ttk.Button(btns, text="Price", command=self.set_price).pack(side="left", padx=2)
-        ttk.Button(btns, text="Note", command=self.set_desc).pack(side="left", padx=2)
         ttk.Button(btns, text="Files", command=self.set_file).pack(side="left", padx=2)
         ttk.Button(btns, text="Remove", command=self.remove_line).pack(side="left", padx=2)
         ttk.Button(btns, text="Clear", command=self.clear_cart).pack(side="right")
@@ -439,9 +448,9 @@ class PosScreen(Screen):
         if not customer_mode:
             ttk.Label(form, text="Customer").grid(row=0, column=0, sticky="w")
             self.cust_var = tk.StringVar(value="Walk-in")
-            self.cust_cb = ttk.Combobox(form, textvariable=self.cust_var)
+            # type a name or phone number: matching customers drop down below
+            self.cust_cb = SearchPicker(form, self.cust_var)
             self.cust_cb.grid(row=0, column=1, columnspan=2, sticky="ew", pady=2)
-            self.cust_cb.bind("<KeyRelease>", self._filter_customers)
             ttk.Button(form, text="New", width=5, command=self.new_customer).grid(row=0, column=3, sticky="e")
             ttk.Label(form, text="Table/Ref").grid(row=1, column=0, sticky="w")
             self.table_e = ttk.Entry(form)
@@ -449,9 +458,19 @@ class PosScreen(Screen):
             ttk.Label(form, text="Discount %").grid(row=1, column=2, sticky="w", padx=(8, 0))
             self.disc_var.trace_add("write", lambda *a: self.update_totals())
             ttk.Entry(form, textvariable=self.disc_var, width=8).grid(row=1, column=3, sticky="ew", pady=2)
-        ttk.Label(form, text="Note").grid(row=2, column=0, sticky="w")
+        # description of the selected cart item - right next to the order note, applies as you type
+        ttk.Label(form, text="Description").grid(row=2, column=0, sticky="w")
+        self.desc_var = tk.StringVar()
+        self.desc_e = ttk.Entry(form, textvariable=self.desc_var)
+        self.desc_e.grid(row=2, column=1, columnspan=3, sticky="ew", pady=2)
+        self._desc_line = None
+        self.desc_var.trace_add("write", lambda *a: self._desc_typed())
+        self.desc_hint = ttk.Label(form, text="Select an item in the cart to describe it", foreground="#94a3b8")
+        self.desc_hint.grid(row=3, column=1, columnspan=3, sticky="w")
+        self.cart_table.tree.bind("<<TreeviewSelect>>", lambda e: self._desc_load(), add="+")
+        ttk.Label(form, text="Note").grid(row=4, column=0, sticky="w")
         self.note_e = ttk.Entry(form)
-        self.note_e.grid(row=2, column=1, columnspan=3, sticky="ew", pady=2)
+        self.note_e.grid(row=4, column=1, columnspan=3, sticky="ew", pady=2)
 
         self.total_lbl = ttk.Label(right, text="Total: " + money(0), style="Big.TLabel")
         self.total_lbl.pack(anchor="e", pady=(6, 0))
@@ -463,12 +482,14 @@ class PosScreen(Screen):
             ttk.Button(act, text="CHECKOUT", style="Green.TButton", command=self.customer_checkout).pack(
                 fill="x", ipady=6)
         else:
-            ttk.Button(act, text="Hold / part pay", command=lambda: self.checkout(False)).pack(
+            # Only "Hold / part pay" at the POS (PAY and "Add to payment cart" switched off on request;
+            # the code is kept - put the two buttons back here to switch them on again).
+            ttk.Button(act, text="Hold / part pay", style="Green.TButton", command=lambda: self.checkout(False)).pack(
                 side="left", fill="x", expand=True, ipady=6)
-            ttk.Button(act, text="Add to payment cart", command=self.add_to_payment_cart).pack(
-                side="left", fill="x", expand=True, padx=4, ipady=6)
-            ttk.Button(act, text="PAY", style="Green.TButton", command=lambda: self.checkout(True)).pack(
-                side="left", fill="x", expand=True, ipady=6)
+            # ttk.Button(act, text="Add to payment cart", command=self.add_to_payment_cart).pack(
+            #     side="left", fill="x", expand=True, padx=4, ipady=6)
+            # ttk.Button(act, text="PAY", style="Green.TButton", command=lambda: self.checkout(True)).pack(
+            #     side="left", fill="x", expand=True, ipady=6)
 
     # ---------------------------------------------------------------- data
     def refresh(self):
@@ -521,7 +542,9 @@ class PosScreen(Screen):
                 self.customers = custs
                 self.cust_cb["values"] = ["Walk-in"] + [customer_label(c) for c in custs]
                 self.session = sess[0] if sess else None
-                if self.session:
+                if not self.api.is_admin():          # POS / online users: no session line
+                    self.session_lbl.config(text="")
+                elif self.session:
                     self.session_lbl.config(text="Session open since %s" % show_when(self.session.get("open_date")),
                                             foreground="#16a34a")
                 else:
@@ -770,6 +793,25 @@ class PosScreen(Screen):
             self.cart[i]["price"] = round(p, 2)
             self.refresh_cart()
 
+    # ---- item description box (beside the order note)
+    def _desc_load(self):
+        i = self._line()
+        self._desc_line = None
+        if i is None:
+            self.desc_var.set("")
+            self.desc_hint.config(text="Select an item in the cart to describe it")
+            return
+        self.desc_var.set(self.cart[i].get("description") or "")
+        self._desc_line = (i, self.cart[i].get("cart_item_id"))
+        self.desc_hint.config(text="Describing: %s" % self.cart[i].get("name"))
+
+    def _desc_typed(self):
+        if not self._desc_line:
+            return
+        i, cid = self._desc_line
+        if i < len(self.cart) and self.cart[i].get("cart_item_id") == cid:
+            self.cart[i]["description"] = self.desc_var.get()
+
     def set_desc(self):
         i = self._line()
         if i is None:
@@ -862,6 +904,13 @@ class PosScreen(Screen):
         if not self.cart:
             messagebox.showinfo("Cart", "The cart is empty.")
             return
+        used = sum(int(to_float(f.get("size"))) for c in self.cart for f in item_files(c))
+        if used > config.ATTACH_MAX_ORDER_BYTES:
+            messagebox.showwarning("Files", "The files of this order add up to %.0f MB.\n"
+                                   "All files of one order together can be at most %d MB - "
+                                   "please remove some (Files button)." %
+                                   (used / 1048576.0, config.ATTACH_MAX_ORDER_BYTES // 1048576))
+            return
         total = self.total()
         due = self.existing_balance if (self.hold_id and self.existing_balance > 0) else total
         d = PayDialog(self, "Payment" if full else "Hold order (optional part payment)", due, default_full=full)
@@ -876,8 +925,11 @@ class PosScreen(Screen):
                    "method": method}
         if self.hold_id and self.existing_balance > 0:
             payload["is_balance_payment"] = True
-        cart_copy = list(self.cart)
+        cart_copy = [dict(c) for c in self.cart]
         cust = self.cust_var.get()
+        cid = self._customer_id()
+        cust_rec = next((c for c in self.customers if str(c.get("id")) == str(cid)), None) if cid else None
+        note, disc = payload["note"], payload["discount"]
 
         def ok(res):
             res = res if isinstance(res, dict) else {}
@@ -888,7 +940,7 @@ class PosScreen(Screen):
             pend = self.app.screens.get("pending")
             if pend is not None:
                 pend.refresh()
-            show_receipt(self, res, cart_copy, paid, method, cust)
+            show_receipt(self, res, cart_copy, paid, method, cust, cust_rec, note, disc)
         self.bg(lambda: self.api.hold_and_pay(payload), ok, msg="Saving order online...")
 
     # ---------------------------------------------------------------- payment cart
@@ -1018,58 +1070,287 @@ class PosScreen(Screen):
 
 
 class SalesReportDialog(tk.Toplevel):
-    """The POS sales report panel: date range presets, customer filter, print."""
+    """The POS sales report - laid out like the website's (Sales Report section on the POS page):
+    quick dates, From/To, customer search, summary cards, daily breakdown, recent orders."""
+
+    CARD = [("Total Sales", "#27ae60"), ("Total Orders", "#3498db"), ("Average Order", "#f39c12"),
+            ("Unique Customers", "#9b59b6"), ("Total Balance", "#e74c3c"), ("Total Collected", "#27ae60")]
 
     def __init__(self, pos):
         tk.Toplevel.__init__(self, pos)
         self.pos = pos
-        self.title("Sales report")
-        self.geometry("1000x600")
-        bar = ttk.Frame(self, padding=6)
-        bar.pack(fill="x")
+        self.title("Sales Report")
+        self.geometry("1100x720")
+        self.configure(bg="#f4f6f9")
+        self.data = None
+        self.orders = []
+        self.cust_id = ""
+        self.mode = "today"
+
+        head = tk.Frame(self, bg="#f4f6f9")
+        head.pack(fill="x", padx=12, pady=(10, 4))
+        tk.Label(head, text="📊 Sales Report", bg="#f4f6f9", fg="#2c3e50", font=("Segoe UI", 15, "bold")).pack(side="left")
+
+        # ---- quick dates
+        quick = tk.Frame(self, bg="#f4f6f9")
+        quick.pack(fill="x", padx=12)
+        self.quick_btns = {}
+        for key, label in (("today", "📅 Today"), ("yesterday", "📅 Yesterday"), ("week", "📅 This Week"),
+                           ("month", "📅 This Month")):
+            b = tk.Button(quick, text=label, relief="solid", bd=1, padx=10, pady=3, cursor="hand2",
+                          font=("Segoe UI", 9), command=lambda k=key: self.set_filter(k))
+            b.pack(side="left", padx=(0, 6))
+            self.quick_btns[key] = b
+
+        # ---- custom range + actions
+        rng = tk.Frame(self, bg="#f4f6f9")
+        rng.pack(fill="x", padx=12, pady=6)
         self.f = tk.StringVar(value=today())
         self.t = tk.StringVar(value=today())
-        self.c = tk.StringVar(value="")
-        for label, var in (("From", self.f), ("To", self.t)):
-            ttk.Label(bar, text=label).pack(side="left")
-            DateEntry(bar, textvariable=var, width=11).pack(side="left", padx=(2, 8))
-        ttk.Label(bar, text="Customer ID").pack(side="left")
-        ttk.Entry(bar, textvariable=self.c, width=10).pack(side="left", padx=(2, 8))
-        for label, days in (("Today", 0), ("7 days", 6), ("30 days", 29)):
-            ttk.Button(bar, text=label, command=lambda d=days: self._preset(d)).pack(side="left", padx=1)
-        ttk.Button(bar, text="Run", style="Accent.TButton", command=self.run).pack(side="left", padx=8)
-        ttk.Button(bar, text="Print", command=self.print_it).pack(side="right")
-        self.view = ResultView(self)
-        self.view.pack(fill="both", expand=True, padx=6, pady=6)
-        self.data = None
+        for label, var in (("From:", self.f), ("To:", self.t)):
+            tk.Label(rng, text=label, bg="#f4f6f9").pack(side="left")
+            DateEntry(rng, textvariable=var, width=11).pack(side="left", padx=(3, 10))
+        tk.Button(rng, text="🔍 Generate Report", bg="#28a745", fg="white", relief="flat", padx=10, pady=3,
+                  cursor="hand2", command=lambda: self.run(custom=True)).pack(side="left", padx=(0, 6))
+        tk.Button(rng, text="🖨 Print", bg="#007bff", fg="white", relief="flat", padx=10, pady=3, cursor="hand2",
+                  command=self.print_it).pack(side="left")
+
+        # ---- customer filter
+        cf = tk.Frame(self, bg="#f4f6f9")
+        cf.pack(fill="x", padx=12, pady=(0, 6))
+        tk.Label(cf, text="👤 Filter by Customer", bg="#f4f6f9", font=("Segoe UI", 9, "bold")).pack(side="left")
+        self.cust_var = tk.StringVar()
+        self.picker = SearchPicker(cf, self.cust_var)
+        self.picker.pack(side="left", padx=8)
+        self.picker.configure(width=320)
+        self.picker["values"] = [customer_label(c) for c in pos.customers]
+        self.picker.bind("<<Picked>>", lambda e: self._pick_customer())
+        self.clear_btn = tk.Button(cf, text="✕ Clear", bg="#dc3545", fg="white", relief="flat", padx=8,
+                                   cursor="hand2", command=self.clear_customer)
+        self.filter_lbl = tk.Label(cf, text="", bg="#17a2b8", fg="white", padx=8, font=("Segoe UI", 9))
+
+        # ---- summary cards (2 rows like the website)
+        cards = tk.Frame(self, bg="#f4f6f9")
+        cards.pack(fill="x", padx=12, pady=(4, 6))
+        self.card_vals = {}
+        for i, (label, colour) in enumerate(self.CARD):
+            card = tk.Frame(cards, bg="white", highlightthickness=1, highlightbackground="#e5e7eb")
+            card.grid(row=i // 4, column=i % 4, sticky="ew", padx=(0, 8), pady=(0, 8))
+            tk.Frame(card, bg=colour, width=5).pack(side="left", fill="y")
+            inner = tk.Frame(card, bg="white", padx=12, pady=8)
+            inner.pack(side="left", fill="both", expand=True)
+            tk.Label(inner, text=label, bg="white", fg="#6b7280", font=("Segoe UI", 9)).pack(anchor="w")
+            v = tk.Label(inner, text="-", bg="white", font=("Segoe UI", 15, "bold"),
+                         fg=colour if label in ("Total Balance", "Total Collected") else "#111827")
+            v.pack(anchor="w")
+            self.card_vals[label] = v
+        for c in range(4):
+            cards.columnconfigure(c, weight=1)
+
+        body = ttk.PanedWindow(self, orient="vertical")
+        body.pack(fill="both", expand=True, padx=12, pady=(0, 10))
+        # ---- daily breakdown
+        d = ttk.Frame(body)
+        body.add(d, weight=1)
+        dh = tk.Frame(d)
+        dh.pack(fill="x")
+        tk.Label(dh, text="📅 Daily Breakdown", font=("Segoe UI", 10, "bold")).pack(side="left")
+        self.daily_total = tk.Label(dh, text="", font=("Segoe UI", 10, "bold"), fg="#27ae60")
+        self.daily_total.pack(side="right")
+        self.daily = TableView(d, columns=["date", "orders", "total_sales", "balance", "collected"],
+                               show_tools=False, height=5)
+        self.daily.pack(fill="both", expand=True)
+        # ---- recent orders
+        o = ttk.Frame(body)
+        body.add(o, weight=2)
+        oh = tk.Frame(o)
+        oh.pack(fill="x", pady=(6, 0))
+        tk.Label(oh, text="📋 Recent Orders", font=("Segoe UI", 10, "bold")).pack(side="left")
+        ttk.Button(oh, text="Print bill", command=self.print_bill).pack(side="right")
+        self.table = TableView(o, columns=["order", "customer", "total", "balance", "date", "payment_status",
+                                           "attendant", "status"], show_tools=False, height=10)
+        self.table.pack(fill="both", expand=True)
+        self.table.on_double = lambda r: self.print_bill()
+        try:
+            for tree in (self.daily.tree, self.table.tree):
+                tree.tag_configure("total", font=("Segoe UI", 9, "bold"), background="#f8f9fa")
+                tree.tag_configure("owing", foreground="#b45309")
+        except tk.TclError:
+            pass
+        self.set_filter("today")
+
+    # ---------------------------------------------------------------- dates / filters
+    def set_filter(self, key):
+        d = datetime.date.today()
+        frm, to = {"today": (d, d), "yesterday": (d - datetime.timedelta(1), d - datetime.timedelta(1)),
+                   "week": (d - datetime.timedelta(7), d), "month": (d - datetime.timedelta(30), d)}[key]
+        self.f.set(frm.isoformat())
+        self.t.set(to.isoformat())
+        self.mode = key
         self.run()
 
-    def _preset(self, days):
-        self.t.set(today())
-        self.f.set((datetime.date.today() - datetime.timedelta(days=days)).isoformat())
+    def _mark_quick(self):
+        for k, b in self.quick_btns.items():
+            on = (k == self.mode)
+            b.configure(bg="#007bff" if on else "white", fg="white" if on else "#007bff",
+                        activebackground="#0069d9" if on else "#e7f1ff")
+
+    def _pick_customer(self):
+        v = self.cust_var.get()
+        if "[#" in v:
+            self.cust_id = v.rsplit("[#", 1)[1].rstrip("]")
+            self.filter_lbl.config(text="👤 " + v.split(" - ")[0].strip() + "  ")
+            self.clear_btn.pack(side="left", padx=4)
+            self.filter_lbl.pack(side="left", padx=4)
+            self.run()
+
+    def clear_customer(self):
+        self.cust_id = ""
+        self.cust_var.set("")
+        self.clear_btn.pack_forget()
+        self.filter_lbl.pack_forget()
         self.run()
 
-    def run(self):
-        d = {"date_from": self.f.get(), "date_to": self.t.get(), "customer": self.c.get().strip()}
+    # ---------------------------------------------------------------- loading
+    def run(self, custom=False):
+        if custom:
+            self.mode = ""
+        self._mark_quick()
+        d = {"date_from": self.f.get(), "date_to": self.t.get()}
+        if self.cust_id:
+            d["customer"] = self.cust_id
 
         def ok(res):
-            self.data = res
-            self.view.show(res)
-        self.pos.bg(lambda: self.pos.api.post("/guest/sales_report", d), ok, msg="Loading sales report...")
+            if not isinstance(res, dict) or res.get("success") is False:
+                self.show({}, (res or {}).get("message") if isinstance(res, dict) else None)
+                return
+            self.show(res)
+        self.pos.bg(lambda: self.pos.api.post("/guest/sales_report", d), ok, msg="Loading sales report...",
+                    err=lambda e: messagebox.showerror("Sales report", "Failed to get sales report:\n%s" % e, parent=self))
+
+    def show(self, res, message=None):
+        self.data = res
+        orders = res.get("data") or res.get("orders") or []
+        orders = sorted([o for o in orders if isinstance(o, dict)],
+                        key=lambda o: parse_when(o.get("created_at") or o.get("session") or o.get("date"))
+                        or datetime.datetime.min, reverse=True)
+        self.orders = orders
+        sm = res.get("summary") or {}
+        total = to_float(sm.get("total_sales"))
+        count = int(to_float(sm.get("total_orders")))
+        self.totals = {
+            "Total Sales": money(total), "Total Orders": str(count), "Average Order": money(sm.get("average_order")),
+            "Unique Customers": str(int(to_float(sm.get("unique_customers")))),
+            "Total Balance": money(sm.get("total_balance")), "Total Collected": money(sm.get("total_collected"))}
+        for k, v in self.totals.items():
+            self.card_vals[k].config(text=v if res else "-")
+
+        # daily breakdown (server's, else worked out from the orders like the website does)
+        daily = res.get("daily_breakdown")
+        if not isinstance(daily, dict) or not daily:
+            daily = {}
+            for o in orders:
+                dt = parse_when(o.get("created_at"))
+                key = dt.date().isoformat() if dt else "Unknown"
+                x = daily.setdefault(key, {"total": 0, "balance": 0, "collected": 0, "count": 0})
+                x["total"] += to_float(o.get("total"))
+                x["balance"] += to_float(o.get("balance"))
+                x["collected"] += to_float(o.get("total")) - to_float(o.get("balance"))
+                x["count"] += 1
+        rows_ = []
+        for day in sorted(daily.keys(), reverse=True):
+            x = daily[day] if isinstance(daily[day], dict) else {"total": daily[day], "count": 1}
+            rows_.append({"date": day, "orders": int(to_float(x.get("count"))), "total_sales": money(x.get("total")),
+                          "balance": money(x.get("balance")), "collected": money(x.get("collected"))})
+        if rows_:
+            rows_.append({"date": "Total", "orders": count, "total_sales": money(total),
+                          "balance": money(sm.get("total_balance")), "collected": money(sm.get("total_collected")),
+                          "_tag": "total"})
+        self.daily.set_rows(rows_)
+        self.daily_total.config(text="Total: %s" % money(total))
+
+        data = []
+        for o in orders:
+            bal = to_float(o.get("balance"))
+            data.append({"order": "#%s" % o.get("id"), "customer": o.get("customer") or "Walk-in",
+                         "total": money(o.get("total")), "balance": money(bal) if bal > 0 else "Paid",
+                         "date": show_when(o.get("created_at")), "payment_status": o.get("paid_status") or "",
+                         "attendant": o.get("waiter") or "N/A", "status": o.get("status") or "",
+                         "_id": o.get("id"), "_tag": "owing" if bal > 0 else ""})
+        self.table.set_rows(data)
+        if message:
+            messagebox.showinfo("Sales report", message, parent=self)
+
+    # ---------------------------------------------------------------- actions
+    def print_bill(self):
+        r = self.table.selected()
+        if not r:
+            messagebox.showinfo("Print bill", "Select an order first.", parent=self)
+            return
+        oid = r.get("_id")
+
+        def ok(o):
+            if not isinstance(o, dict) or o.get("error"):
+                messagebox.showerror("Print Error", "Order #%s could not be found" % oid, parent=self)
+                return
+            header = ["BILL - Order #%s" % (o.get("order_number") or o.get("id")),
+                      "Date:  %s" % datetime.datetime.now().strftime("%Y-%m-%d %H:%M"),
+                      "Customer: %s" % (r.get("customer") or "Walk-in")]
+            lines = receipt_lines(o.get("items"), header)
+            lines += ["TOTAL:           %14.2f" % to_float(o.get("total")),
+                      "Paid:            %14.2f" % (to_float(o.get("total")) - to_float(o.get("balance"))),
+                      "Balance due:     %14.2f" % to_float(o.get("balance")), "", "        Thank you!"]
+            TextWindow(self, "Bill", "\n".join(lines), "asempa_bill.txt")
+        self.pos.bg(lambda: self.pos.api.load_held_order(oid), ok, msg="Loading order...")
 
     def print_it(self):
-        lines = [config.COMPANY_NAME, "Sales report %s to %s" % (self.f.get(), self.t.get()), "-" * 40]
-        res = self.data if isinstance(self.data, dict) else {}
-        for k, v in res.items():
-            if not isinstance(v, (list, dict)):
-                lines.append("%-22s %s" % (k.replace("_", " ").title(), v))
-        for r in rows(res)[:500]:
-            lines.append("#%s  %s  %s  %s" % (r.get("id", ""), cell(r.get("customer"))[:16],
-                                              cell(r.get("total")), show_when(r.get("created_at"))))
-        print_text("\n".join(lines), self, "asempa_sales_report.txt", title="Sales Report", wide=True)
+        """Printed like the website's Print button."""
+        if not self.data:
+            messagebox.showwarning("Print", "No report to print", parent=self)
+            return
+        from html import escape as esc
+        tt = getattr(self, "totals", {})
+        rows_html = "".join(
+            "<tr><td>#%s</td><td>%s</td><td>%s</td><td>%s</td><td>%s</td></tr>" % (
+                esc(str(o.get("id"))), esc(o.get("customer") or "Walk-in"), esc(money(o.get("total"))),
+                esc((parse_when(o.get("created_at")) or datetime.datetime.now()).strftime("%d/%m/%Y")),
+                esc(o.get("paid_status") or "")) for o in self.orders)
+        html = """<!DOCTYPE html><html><head><meta charset="UTF-8"><title>Sales Report</title>
+<style>
+body { font-family: Arial, sans-serif; padding: 20px; }
+.header { text-align: center; margin-bottom: 30px; }
+.shop-name { font-size: 24px; font-weight: bold; color: #2c3e50; }
+.report-title { font-size: 18px; margin: 10px 0; color: #555; }
+.summary { display: grid; grid-template-columns: repeat(4, 1fr); gap: 15px; margin: 20px 0; }
+.summary-item { padding: 15px; background: #f5f5f5; border-radius: 8px; text-align: center; }
+.summary-item .label { font-size: 12px; color: #666; text-transform: uppercase; }
+.summary-item .value { font-size: 22px; font-weight: bold; color: #27ae60; }
+table { width: 100%%; border-collapse: collapse; margin-top: 20px; }
+th, td { padding: 10px; text-align: left; border-bottom: 1px solid #ddd; }
+th { background: #2c3e50; color: white; }
+.footer { text-align: center; margin-top: 30px; color: #666; font-size: 12px; }
+</style></head><body onload="window.print()">
+<div class="header"><div class="logo">%s</div><div class="shop-name">Assempahfie Graphics</div>
+<div class="report-title">Sales Report</div><p>Date Range: %s to %s</p><p>Generated: %s</p></div>
+<div class="summary">
+<div class="summary-item"><div class="label">Total Sales</div><div class="value">%s</div></div>
+<div class="summary-item"><div class="label">Total Orders</div><div class="value">%s</div></div>
+<div class="summary-item"><div class="label">Average Order</div><div class="value">%s</div></div>
+<div class="summary-item"><div class="label">Unique Customers</div><div class="value">%s</div></div>
+</div>
+<h3>Order Details</h3>
+<table><thead><tr><th>Order #</th><th>Customer</th><th>Total</th><th>Date</th><th>Status</th></tr></thead>
+<tbody>%s</tbody></table>
+<div class="footer"><p>Generated by %s</p><p>&copy; %d Assempahfie Graphics - All Rights Reserved</p></div>
+</body></html>""" % (exporters.logo_img(alt="Asempa Graphics"), esc(self.f.get()), esc(self.t.get()),
+                     datetime.datetime.now().strftime("%d/%m/%Y, %H:%M:%S"),
+                     esc(tt.get("Total Sales", "")), esc(tt.get("Total Orders", "")), esc(tt.get("Average Order", "")),
+                     esc(tt.get("Unique Customers", "")), rows_html, esc(self.pos.api.full_name()),
+                     datetime.date.today().year)
+        exporters.print_html(html, "sales_report_pos.html")
 
 
-def show_receipt(parent, res, cart, tendered, method, customer):
+def show_receipt(parent, res, cart, tendered, method, customer, customer_rec=None, note="", discount=0):
     now = datetime.datetime.now().strftime("%Y-%m-%d %H:%M")
     header = ["Order: %s" % (res.get("order_number") or res.get("id") or ""), "Date:  %s" % now,
               "Customer: %s" % customer.split("[#")[0].strip()]
@@ -1083,7 +1364,27 @@ def show_receipt(parent, res, cart, tendered, method, customer):
     if tendered > total > 0:
         lines.append("Change:          %14.2f" % (tendered - total))
     lines += ["", "Status: %s" % (res.get("status") or ""), "", "        Thank you!"]
-    TextWindow(parent, "Receipt", "\n".join(lines), "asempa_receipt.txt")
+    # printed page: the same layout as the website's receipt
+    items = parse_items(cart)
+    subtotal = sum(to_float(c.get("price")) * to_float(c.get("qty"), 1) for c in items)
+    disc = to_float(discount)
+    total_shown = total or round(subtotal * (1 - disc / 100.0), 2)
+    paid = to_float(res.get("amount_paid"))
+    bal = to_float(res.get("balance")) if res.get("balance") not in (None, "") else max(total_shown - paid, 0)
+    for c in items:                       # sizes shown like the website (width x height unit)
+        m = measurement_of(c)
+        if m and not (c.get("width") and c.get("height")):
+            c.update({"width": "%g" % to_float(m[0]), "height": "%g" % to_float(m[1]), "unit": m[2]})
+    api = getattr(getattr(parent, "app", None), "api", None)
+    html = exporters.pos_receipt_html({
+        "order_number": res.get("order_number") or res.get("id") or "N/A",
+        "date": datetime.datetime.now().strftime("%d/%m/%Y, %H:%M:%S"),
+        "attendant": api.full_name() if api else "",
+        "customer": customer_rec, "items": items, "subtotal": subtotal, "discount": disc,
+        "discount_amount": subtotal * disc / 100.0 if disc > 0 else 0, "total": total_shown,
+        "amount_paid": paid, "balance": bal, "method": method, "note": note,
+        "change": (tendered - total_shown) if tendered > total_shown > 0 else 0})
+    TextWindow(parent, "Receipt", "\n".join(lines), "asempa_receipt.txt", html=html)
 
 
 class HeldOrdersDialog(tk.Toplevel):

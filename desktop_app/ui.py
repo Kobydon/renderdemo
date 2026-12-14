@@ -1321,3 +1321,128 @@ class MultiReportScreen(Screen):
             if extra:
                 ttk.Label(f, text=extra(parts), font=("Segoe UI", 12, "bold")).pack(anchor="w", pady=8)
             self.nb.select(0)
+
+
+class SearchPicker(ttk.Frame):
+    """A box you type in to search (name, phone...) with a drop-down list of matches.
+    Click a match, or use Up/Down and Enter. Works like a Combobox: picker["values"] = [...]."""
+
+    def __init__(self, parent, textvariable, placeholder="Type to search…", max_rows=8, **kw):
+        ttk.Frame.__init__(self, parent, **kw)
+        self.var = textvariable
+        self.values = []
+        self.max_rows = max_rows
+        self.popup = None
+        self.lb = None
+        self.entry = ttk.Entry(self, textvariable=self.var)
+        self.entry.pack(side="left", fill="x", expand=True)
+        b = ttk.Button(self, text="▾", width=2, command=self._toggle_all)
+        b.pack(side="left")
+        self.hint = ttk.Label(self, text="", foreground="#94a3b8")
+        self.placeholder = placeholder
+        self.entry.bind("<KeyRelease>", self._typed)
+        self.entry.bind("<Down>", lambda e: self._move(1))
+        self.entry.bind("<Up>", lambda e: self._move(-1))
+        self.entry.bind("<Return>", lambda e: self._choose())
+        self.entry.bind("<Escape>", lambda e: self._close())
+        self.entry.bind("<FocusOut>", lambda e: self.after(200, self._close_if_unfocused))
+        self.entry.bind("<FocusIn>", lambda e: self.entry.select_range(0, "end"))
+
+    # Combobox-like access
+    def __setitem__(self, key, value):
+        if key == "values":
+            self.values = list(value or [])
+        else:
+            ttk.Frame.__setitem__(self, key, value)
+
+    def __getitem__(self, key):
+        if key == "values":
+            return tuple(self.values)
+        return ttk.Frame.__getitem__(self, key)
+
+    def matches(self, text):
+        words = [w for w in (text or "").lower().split() if w]
+        if not words:
+            return list(self.values)
+        return [v for v in self.values if all(w in v.lower() for w in words)]
+
+    def _typed(self, e):
+        if e.keysym in ("Up", "Down", "Return", "Escape", "Tab", "Shift_L", "Shift_R"):
+            return
+        self._show(self.matches(self.var.get()))
+
+    def _toggle_all(self):
+        if self.popup:
+            self._close()
+        else:
+            self._show(list(self.values))
+            self.entry.focus_set()
+
+    def _show(self, items):
+        if not items:
+            self._close()
+            return
+        if not self.popup:
+            self.popup = tk.Toplevel(self)
+            self.popup.overrideredirect(True)
+            try:
+                self.popup.attributes("-topmost", True)
+            except tk.TclError:
+                pass
+            self.lb = tk.Listbox(self.popup, activestyle="none", font=("Segoe UI", 10), relief="solid", bd=1,
+                                 selectbackground="#1e40af", selectforeground="#ffffff", highlightthickness=0)
+            self.lb.pack(fill="both", expand=True)
+            self.lb.bind("<ButtonRelease-1>", lambda e: self._choose())
+        self.lb.delete(0, "end")
+        for v in items[:200]:
+            self.lb.insert("end", v)
+        self.lb.selection_clear(0, "end")
+        self.lb.selection_set(0)
+        rows = min(len(items), self.max_rows)
+        self.lb.configure(height=rows)
+        try:
+            x = self.entry.winfo_rootx()
+            y = self.entry.winfo_rooty() + self.entry.winfo_height()
+            w = max(self.winfo_width(), 260)
+            self.popup.geometry("%dx%d+%d+%d" % (w, rows * 22 + 4, x, y))
+        except tk.TclError:
+            pass
+
+    def _move(self, d):
+        if not self.popup:
+            self._show(self.matches(self.var.get()))
+            return "break"
+        cur = self.lb.curselection()
+        i = (cur[0] if cur else -1) + d
+        i = max(0, min(i, self.lb.size() - 1))
+        self.lb.selection_clear(0, "end")
+        self.lb.selection_set(i)
+        self.lb.see(i)
+        return "break"
+
+    def _choose(self):
+        if self.popup and self.lb is not None:
+            cur = self.lb.curselection()
+            if cur:
+                self.var.set(self.lb.get(cur[0]))
+        self._close()
+        self.entry.icursor("end")
+        self.event_generate("<<Picked>>")
+        return "break"
+
+    def _close_if_unfocused(self):
+        try:
+            f = self.focus_get()
+        except (tk.TclError, KeyError):
+            f = None
+        if f is not self.entry and f is not self.lb:
+            self._close()
+
+    def _close(self):
+        if self.popup:
+            try:
+                self.popup.destroy()
+            except tk.TclError:
+                pass
+        self.popup = None
+        self.lb = None

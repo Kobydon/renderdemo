@@ -1,0 +1,347 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="UTF-8">
+<title>AssempaFie Graphics - Call</title>
+<style>
+  * { box-sizing: border-box; }
+  html, body { margin: 0; height: 100%; background: #0f172a; color: #fff; font-family: 'Segoe UI', Arial, sans-serif; overflow: hidden; }
+  #remote { position: fixed; inset: 0; width: 100%; height: 100%; object-fit: cover; background: #000; display: none; }
+  #local { position: fixed; right: 14px; top: 14px; width: 150px; height: 110px; object-fit: cover; border-radius: 10px;
+           border: 2px solid #fff; background: #111; display: none; z-index: 3; }
+  .info { position: relative; z-index: 2; text-align: center; padding-top: 70px; }
+  .video-on .info { position: fixed; left: 16px; top: 12px; text-align: left; padding: 0; }
+  .avatar { width: 96px; height: 96px; border-radius: 50%; background: #1e40af; display: flex; align-items: center;
+            justify-content: center; font-size: 34px; font-weight: 700; margin: 0 auto 14px; }
+  .video-on .avatar { display: none; }
+  .name { font-size: 22px; font-weight: 700; text-shadow: 0 1px 3px rgba(0,0,0,.7); }
+  .state { font-size: 14px; color: #cbd5e1; margin-top: 4px; text-shadow: 0 1px 3px rgba(0,0,0,.7); }
+  .actions { position: fixed; bottom: 34px; left: 0; right: 0; display: flex; justify-content: center; gap: 18px; z-index: 4; }
+  .round { width: 60px; height: 60px; border-radius: 50%; border: none; color: #fff; font-size: 24px; cursor: pointer; }
+  .round:disabled { opacity: .35; cursor: default; }
+  .grey { background: rgba(255,255,255,.18); }
+  .grey.off { background: #f8fafc; color: #0f172a; }
+  .red { background: #dc2626; }
+  .label { display: block; font-size: 11px; color: #cbd5e1; text-align: center; margin-top: 6px; }
+  .err { color: #fca5a5; }
+  /* group calls */
+  #grid { display: none; position: fixed; top: 70px; left: 12px; right: 12px; bottom: 130px; overflow-y: auto;
+          grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 8px; align-content: start; }
+  .group-on #grid { display: grid; }
+  .group-on .info { position: fixed; left: 16px; top: 12px; text-align: left; padding: 0; }
+  .group-on .avatar { display: none; }
+  .group-on.audio #grid { grid-template-columns: repeat(auto-fill, minmax(120px, 1fr)); }
+  .tile { position: relative; background: #1e293b; border-radius: 12px; overflow: hidden; aspect-ratio: 4 / 3;
+          display: flex; align-items: center; justify-content: center; }
+  .audio .tile { aspect-ratio: 1 / 1; }
+  .tile video { width: 100%; height: 100%; object-fit: cover; }
+  .tile .ini { width: 56px; height: 56px; border-radius: 50%; background: #1e40af; display: flex; align-items: center;
+               justify-content: center; font-weight: 700; font-size: 20px; }
+  .tile .nm { position: absolute; left: 8px; bottom: 6px; font-size: 12px; text-shadow: 0 1px 2px #000; }
+  .tile.me { outline: 2px solid #3b82f6; }
+</style>
+</head>
+<body>
+<div id="grid"></div>
+<video id="remote" autoplay playsinline></video>
+<video id="local" autoplay playsinline muted></video>
+<audio id="remoteAudio" autoplay></audio>
+<div class="info">
+  <div class="avatar" id="avatar">?</div>
+  <div class="name" id="name">…</div>
+  <div class="state" id="state">Starting…</div>
+</div>
+<div class="actions">
+  <div><button class="round grey" id="mute" title="Mute">🎤</button><span class="label" id="muteLbl">Mute</span></div>
+  <div id="camBox" style="display:none"><button class="round grey" id="cam" title="Camera">📷</button><span class="label" id="camLbl">Camera off</span></div>
+  <div><button class="round red" id="hang" title="Hang up">✆</button><span class="label">Hang up</span></div>
+</div>
+
+<script>
+// Call window of the AssempaFie Graphics desktop app.
+// It talks to the app (this page's own little server), which passes the call set-up messages
+// through the main server exactly like the website does - so desktop <-> website calls work.
+const ICE = [{ urls: 'stun:stun.l.google.com:19302' }, { urls: 'stun:stun1.l.google.com:19302' }];
+const $ = id => document.getElementById(id);
+let info = null, pc = null, stream = null, remoteSet = false, pendingIce = [], ended = false;
+let startedAt = 0, timer = null, ringTimer = null, muted = false, camOff = false;
+
+function setState(t, err) { $('state').textContent = t; $('state').className = 'state' + (err ? ' err' : ''); }
+async function api(path, body) {
+  const r = await fetch(path, body === undefined ? {} : { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) });
+  return r.json();
+}
+const signal = (kind, data) => api('/signal', { kind, data: data || {} });
+
+async function start() {
+  info = await api('/info');
+  if (info.group) return startGroup();
+  $('name').textContent = info.peer.name;
+  $('avatar').textContent = info.peer.name.split(/\s+/).map(w => w[0] || '').join('').slice(0, 2).toUpperCase() || '?';
+  if (info.video) { document.body.classList.add('video-on'); $('camBox').style.display = ''; }
+  try {
+    stream = await navigator.mediaDevices.getUserMedia({ audio: true, video: info.video ? { width: 640, height: 480 } : false });
+  } catch (e) {
+    setState((info.video ? 'Camera or microphone' : 'Microphone') + ' not available or not allowed', true);
+    if (info.mode === 'answer') await signal('decline');
+    return finish(4000, false);
+  }
+  if (info.video) { $('local').srcObject = stream; $('local').style.display = 'block'; }
+  pc = new RTCPeerConnection({ iceServers: ICE });
+  stream.getTracks().forEach(t => pc.addTrack(t, stream));
+  pc.onicecandidate = ev => { if (ev.candidate) signal('ice', { candidate: ev.candidate.toJSON() }); };
+  pc.ontrack = ev => {
+    const s = ev.streams[0];
+    $('remoteAudio').srcObject = s;
+    if (info.video) { $('remote').srcObject = s; $('remote').style.display = 'block'; }
+  };
+  pc.onconnectionstatechange = () => {
+    if (pc.connectionState === 'connected' && !startedAt) startTimer();
+    if (pc.connectionState === 'failed') { setState('The call could not connect (network blocked)', true); hangUp(); }
+  };
+
+  if (info.mode === 'call') {
+    setState(info.video ? 'Video calling…' : 'Calling…');
+    const offer = await pc.createOffer();
+    await pc.setLocalDescription(offer);
+    const res = await signal('offer', { from_name: info.me.name, sdp: { type: offer.type, sdp: offer.sdp }, video: !!info.video });
+    if (!res || res.online === false) { setState(info.peer.name + ' is not online right now', true); return finish(3500, false); }
+    ringTimer = setTimeout(() => { if (!startedAt && !ended) { setState('No answer', true); hangUp(); } }, 40000);
+  } else {
+    setState('Connecting…');
+    await pc.setRemoteDescription(new RTCSessionDescription(info.offer.sdp));
+    remoteSet = true;
+    for (const c of (info.ice || []).concat(pendingIce)) { try { await pc.addIceCandidate(new RTCIceCandidate(c)); } catch (e) {} }
+    pendingIce = [];
+    const answer = await pc.createAnswer();
+    await pc.setLocalDescription(answer);
+    await signal('answer', { sdp: { type: answer.type, sdp: answer.sdp } });
+  }
+  poll();
+}
+
+async function poll() {
+  if (ended) return;
+  try {
+    const r = await api('/poll');
+    for (const s of (r.signals || [])) await onSignal(s);
+  } catch (e) {}
+  setTimeout(poll, startedAt ? 2000 : 800);
+}
+
+async function onSignal(s) {
+  const d = s.data || {};
+  if (s.kind === 'answer' && pc && !remoteSet) {
+    clearTimeout(ringTimer);
+    setState('Connecting…');
+    await pc.setRemoteDescription(new RTCSessionDescription(d.sdp));
+    remoteSet = true;
+    for (const c of pendingIce) { try { await pc.addIceCandidate(new RTCIceCandidate(c)); } catch (e) {} }
+    pendingIce = [];
+  } else if (s.kind === 'ice' && d.candidate) {
+    if (pc && remoteSet) { try { await pc.addIceCandidate(new RTCIceCandidate(d.candidate)); } catch (e) {} }
+    else pendingIce.push(d.candidate);
+  } else if (s.kind === 'decline') {
+    setState(d.busy ? info.peer.name + ' is on another call' : info.peer.name + ' declined the call', true);
+    finish(3000, false);
+  } else if (s.kind === 'end') {
+    setState('Call ended');
+    finish(1500, false);
+  }
+}
+
+function startTimer() {
+  startedAt = Date.now();
+  clearTimeout(ringTimer);
+  timer = setInterval(() => {
+    const t = Math.floor((Date.now() - startedAt) / 1000);
+    setState(Math.floor(t / 60) + ':' + String(t % 60).padStart(2, '0'));
+  }, 1000);
+}
+
+async function hangUp() {
+  if (ended) return;
+  try { await signal('end'); } catch (e) {}
+  if (!$('state').classList.contains('err')) setState('Call ended');
+  finish(800, true);
+}
+
+function finish(delay, quick) {
+  if (ended) return;
+  ended = true;
+  clearInterval(timer); clearTimeout(ringTimer);
+  try { pc && pc.close(); } catch (e) {}
+  if (stream) stream.getTracks().forEach(t => t.stop());
+  document.querySelectorAll('.round').forEach(b => b.disabled = true);
+  setTimeout(() => { navigator.sendBeacon('/ended'); window.close(); }, delay);
+}
+
+$('mute').onclick = () => {
+  muted = !muted;
+  stream && stream.getAudioTracks().forEach(t => t.enabled = !muted);
+  $('mute').classList.toggle('off', muted); $('muteLbl').textContent = muted ? 'Unmute' : 'Mute';
+};
+$('cam').onclick = () => {
+  camOff = !camOff;
+  stream && stream.getVideoTracks().forEach(t => t.enabled = !camOff);
+  $('cam').classList.toggle('off', camOff); $('camLbl').textContent = camOff ? 'Camera on' : 'Camera off';
+  $('local').style.display = camOff ? 'none' : 'block';
+};
+window.addEventListener('beforeunload', () => {
+  if (!ended) { navigator.sendBeacon('/signal-end'); navigator.sendBeacon('/ended'); }
+});
+// =====================================================================================
+// GROUP CALLS (up to 10 people, everyone connected to everyone) - same messages as the
+// website: invite -> join -> people already in the call send offer -> answer / ice; leave.
+// =====================================================================================
+const peers = {};          // user id -> { pc, name, tile, remoteSet, pendingIce, stream }
+const MAX = 10;
+const sig = (to, kind, data) => api('/signal', { to, kind, data: Object.assign({ call_id: info.call_id }, data || {}) });
+const ini = n => (n || '?').split(/\s+/).map(w => w[0] || '').join('').slice(0, 2).toUpperCase() || '?';
+
+function countText() {
+  const n = Object.keys(peers).length;
+  return n ? (n + 1) + ' in call' : 'Waiting for people to join…';
+}
+function groupState() {
+  if (!startedAt) { setState(countText()); return; }
+  const t = Math.floor((Date.now() - startedAt) / 1000);
+  setState(countText() + ' · ' + Math.floor(t / 60) + ':' + String(t % 60).padStart(2, '0'));
+}
+
+function addTile(id, name, me) {
+  const el = document.createElement('div');
+  el.className = 'tile' + (me ? ' me' : '');
+  el.innerHTML = (info.video ? '<video autoplay playsinline' + (me ? ' muted' : '') + '></video>' : '<audio autoplay></audio>') +
+    (info.video && me ? '' : '<div class="ini">' + ini(name) + '</div>') + '<span class="nm"></span>';
+  el.querySelector('.nm').textContent = me ? 'You' : name + ' · connecting…';
+  if (info.video && !me) el.querySelector('.ini') && el.querySelector('.ini').remove();
+  $('grid').appendChild(el);
+  return el;
+}
+
+function peer(id, name) {
+  if (peers[id]) return peers[id];
+  const pc = new RTCPeerConnection({ iceServers: ICE });
+  const p = peers[id] = { pc, name: name || 'Someone', tile: addTile(id, name || 'Someone', false), remoteSet: false, pendingIce: [] };
+  stream.getTracks().forEach(t => pc.addTrack(t, stream));
+  pc.onicecandidate = ev => { if (ev.candidate) sig(id, 'ice', { candidate: ev.candidate.toJSON() }); };
+  pc.ontrack = ev => {
+    p.stream = ev.streams[0];
+    const m = p.tile.querySelector('video,audio');
+    if (m && m.srcObject !== p.stream) m.srcObject = p.stream;
+    p.tile.querySelector('.nm').textContent = p.name;
+  };
+  pc.onconnectionstatechange = () => {
+    if (pc.connectionState === 'connected' && !startedAt) { startedAt = Date.now(); timer = setInterval(groupState, 1000); }
+    if (pc.connectionState === 'failed') drop(id);
+  };
+  groupState();
+  return p;
+}
+
+function drop(id, quietly) {
+  const p = peers[id];
+  if (!p) return;
+  try { p.pc.close(); } catch (e) {}
+  p.tile.remove();
+  delete peers[id];
+  groupState();
+}
+
+async function startGroup() {
+  document.body.classList.add('group-on');
+  if (!info.video) document.body.classList.add('audio');
+  $('name').textContent = '👥 ' + info.group.name;
+  if (info.video) $('camBox').style.display = '';
+  try {
+    stream = await navigator.mediaDevices.getUserMedia({ audio: true,
+      video: info.video ? { width: { ideal: 320 }, height: { ideal: 240 }, frameRate: { ideal: 15 } } : false });
+  } catch (e) {
+    setState((info.video ? 'Camera or microphone' : 'Microphone') + ' not available or not allowed', true);
+    if (info.mode === 'group_join' && info.inviter) await sig(info.inviter, 'decline', {});
+    return finish(4000, false);
+  }
+  const mine = addTile(info.me.id, info.me.name, true);
+  if (info.video) mine.querySelector('video').srcObject = stream;
+  const others = info.group.members.map(m => m.id);
+  if (info.mode === 'group') {
+    await Promise.all(others.map(id => sig(id, 'invite',
+      { group_id: info.group.id, group_name: info.group.name, from_name: info.me.name, video: !!info.video })));
+  } else {
+    await Promise.all(others.map(id => sig(id, 'join', { from_name: info.me.name, video: !!info.video })));
+  }
+  groupState();
+  groupPoll();
+}
+
+async function groupPoll() {
+  if (ended) return;
+  try {
+    const r = await api('/poll');
+    for (const s of (r.signals || [])) await onGroupSignal(s);
+  } catch (e) {}
+  setTimeout(groupPoll, startedAt ? 1500 : 800);
+}
+
+function nameOf(id, d) {
+  const m = info.group.members.find(x => x.id === id);
+  return (d && d.from_name) || (m && m.name) || 'Someone';
+}
+
+async function onGroupSignal(s) {
+  const d = s.data || {}, from = s.from;
+  if (s.kind === 'join') {
+    if (peers[from]) return;
+    if (Object.keys(peers).length + 1 >= MAX) { sig(from, 'decline', { full: true }); return; }
+    const p = peer(from, nameOf(from, d));
+    const offer = await p.pc.createOffer();
+    await p.pc.setLocalDescription(offer);
+    sig(from, 'offer', { from_name: info.me.name, sdp: { type: offer.type, sdp: offer.sdp } });
+  } else if (s.kind === 'offer') {
+    const p = peer(from, nameOf(from, d));
+    if (p.pc.signalingState === 'have-local-offer') {      // both offered at once: lower id keeps its offer
+      if (info.me.id < from) return;
+      await p.pc.setLocalDescription({ type: 'rollback' });
+    }
+    await p.pc.setRemoteDescription(new RTCSessionDescription(d.sdp));
+    p.remoteSet = true;
+    for (const c of p.pendingIce) { try { await p.pc.addIceCandidate(new RTCIceCandidate(c)); } catch (e) {} }
+    p.pendingIce = [];
+    const answer = await p.pc.createAnswer();
+    await p.pc.setLocalDescription(answer);
+    sig(from, 'answer', { sdp: { type: answer.type, sdp: answer.sdp } });
+  } else if (s.kind === 'answer') {
+    const p = peers[from];
+    if (!p || p.remoteSet) return;
+    await p.pc.setRemoteDescription(new RTCSessionDescription(d.sdp));
+    p.remoteSet = true;
+    for (const c of p.pendingIce) { try { await p.pc.addIceCandidate(new RTCIceCandidate(c)); } catch (e) {} }
+    p.pendingIce = [];
+  } else if (s.kind === 'ice' && d.candidate) {
+    const p = peers[from];
+    if (!p) return;
+    if (p.remoteSet) { try { await p.pc.addIceCandidate(new RTCIceCandidate(d.candidate)); } catch (e) {} }
+    else p.pendingIce.push(d.candidate);
+  } else if (s.kind === 'leave') {
+    drop(from);
+  } else if (s.kind === 'decline') {
+    if (d.full) { setState('The group call is full (' + MAX + ' people)', true); finish(3000, false); }
+  }
+}
+
+async function leaveGroup() {
+  if (ended) return;
+  const ids = new Set(Object.keys(peers).map(Number));
+  info.group.members.forEach(m => ids.add(m.id));
+  await Promise.all([...ids].map(id => sig(id, 'leave', {}).catch(() => {})));
+  Object.keys(peers).forEach(id => drop(Number(id), true));
+  setState('You left the call');
+  finish(800, true);
+}
+
+$('hang').onclick = () => (info && info.group) ? leaveGroup() : hangUp();
+start().catch(e => { setState('Call failed: ' + e, true); finish(4000, false); });
+</script>
+</body>
+</html>

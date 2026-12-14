@@ -22,6 +22,7 @@ import config
 from api_client import ApiClient, AuthError
 import screens_sales as S
 import screens_chat as CH
+import calls as CALLS
 import screens_admin as A
 import screens_more as M
 
@@ -52,10 +53,10 @@ def _queue(title, inc, done, procs, key=None):
 
 
 def build_menu(api):
-    """Every role's menu, with Team Chat as its own line near the top (2nd, so the first
+    """Every role's menu, with Live Chat as its own line near the top (2nd, so the first
     screen after sign-in stays the same)."""
     menu = _role_menu(api)
-    chat = ("", "Team Chat", "chat", CH.ChatScreen)
+    chat = ("", "Live Chat", "chat", CH.ChatScreen)
     return menu[:1] + [chat] + menu[1:]
 
 
@@ -68,8 +69,24 @@ def _role_menu(api):
     me = [("Account", "My Profile", "profile", A.ProfileScreen),
           ("Account", "Offline Sync", "sync", S.SyncScreen)]
 
+    if api.has_role(*config.SUPPORT_ROLES) and not api.is_admin():
+        # Support: the admin pages that have nothing to do with sales or money
+        return [("", "Track Order", "track", S.TrackOrderScreen),
+                ("User", "Users", "users", A.crud(A.USERS)),
+                ("SMS Center", "Bulk Message", "bulk", A.BulkMessageScreen),
+                ("SMS Center", "SMS Report", "sms_report", A.multi(A.MESSAGE_REPORT)),
+                ("SMS Center", "Customers", "customers", A.crud(dict(A.CUSTOMERS, actions=[]))),
+                ("Employee", "All Employees", "employees", A.crud(A.EMPLOYEES)),
+                ("Employee", "Attendance", "attendance", A.crud(A.ATTENDANCE)),
+                ("Employee", "Departments", "departments", A.crud(A.DEPARTMENTS)),
+                ("Staff", "To-do List", "todo", A.crud(M.TODO)),
+                ("Settings", "Item Categories", "categories", A.crud(A.CATEGORIES)),
+                ("Settings", "Item Units", "units", A.crud(A.UNITS_SPEC)),
+                ("Settings", "Item Families", "families", A.crud(A.FAMILIES)),
+                ("Settings", "Stores", "stores", A.crud(A.STORES_SPEC))] + me
     if api.is_admin():
-        return A.ADMIN_MENU[:1] + sales + prod_all + dispatch + A.ADMIN_MENU[1:] + M.MORE_MENU + me
+        more = [m for m in M.MORE_MENU if m[0] != "Hotel"]      # Hotel pages hidden (code kept)
+        return A.ADMIN_MENU[:1] + sales + prod_all + dispatch + A.ADMIN_MENU[1:] + more + me
     if api.has_role(*config.CUSTOMER_ROLES):
         return [("", "Shop", "shop", lambda p, a: S.PosScreen(p, a, customer_mode=True)),
                 ("", "My Orders", "my_orders", lambda p, a: S.OrdersListScreen(
@@ -135,6 +152,7 @@ class App(tk.Tk):
         self._busy = 0
         self._asking_login = False
         self.chat_notifier = None
+        self.calls = None
         self._setup_style()
 
         bar = tk.Frame(self, bg="#1f2937")
@@ -255,14 +273,17 @@ class App(tk.Tk):
         self.status_lbl.config(text=text)
 
     def chat_unread(self, n):
-        """Show the number of unread chat messages on the Team Chat menu entry."""
+        """Show the number of unread chat messages on the Live Chat menu entry."""
         if isinstance(self.current, Shell):
-            self.current.set_label("chat", "Team Chat  (%d new)" % n if n else "Team Chat")
+            self.current.set_label("chat", "Live Chat  (%d new)" % n if n else "Live Chat")
 
     def _stop_chat(self):
         if self.chat_notifier:
             self.chat_notifier.stop()
             self.chat_notifier = None
+        if self.calls:
+            self.calls.stop()
+            self.calls = None
 
     # ------------------------------------------------------ online + sync
     def _health_loop(self):
@@ -370,6 +391,7 @@ class App(tk.Tk):
         self._switch(Shell(self.container, self))
         self._stop_chat()
         self.chat_notifier = CH.ChatNotifier(self)
+        self.calls = CALLS.CallManager(self)        # voice / video calls (incoming + outgoing)
         if not self.api.offline_login:
             threading.Thread(target=self.api.prefetch, daemon=True).start()
             self.sync_now_quiet()
@@ -392,6 +414,7 @@ class App(tk.Tk):
                                                  "They are saved on this computer and will sync next time.\n\n"
                                                  "Exit now?" % n):
             return
+        self._stop_chat()             # hangs up a call that is still open
         self.destroy()
 
 
@@ -415,8 +438,6 @@ class LoginFrame(ttk.Frame):
         self.msg.grid(row=7, column=0, pady=(10, 0))
         link = ttk.Label(box, text="New customer? Create an account", foreground="#2563eb", cursor="hand2")
         link.grid(row=8, column=0, pady=(14, 0))
-        ttk.Label(box, text="Developed by %s" % config.DEVELOPER, foreground="#6b7280",
-                  font=("Segoe UI", 9, "italic")).grid(row=9, column=0, pady=(24, 0))
         link.bind("<Button-1>", lambda e: M.signup(self, app))
         self.user.focus_set()
         self.user.bind("<Return>", lambda e: self.pw.focus_set())
@@ -494,7 +515,7 @@ class Shell(ttk.Frame):
             pass
         bar = tk.Frame(parent, bg="#dbeafe")
         bar.pack(fill="x")
-        msg = tk.Label(bar, text="💬  Live chat is now active - chat with your team from Team Chat in the menu.",
+        msg = tk.Label(bar, text="💬  Live chat is now active - open Live Chat in the menu.",
                        bg="#dbeafe", fg="#1e40af", font=("Segoe UI", 9), cursor="hand2")
         msg.pack(side="left", padx=8, pady=2)
         msg.bind("<Button-1>", lambda e: self.show("chat"))

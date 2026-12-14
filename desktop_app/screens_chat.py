@@ -1,5 +1,5 @@
 """
-Team Chat - talk to everyone who uses the app (same chat as the website's chat bubble).
+Live Chat - talk to everyone who uses the app (same chat as the website's chat bubble).
 
 The desktop checks for new messages every few seconds (the website gets them live).
 Messages written while offline wait in Offline Sync and are sent when back online.
@@ -18,6 +18,7 @@ from ui import Screen, TableView, pick_files, parse_when, size_label, cell, toas
 CHAT = "/api/chat"
 OPEN_POLL_MS = 4000          # open conversation: check every 4 s
 PEOPLE_POLL_MS = 15000       # people list / unread counts: every 15 s
+ALL_DEPTS = "All departments"
 
 
 def chat_time(ts):
@@ -38,20 +39,22 @@ def full_name(u):
 
 
 class ChatScreen(Screen):
-    title = "Team Chat"
+    title = "Live Chat"
 
     def __init__(self, parent, app):
         Screen.__init__(self, parent, app)
         self.me = self.api.user or {}
         self.people = []
-        self.active = None
+        self.groups = []                 # my group chats (staff only)
+        self.is_customer = (self.me.get("roles") or self.me.get("role") or "") == "customer"
+        self.active = None               # person or group (group dicts carry "_group": True)
         self.messages = []
         self._sig = None
         self._pending_file = None
         self._loading = False
         self._timer = None
         self._ptimer = None
-        self.header(text="Team Chat", buttons=[("Refresh", self.refresh)])
+        self.header(text="Live Chat", buttons=[("Refresh", self.refresh)])
 
         pw = ttk.PanedWindow(self, orient="horizontal")
         pw.pack(fill="both", expand=True)
@@ -59,10 +62,30 @@ class ChatScreen(Screen):
         # ---------------- people
         left = ttk.Frame(pw, padding=(0, 0, 6, 0))
         pw.add(left, weight=1)
+        self.tab = tk.StringVar(value="staff")
+        self.dept = tk.StringVar(value=ALL_DEPTS)
+        if not self.is_customer:
+            tabs = ttk.Frame(left)
+            tabs.pack(fill="x", pady=(0, 4))
+            self.tab_btns = {}
+            for key, label in (("staff", "Staff"), ("customers", "Customers"), ("groups", "Groups")):
+                b = ttk.Radiobutton(tabs, text=label, value=key, variable=self.tab, style="Toolbutton",
+                                    command=self._tab_changed)
+                b.pack(side="left", fill="x", expand=True, padx=1)
+                self.tab_btns[key] = b
+            self.dept_row = ttk.Frame(left)
+            self.dept_row.pack(fill="x", pady=(0, 4))
+            ttk.Label(self.dept_row, text="Department").pack(side="left")
+            self.dept_box = ttk.Combobox(self.dept_row, textvariable=self.dept, state="readonly", width=22)
+            self.dept_box.pack(side="left", fill="x", expand=True, padx=(6, 0))
+            self.dept_box.bind("<<ComboboxSelected>>", lambda e: self._show_people())
+            self.new_group_btn = ttk.Button(left, text="➕ New group", command=self.new_group)
         self.search = tk.StringVar()
         self.search.trace_add("write", lambda *a: self._show_people())
-        ttk.Label(left, text="Search people or role").pack(anchor="w")
-        ttk.Entry(left, textvariable=self.search).pack(fill="x", pady=(0, 4))
+        self.search_lbl = ttk.Label(left, text="Search people or role")
+        self.search_lbl.pack(anchor="w")
+        self.search_entry = ttk.Entry(left, textvariable=self.search)
+        self.search_entry.pack(fill="x", pady=(0, 4))
         self.list = TableView(left, columns=["name", "status", "role", "unread"], show_tools=False, height=18)
         self.list.pack(fill="both", expand=True)
         self.list.on_select = self._pick
@@ -77,8 +100,14 @@ class ChatScreen(Screen):
         # ---------------- conversation
         right = ttk.Frame(pw)
         pw.add(right, weight=3)
-        self.who = ttk.Label(right, text="Select a person to start chatting", font=("Segoe UI", 12, "bold"))
-        self.who.pack(anchor="w")
+        top = ttk.Frame(right)
+        top.pack(fill="x")
+        self.who = ttk.Label(top, text="Select a person to start chatting", font=("Segoe UI", 12, "bold"))
+        self.who.pack(side="left", anchor="w")
+        self.leave_btn = ttk.Button(top, text="Leave group", command=self.leave_group)
+        self.members_btn = ttk.Button(top, text="👥 Members", command=self.edit_group)
+        ttk.Button(top, text="🎥 Video call", command=lambda: self.call(True)).pack(side="right")
+        ttk.Button(top, text="📞 Voice call", command=lambda: self.call(False)).pack(side="right", padx=4)
         self.who_sub = ttk.Label(right, text="", foreground="#64748b")
         self.who_sub.pack(anchor="w", pady=(0, 4))
         box = ttk.Frame(right)
@@ -99,6 +128,7 @@ class ChatScreen(Screen):
         t.tag_configure("file", foreground="#2563eb", underline=True, font=("Segoe UI", 10))
         t.tag_configure("waiting", foreground="#b45309", font=("Segoe UI", 8, "italic"))
         t.tag_configure("empty", foreground="#94a3b8", justify="center", spacing1=30)
+        t.tag_configure("note", foreground="#64748b", justify="center", font=("Segoe UI", 8, "italic"))
 
         self.pending_lbl = ttk.Label(right, text="", foreground="#4338ca")
         self.pending_lbl.pack(anchor="w")
@@ -112,6 +142,20 @@ class ChatScreen(Screen):
         ttk.Button(btns, text="Send", style="Accent.TButton", command=self.send).pack(fill="x")
         ttk.Button(btns, text="Attach file", command=self.attach).pack(fill="x", pady=(4, 0))
         ttk.Label(right, text="Enter = send   ·   Shift+Enter = new line", foreground="#94a3b8").pack(anchor="w")
+
+    def call(self, video):
+        """Voice / video call with the selected person (opens the call window)."""
+        if not self.active:
+            messagebox.showinfo("Call", "Select the person you want to call first.")
+            return
+        mgr = getattr(self.app, "calls", None)
+        if mgr is None:
+            messagebox.showinfo("Call", "Calls are not available right now.")
+            return
+        if self.active.get("_group"):
+            mgr.group_call(dict(self.active), video)
+        else:
+            mgr.call(dict(self.active), video)
 
     def call_info(self):
         """Tkinter (standard Python) has no microphone/camera, so calls happen in the web browser:
@@ -169,25 +213,95 @@ class ChatScreen(Screen):
             self._schedule_open()
 
     def load_people(self):
+        def fetch():
+            people = self.api.get(CHAT + "/users/online")
+            groups = []
+            if not self.is_customer:
+                try:
+                    groups = self.api.get(CHAT + "/groups")
+                except Exception:
+                    groups = self.groups
+            return people, groups
+
         def ok(res):
-            self.people = rows(res) if not isinstance(res, list) else res
+            people, groups = res
+            self.people = rows(people) if not isinstance(people, list) else people
+            self.groups = groups if isinstance(groups, list) else []
             if self.active:
-                fresh = [p for p in self.people if p.get("id") == self.active.get("id")]
-                if fresh:
-                    self.active.update(fresh[0])
-                    self._show_who()
+                if self.active.get("_group"):
+                    fresh = [g for g in self.groups if g.get("id") == self.active.get("id")]
+                    if fresh:
+                        self.active.update(fresh[0])
+                        self._show_who()
+                else:
+                    fresh = [p for p in self.people if p.get("id") == self.active.get("id")]
+                    if fresh:
+                        self.active.update(fresh[0])
+                        self._show_who()
             self._show_people()
             when = getattr(self.api, "last_cache_time", None)
             self.conn.config(text="Offline - showing the saved list" if when else
                              "Checking for new messages every few seconds")
-            self.app.chat_unread(sum(int(p.get("unread") or 0) for p in self.people))
-        self.bg(lambda: self.api.get(CHAT + "/users/online"), ok, msg="", err=lambda e: self.conn.config(
-            text="Could not load people: %s" % e))
+            self.app.chat_unread(self._total_unread())
+        self.bg(fetch, ok, msg="", err=lambda e: self.conn.config(text="Could not load people: %s" % e))
+
+    def _total_unread(self):
+        return (sum(int(p.get("unread") or 0) for p in self.people) +
+                sum(int(g.get("unread") or 0) for g in self.groups))
+
+    def _staff(self):
+        return [p for p in self.people if not (p.get("is_customer") or (p.get("role") or "") == "customer")]
+
+    def _tab_changed(self):
+        self.search.set("")
+        self._show_people()
+
+    def _update_tabs(self):
+        """Unread counts on the tab buttons; department box only on the Staff tab."""
+        if self.is_customer:
+            return
+        staff = self._staff()
+        n_staff = sum(int(p.get("unread") or 0) for p in staff)
+        n_cust = sum(int(p.get("unread") or 0) for p in self.people) - n_staff
+        n_grp = sum(int(g.get("unread") or 0) for g in self.groups)
+        for key, label, n in (("staff", "Staff", n_staff), ("customers", "Customers", n_cust), ("groups", "Groups", n_grp)):
+            self.tab_btns[key].config(text="%s (%d)" % (label, n) if n else label)
+        depts = sorted({p.get("role") or "" for p in staff if p.get("role")})
+        self.dept_box["values"] = [ALL_DEPTS] + [d.replace("_", " ") for d in depts]
+        self._dept_keys = dict((d.replace("_", " "), d) for d in depts)
+        tab = self.tab.get()
+        for w in (self.dept_row, self.new_group_btn):
+            w.pack_forget()
+        if tab == "staff":
+            self.dept_row.pack(fill="x", pady=(0, 4), before=self.search_lbl)
+        elif tab == "groups":
+            self.new_group_btn.pack(fill="x", pady=(0, 4), before=self.search_lbl)
 
     def _show_people(self):
         q = self.search.get().strip().lower()
         data = []
-        for p in self.people:
+        self._update_tabs()
+        tab = "staff" if self.is_customer else self.tab.get()
+        if tab == "groups":
+            for g in self.groups:
+                if q and q not in (g.get("name") or "").lower():
+                    continue
+                unread = int(g.get("unread") or 0)
+                data.append({"name": "👥 " + (g.get("name") or "Group"), "status": "%d members" % len(g.get("members") or []),
+                             "role": "group", "unread": unread or "", "_p": dict(g, _group=True),
+                             "_tag": "unread" if unread else ""})
+            self._fill_list(data)
+            return
+        if self.is_customer:
+            pool = self.people
+        elif tab == "customers":
+            pool = [p for p in self.people if p not in self._staff()]
+        else:
+            pool = self._staff()
+            want = getattr(self, "_dept_keys", {}).get(self.dept.get())
+            if want:
+                pool = [p for p in pool if (p.get("role") or "") == want]
+        for p in pool:
             name = full_name(p)
             role = (p.get("role") or "").replace("_", " ")
             if q and q not in name.lower() and q not in role.lower():
@@ -196,11 +310,14 @@ class ChatScreen(Screen):
             data.append({"name": name, "status": "● Online" if p.get("online") else "Offline", "role": role,
                          "unread": unread or "", "_p": p,
                          "_tag": "unread" if unread else ("online" if p.get("online") else "")})
-        keep = self.active.get("id") if self.active else None
+        self._fill_list(data)
+
+    def _fill_list(self, data):
+        keep = (bool(self.active.get("_group")), self.active.get("id")) if self.active else None
         self.list.set_rows(data)
         if keep is not None:
             for i, r in enumerate(self.list.visible):
-                if r["_p"].get("id") == keep:
+                if (bool(r["_p"].get("_group")), r["_p"].get("id")) == keep:
                     try:
                         self.list.tree.selection_set(str(i))
                     except tk.TclError:
@@ -209,7 +326,8 @@ class ChatScreen(Screen):
 
     def _pick(self, r):
         p = (r or {}).get("_p")
-        if not p or (self.active and p.get("id") == self.active.get("id")):
+        if not p or (self.active and p.get("id") == self.active.get("id")
+                      and bool(p.get("_group")) == bool(self.active.get("_group"))):
             return
         self.active = dict(p)
         self.messages = []
@@ -224,6 +342,15 @@ class ChatScreen(Screen):
 
     def _show_who(self):
         a = self.active or {}
+        self.members_btn.pack_forget()
+        self.leave_btn.pack_forget()
+        if a.get("_group"):
+            self.who.config(text="👥 " + (a.get("name") or "Group"))
+            others = [full_name(m) for m in (a.get("members") or []) if m.get("id") != self.me.get("id")]
+            self.who_sub.config(text="%d members  ·  %s" % (len(a.get("members") or []), ", ".join(others)))
+            self.leave_btn.pack(side="right", padx=4)
+            self.members_btn.pack(side="right", padx=4)
+            return
         self.who.config(text=full_name(a))
         self.who_sub.config(text="%s  ·  %s" % ("● Online" if a.get("online") else "Offline",
                                                 (a.get("role") or "").replace("_", " ")))
@@ -232,11 +359,27 @@ class ChatScreen(Screen):
         if not self.active or (self._loading and not force):
             return
         other = self.active.get("id")
+        is_group = bool(self.active.get("_group"))
         self._loading = True
 
         def ok(res):
             self._loading = False
-            if not self.active or self.active.get("id") != other:
+            if not self.active or self.active.get("id") != other or bool(self.active.get("_group")) != is_group:
+                return
+            if is_group:
+                msgs = res if isinstance(res, list) else rows(res)
+                sig = repr([m.get("id") for m in msgs])
+                if sig != self._sig or force:
+                    self._sig = sig
+                    self.messages = msgs
+                    self._render()
+                g = [x for x in self.groups if x.get("id") == other]
+                if g and int(g[0].get("unread") or 0):
+                    g[0]["unread"] = 0
+                    self._show_people()
+                    self.app.chat_unread(self._total_unread())
+                    self.bg(lambda: self.api.put("%s/groups/%s/read" % (CHAT, other), {}), None, msg="",
+                            err=lambda e: None)
                 return
             msgs = res if isinstance(res, list) else rows(res)
             sig = repr([(m.get("id"), m.get("read")) for m in msgs])
@@ -251,14 +394,15 @@ class ChatScreen(Screen):
             self._loading = False
             if force:
                 self._render(error=str(e))
-        self.bg(lambda: self.api.get("%s/messages/%s" % (CHAT, other)), ok, msg="", err=err)
+        path = ("%s/groups/%s/messages" if is_group else "%s/messages/%s") % (CHAT, other)
+        self.bg(lambda: self.api.get(path), ok, msg="", err=err)
 
     def _mark_read(self, other):
         for p in self.people:
             if p.get("id") == other:
                 p["unread"] = 0
         self._show_people()
-        self.app.chat_unread(sum(int(p.get("unread") or 0) for p in self.people))
+        self.app.chat_unread(self._total_unread())
         self.bg(lambda: self.api.put("%s/messages/read-all/%s" % (CHAT, other), {}), None, msg="",
                 err=lambda e: None)
 
@@ -274,13 +418,17 @@ class ChatScreen(Screen):
             t.insert("end", "Could not load the conversation:\n%s" % error, "empty")
         elif not self.messages:
             t.insert("end", "No messages yet. Say hello!", "empty")
+        is_group = bool((self.active or {}).get("_group"))
         for m in self.messages:
+            if m.get("system"):                      # "Ama added Kojo"
+                t.insert("end", "\n%s\n" % (m.get("message") or ""), ("note",))
+                continue
             mine = m.get("sender_id") == my_id
             side = "mine" if mine else "theirs"
-            name = "You" if mine else full_name(self.active or {})
+            name = "You" if mine else (m.get("sender_name") or "Someone") if is_group else full_name(self.active or {})
             t.insert("end", "%s  " % name, (side, "name"))
             t.insert("end", chat_time(m.get("timestamp")), (side, "meta"))
-            if mine:
+            if mine and not is_group:
                 t.insert("end", "   " + ("✓✓ read" if m.get("read") else "✓ sent"), (side, "meta"))
             t.insert("end", "\n", side)
             if m.get("message"):
@@ -318,13 +466,14 @@ class ChatScreen(Screen):
 
     def send(self):
         if not self.active:
-            messagebox.showinfo("Team Chat", "Select a person first.")
+            messagebox.showinfo("Live Chat", "Select a person first.")
             return
         text = self.draft.get("1.0", "end").strip()
         f = self._pending_file
         if not text and not f:
             return
-        payload = {"receiver_id": self.active.get("id"), "message": text}
+        is_group = bool(self.active.get("_group"))
+        payload = {"message": text} if is_group else {"receiver_id": self.active.get("id"), "message": text}
         if f:
             payload.update({"attachment_data": f["base64"], "attachment_name": f["name"],
                             "attachment_type": f["type"], "attachment_size": f["size"]})
@@ -344,16 +493,20 @@ class ChatScreen(Screen):
                 self.load_messages(force=True)
 
         def err(e):
-            messagebox.showerror("Team Chat", "Message not sent:\n%s" % e)
-        self.bg(lambda: self.api.post(CHAT + "/messages", payload), ok, msg="Sending...", err=err)
+            messagebox.showerror("Live Chat", "Message not sent:\n%s" % e)
+        path = ("%s/groups/%s/messages" % (CHAT, other)) if is_group else (CHAT + "/messages")
+        self.bg(lambda: self.api.post(path, payload), ok, msg="Sending...", err=err)
 
     def open_file(self, m):
+        group = bool((self.active or {}).get("_group"))
+
         def fetch():
-            return self.api.get("%s/messages/%s/attachment" % (CHAT, m.get("id")))
+            return self.api.get(("%s/group_messages/%s/attachment" if group else "%s/messages/%s/attachment")
+                                % (CHAT, m.get("id")))
 
         def ok(a):
             if not isinstance(a, dict) or not a.get("data"):
-                messagebox.showerror("Team Chat", "The file could not be found.")
+                messagebox.showerror("Live Chat", "The file could not be found.")
                 return
             folder = os.path.join(attach_store.base_folder(), "Chat files")
             os.makedirs(folder, exist_ok=True)
@@ -365,12 +518,151 @@ class ChatScreen(Screen):
                     fh.write(base64.b64decode(raw))
                 attach_store.open_path(path)
             except Exception as e:
-                messagebox.showerror("Team Chat", "Could not open the file: %s" % e)
+                messagebox.showerror("Live Chat", "Could not open the file: %s" % e)
         self.bg(fetch, ok, msg="Opening file...")
 
 
+    # ------------------------------------------------------------ groups
+    def new_group(self):
+        GroupDialog(self, self._staff(), on_save=self._create_group)
+
+    def _create_group(self, name, ids):
+        def ok(g):
+            self.tab.set("groups")
+            self.load_people()
+            if isinstance(g, dict) and g.get("id"):
+                self.after(600, lambda: self._pick({"_p": dict(g, _group=True)}))
+        self.bg(lambda: self.api.post(CHAT + "/groups", {"name": name, "member_ids": ids}), ok, msg="Creating group...",
+                err=lambda e: messagebox.showerror("Group", "Could not create the group:\n%s" % e))
+
+    def edit_group(self):
+        g = self.active or {}
+        if not g.get("_group"):
+            return
+        current = [m.get("id") for m in (g.get("members") or []) if m.get("id") != self.me.get("id")]
+        GroupDialog(self, self._staff(), name=g.get("name"), picked=current,
+                    on_save=lambda name, ids: self._save_group(g, name, ids, current))
+
+    def _save_group(self, g, name, ids, before):
+        add = [i for i in ids if i not in before]
+        remove = [i for i in before if i not in ids]
+
+        def ok(res):
+            if isinstance(res, dict) and res.get("id"):
+                self.active = dict(res, _group=True)
+                self._show_who()
+            self.load_people()
+            self.load_messages(force=True)
+        self.bg(lambda: self.api.put("%s/groups/%s" % (CHAT, g.get("id")), {"name": name, "add": add, "remove": remove}),
+                ok, msg="Saving...", err=lambda e: messagebox.showerror("Group", "Could not save:\n%s" % e))
+
+    def leave_group(self):
+        g = self.active or {}
+        if not g.get("_group") or not messagebox.askyesno("Leave group", 'Leave the group "%s"?' % g.get("name")):
+            return
+
+        def ok(res):
+            self.active = None
+            self.messages = []
+            self._render()
+            self.who.config(text="Select a person to start chatting")
+            self.who_sub.config(text="")
+            self.members_btn.pack_forget()
+            self.leave_btn.pack_forget()
+            self.load_people()
+        self.bg(lambda: self.api.post("%s/groups/%s/leave" % (CHAT, g.get("id")), {}), ok, msg="",
+                err=lambda e: messagebox.showerror("Group", "Could not leave the group:\n%s" % e))
+
+
+class GroupDialog(tk.Toplevel):
+    """Create / edit a group: a name and the staff in it (filter by department)."""
+
+    def __init__(self, parent, staff, on_save, name="", picked=None):
+        tk.Toplevel.__init__(self, parent)
+        self.title("Edit group" if name else "New group")
+        self.transient(parent.winfo_toplevel())
+        self.geometry("420x520")
+        self.staff = sorted(staff, key=lambda p: full_name(p).lower())
+        self.picked = set(picked or [])
+        self.on_save = on_save
+        body = ttk.Frame(self, padding=12)
+        body.pack(fill="both", expand=True)
+        ttk.Label(body, text="Group name").pack(anchor="w")
+        self.name = tk.StringVar(value=name or "")
+        e = ttk.Entry(body, textvariable=self.name)
+        e.pack(fill="x", pady=(0, 8))
+        e.focus_set()
+        row = ttk.Frame(body)
+        row.pack(fill="x", pady=(0, 6))
+        ttk.Label(row, text="Department").pack(side="left")
+        depts = sorted({p.get("role") or "" for p in self.staff if p.get("role")})
+        self.dept_keys = dict((d.replace("_", " "), d) for d in depts)
+        self.dept = tk.StringVar(value=ALL_DEPTS)
+        box = ttk.Combobox(row, textvariable=self.dept, state="readonly",
+                           values=[ALL_DEPTS] + [d.replace("_", " ") for d in depts])
+        box.pack(side="left", fill="x", expand=True, padx=(6, 0))
+        box.bind("<<ComboboxSelected>>", lambda ev: self._fill())
+        ttk.Label(body, text="Tick the people to include:").pack(anchor="w")
+        wrap = ttk.Frame(body)
+        wrap.pack(fill="both", expand=True)
+        self.canvas = tk.Canvas(wrap, highlightthickness=0, bg="#ffffff")
+        sb = ttk.Scrollbar(wrap, orient="vertical", command=self.canvas.yview)
+        self.inner = ttk.Frame(self.canvas)
+        self.inner.bind("<Configure>", lambda ev: self.canvas.configure(scrollregion=self.canvas.bbox("all")))
+        self.canvas.create_window((0, 0), window=self.inner, anchor="nw")
+        self.canvas.configure(yscrollcommand=sb.set)
+        self.canvas.pack(side="left", fill="both", expand=True)
+        sb.pack(side="right", fill="y")
+        self.count = ttk.Label(body, text="", foreground="#64748b")
+        self.count.pack(anchor="w", pady=(6, 0))
+        btns = ttk.Frame(body)
+        btns.pack(fill="x", pady=(8, 0))
+        ttk.Button(btns, text="Save" if name else "Create group", style="Accent.TButton",
+                   command=self._save).pack(side="right")
+        ttk.Button(btns, text="Cancel", command=self.destroy).pack(side="right", padx=6)
+        self._fill()
+
+    def _fill(self):
+        for w in self.inner.winfo_children():
+            w.destroy()
+        want = self.dept_keys.get(self.dept.get())
+        shown = 0
+        for p in self.staff:
+            if want and (p.get("role") or "") != want:
+                continue
+            var = tk.BooleanVar(value=p.get("id") in self.picked)
+            ttk.Checkbutton(self.inner, text="%s   (%s)" % (full_name(p), (p.get("role") or "").replace("_", " ")),
+                            variable=var, command=lambda pid=p.get("id"), v=var: self._toggle(pid, v)).pack(anchor="w", pady=1)
+            shown += 1
+        if not shown:
+            ttk.Label(self.inner, text="No staff in this department", foreground="#94a3b8").pack(anchor="w")
+        self._count()
+
+    def _toggle(self, pid, var):
+        if var.get():
+            self.picked.add(pid)
+        else:
+            self.picked.discard(pid)
+        self._count()
+
+    def _count(self):
+        n = len(self.picked)
+        self.count.config(text="%d %s picked" % (n, "person" if n == 1 else "people"))
+
+    def _save(self):
+        name = self.name.get().strip()
+        if not name:
+            messagebox.showwarning("Group", "Give the group a name.", parent=self)
+            return
+        if not self.picked:
+            messagebox.showwarning("Group", "Tick at least one person.", parent=self)
+            return
+        self.destroy()
+        self.on_save(name, sorted(self.picked))
+
+
 class ChatNotifier(object):
-    """Runs while signed in: keeps the Team Chat unread count up to date and pops up a notice
+    """Runs while signed in: keeps the Live Chat unread count up to date and pops up a notice
     when someone writes to you (also keeps you shown as online to others)."""
 
     def __init__(self, app):
@@ -388,13 +680,28 @@ class ChatNotifier(object):
             return
         api = self.app.api
         if api.token and getattr(api, "online", True):
-            self.app.run_bg(lambda: api.get(CHAT + "/users/online"), self._got, lambda e: None, msg="")
+            def fetch():
+                people = api.get(CHAT + "/users/online")
+                try:
+                    groups = api.get(CHAT + "/groups") if (api.user or {}).get("roles") != "customer" else []
+                except Exception:
+                    groups = []
+                return people, groups
+            self.app.run_bg(fetch, self._got, lambda e: None, msg="")
         self.app.after(PEOPLE_POLL_MS * 2, self._tick)
 
     def _got(self, res):
-        people = res if isinstance(res, list) else rows(res)
+        people, groups = res if isinstance(res, tuple) else (res, [])
+        people = people if isinstance(people, list) else rows(people)
         total = 0
         new_from = []
+        for g in groups if isinstance(groups, list) else []:
+            n = int(g.get("unread") or 0)
+            total += n
+            key = "g%s" % g.get("id")
+            if n > self.last.get(key, 0):
+                new_from.append("👥 " + (g.get("name") or "Group"))
+            self.last[key] = n
         for p in people:
             n = int(p.get("unread") or 0)
             total += n
@@ -405,6 +712,6 @@ class ChatNotifier(object):
         if new_from and not self.first:
             scr = self.app.screens.get("chat")
             if not (scr is not None and scr.winfo_ismapped()):
-                toast(self.app, "New message", "From %s\nOpen Team Chat in the menu to reply." %
+                toast(self.app, "New message", "From %s\nOpen Live Chat in the menu to reply." %
                       ", ".join(new_from[:3]) + (" and others" if len(new_from) > 3 else ""), kind="info")
         self.first = False

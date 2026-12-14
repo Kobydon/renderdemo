@@ -32,6 +32,8 @@ if exist "dist\AssempaFie Graphics" rmdir /s /q "dist\AssempaFie Graphics"
   --add-data "asempa.jpg;." ^
   --add-data "asempa_small.png;." ^
   --add-data "assempa.ico;." ^
+  --add-data "qrcode_app.png;." ^
+  --add-data "call.html;." ^
   main.py
 if errorlevel 1 goto :fail
 

@@ -154,6 +154,7 @@ def get_online_users():
                 'lastname': u.lastname,
                 'email': u.email,
                 'role': role,
+                'is_customer': role == 'customer',        # apps show Staff and Customers separately
                 'online': str(u.id) in online_ids or str(u.id) in recent_ids,
                 'recent': str(u.id) in recent_ids,      # online through the desktop app
                 'unread': int(unread.get(u.id, 0)),
@@ -399,6 +400,7 @@ def chat_updates():
             'unread': {str(k): v for k, v in unread.items()},
             'online_ids': sorted(_online_ids()),
             'signals': signals,
+            'groups': _group_summary(user.id),      # {group id: {unread, last_id}}
         }), 200
     except Exception as e:
         db.session.rollback()
@@ -415,10 +417,11 @@ def send_call_signal():
         data = request.get_json() or {}
         to_id = int(data.get('to') or 0)
         kind = str(data.get('kind') or '')[:30]
-        if not to_id or kind not in ('offer', 'answer', 'ice', 'decline', 'end'):
+        if not to_id or kind not in ('offer', 'answer', 'ice', 'decline', 'end', 'invite', 'join', 'leave'):
             return jsonify({'error': 'to and a valid kind are required'}), 400
         online = str(to_id) in _online_ids()
-        if kind == 'offer' and not online:
+        in_group_call = bool((data.get('data') or {}).get('call_id'))
+        if kind == 'offer' and not online and not in_group_call:
             return jsonify({'success': False, 'online': False}), 200
         db.session.add(CallSignal(from_id=user.id, to_id=to_id, kind=kind,
                                   data=_json.dumps(data.get('data') or {})))
@@ -430,3 +433,291 @@ def send_call_signal():
         db.session.rollback()
         print(f"❌ Error sending call signal: {str(e)}")
         return jsonify({'error': str(e)}), 500
+
+
+# =========================================================================================
+# GROUP CHATS (staff only) - three NEW tables, created by the existing db.create_all();
+# no existing table or column is changed.
+# =========================================================================================
+GROUP_CALL_MAX = 10
+
+
+class ChatGroup(db.Model):
+    __tablename__ = 'chat_groups'
+    id = db.Column(db.Integer, primary_key=True)
+    name = db.Column(db.String(120), nullable=False)
+    created_by = db.Column(db.Integer, nullable=False)
+    created_at = db.Column(db.DateTime, default=datetime.utcnow)
+
+
+class ChatGroupMember(db.Model):
+    __tablename__ = 'chat_group_members'
+    id = db.Column(db.Integer, primary_key=True)
+    group_id = db.Column(db.Integer, nullable=False, index=True)
+    user_id = db.Column(db.Integer, nullable=False, index=True)
+    last_read_id = db.Column(db.Integer, default=0)
+    added_at = db.Column(db.DateTime, default=datetime.utcnow)
+    __table_args__ = (db.UniqueConstraint('group_id', 'user_id', name='uq_chat_group_member'),)
+
+
+class ChatGroupMessage(db.Model):
+    __tablename__ = 'chat_group_messages'
+    id = db.Column(db.Integer, primary_key=True)
+    group_id = db.Column(db.Integer, nullable=False, index=True)
+    sender_id = db.Column(db.Integer, nullable=False)
+    message = db.Column(db.Text)
+    timestamp = db.Column(db.DateTime, default=datetime.utcnow)
+    system = db.Column(db.Boolean, default=False)          # "Ama added Kojo" notes
+    attachment_name = db.Column(db.String(500))
+    attachment_type = db.Column(db.String(100))
+    attachment_data = db.Column(db.Text)
+    attachment_size = db.Column(db.Integer)
+    is_attachment = db.Column(db.Boolean, default=False)
+
+
+def _is_staff(u):
+    return bool(u) and (u.roles or '') != 'customer'
+
+
+def _uname(u):
+    return (f"{u.firstname or ''} {u.lastname or ''}".strip() or u.email or 'User') if u else 'User'
+
+
+def _member(gid, uid):
+    return ChatGroupMember.query.filter_by(group_id=gid, user_id=uid).first()
+
+
+def _group_note(gid, uid, text):
+    db.session.add(ChatGroupMessage(group_id=gid, sender_id=uid, message=text, system=True))
+
+
+def _group_msg_light(m, names):
+    return {
+        'id': m.id, 'group_id': m.group_id, 'sender_id': m.sender_id,
+        'sender_name': names.get(m.sender_id, ''), 'message': m.message or '', 'system': bool(m.system),
+        'timestamp': m.timestamp.isoformat() if m.timestamp else None,
+        'attachment_name': m.attachment_name, 'attachment_type': m.attachment_type,
+        'attachment_size': m.attachment_size, 'is_attachment': m.is_attachment,
+        'has_attachment': bool(m.is_attachment or m.attachment_name),
+    }
+
+
+def _group_summary(uid):
+    """For /updates: {group id: {'unread': n, 'last_id': newest message id}} for my groups."""
+    mine = ChatGroupMember.query.filter_by(user_id=uid).all()
+    if not mine:
+        return {}
+    gids = [m.group_id for m in mine]
+    last = dict(db.session.query(ChatGroupMessage.group_id, db.func.max(ChatGroupMessage.id))
+                .filter(ChatGroupMessage.group_id.in_(gids)).group_by(ChatGroupMessage.group_id).all())
+    unread = dict(db.session.query(ChatGroupMessage.group_id, db.func.count(ChatGroupMessage.id))
+                  .join(ChatGroupMember, and_(ChatGroupMember.group_id == ChatGroupMessage.group_id,
+                                              ChatGroupMember.user_id == uid))
+                  .filter(ChatGroupMessage.id > db.func.coalesce(ChatGroupMember.last_read_id, 0),
+                          ChatGroupMessage.sender_id != uid)
+                  .group_by(ChatGroupMessage.group_id).all())
+    return {str(g): {'unread': int(unread.get(g, 0)), 'last_id': int(last.get(g) or 0)} for g in gids}
+
+
+def _group_dict(g, uid, online_ids):
+    members = (db.session.query(User).join(ChatGroupMember, ChatGroupMember.user_id == User.id)
+               .filter(ChatGroupMember.group_id == g.id).all())
+    summ = _group_summary(uid).get(str(g.id), {})
+    lastm = (ChatGroupMessage.query.options(defer(ChatGroupMessage.attachment_data))
+             .filter_by(group_id=g.id).order_by(ChatGroupMessage.id.desc()).first())
+    return {
+        'id': g.id, 'name': g.name, 'created_by': g.created_by,
+        'members': [{'id': u.id, 'firstname': u.firstname, 'lastname': u.lastname, 'role': u.roles or '',
+                     'online': str(u.id) in online_ids} for u in members],
+        'unread': summ.get('unread', 0), 'last_id': summ.get('last_id', 0),
+        'last_message_at': lastm.timestamp.isoformat() if lastm and lastm.timestamp else None,
+        'last_message': (lastm.message or (('📎 ' + lastm.attachment_name) if lastm.attachment_name else ''))[:80]
+        if lastm else '',
+        'call_max': GROUP_CALL_MAX,
+    }
+
+
+@chat_bp.route('/groups', methods=['GET'])
+@auth_required
+def list_groups():
+    try:
+        user = current_user()
+        online_ids = _online_ids()
+        gids = [m.group_id for m in ChatGroupMember.query.filter_by(user_id=user.id).all()]
+        groups = ChatGroup.query.filter(ChatGroup.id.in_(gids)).all() if gids else []
+        out = [_group_dict(g, user.id, online_ids) for g in groups]
+        out.sort(key=lambda r: r['last_message_at'] or '', reverse=True)
+        out.sort(key=lambda r: -r['unread'])
+        return jsonify(out), 200
+    except Exception as e:
+        db.session.rollback()
+        print(f"❌ Error listing chat groups: {str(e)}")
+        return jsonify({'error': str(e)}), 500
+
+
+@chat_bp.route('/groups', methods=['POST'])
+@auth_required
+def create_group():
+    try:
+        user = current_user()
+        if not _is_staff(user):
+            return jsonify({'error': 'Only staff can create groups'}), 403
+        data = request.get_json() or {}
+        name = (data.get('name') or '').strip()[:120]
+        if not name:
+            return jsonify({'error': 'A group name is required'}), 400
+        ids = {int(i) for i in (data.get('member_ids') or []) if str(i).isdigit()}
+        ids.discard(user.id)
+        people = [u for u in (User.query.filter(User.id.in_(ids)).all() if ids else []) if _is_staff(u)]
+        g = ChatGroup(name=name, created_by=user.id)
+        db.session.add(g)
+        db.session.flush()
+        for uid in [user.id] + [u.id for u in people]:
+            db.session.add(ChatGroupMember(group_id=g.id, user_id=uid))
+        _group_note(g.id, user.id, f"{_uname(user)} created the group" +
+                    (f" and added {', '.join(_uname(u) for u in people)}" if people else ''))
+        db.session.commit()
+        return jsonify(_group_dict(g, user.id, _online_ids())), 201
+    except Exception as e:
+        db.session.rollback()
+        print(f"❌ Error creating chat group: {str(e)}")
+        return jsonify({'error': str(e)}), 500
+
+
+@chat_bp.route('/groups/<int:gid>', methods=['PUT'])
+@auth_required
+def edit_group(gid):
+    """{name?, add: [user ids], remove: [user ids]} - any staff member of the group."""
+    try:
+        user = current_user()
+        g = ChatGroup.query.get(gid)
+        if not g or not _member(gid, user.id) or not _is_staff(user):
+            return jsonify({'error': 'Group not found'}), 404
+        data = request.get_json() or {}
+        notes = []
+        name = (data.get('name') or '').strip()[:120]
+        if name and name != g.name:
+            g.name = name
+            notes.append(f'renamed the group to "{name}"')
+        add_ids = {int(i) for i in (data.get('add') or []) if str(i).isdigit()}
+        added = []
+        for u in (User.query.filter(User.id.in_(add_ids)).all() if add_ids else []):
+            if _is_staff(u) and not _member(gid, u.id):
+                db.session.add(ChatGroupMember(group_id=gid, user_id=u.id,
+                                               last_read_id=db.session.query(db.func.max(ChatGroupMessage.id))
+                                               .filter(ChatGroupMessage.group_id == gid).scalar() or 0))
+                added.append(_uname(u))
+        if added:
+            notes.append('added ' + ', '.join(added))
+        rem_ids = {int(i) for i in (data.get('remove') or []) if str(i).isdigit()}
+        removed = []
+        for m in (ChatGroupMember.query.filter(ChatGroupMember.group_id == gid,
+                                               ChatGroupMember.user_id.in_(rem_ids)).all() if rem_ids else []):
+            removed.append(_uname(User.query.get(m.user_id)))
+            db.session.delete(m)
+        if removed:
+            notes.append('removed ' + ', '.join(removed))
+        if notes:
+            _group_note(gid, user.id, f"{_uname(user)} " + ' and '.join(notes))
+        db.session.commit()
+        return jsonify(_group_dict(g, user.id, _online_ids())), 200
+    except Exception as e:
+        db.session.rollback()
+        print(f"❌ Error editing chat group: {str(e)}")
+        return jsonify({'error': str(e)}), 500
+
+
+@chat_bp.route('/groups/<int:gid>/leave', methods=['POST'])
+@auth_required
+def leave_group(gid):
+    try:
+        user = current_user()
+        m = _member(gid, user.id)
+        if not m:
+            return jsonify({'error': 'Group not found'}), 404
+        db.session.delete(m)
+        if ChatGroupMember.query.filter(ChatGroupMember.group_id == gid, ChatGroupMember.user_id != user.id).count():
+            _group_note(gid, user.id, f"{_uname(user)} left the group")
+        db.session.commit()
+        return jsonify({'success': True}), 200
+    except Exception as e:
+        db.session.rollback()
+        return jsonify({'error': str(e)}), 500
+
+
+@chat_bp.route('/groups/<int:gid>/messages', methods=['GET'])
+@auth_required
+def group_messages(gid):
+    try:
+        user = current_user()
+        if not _member(gid, user.id):
+            return jsonify({'error': 'Group not found'}), 404
+        q = (ChatGroupMessage.query.options(defer(ChatGroupMessage.attachment_data))
+             .filter(ChatGroupMessage.group_id == gid))
+        after = request.args.get('after', type=int)
+        if after:
+            q = q.filter(ChatGroupMessage.id > after)
+        rows = q.order_by(ChatGroupMessage.id.asc()).limit(500).all()
+        sids = {m.sender_id for m in rows}
+        names = {u.id: _uname(u) for u in (User.query.filter(User.id.in_(sids)).all() if sids else [])}
+        return jsonify([_group_msg_light(m, names) for m in rows]), 200
+    except Exception as e:
+        db.session.rollback()
+        return jsonify({'error': str(e)}), 500
+
+
+@chat_bp.route('/groups/<int:gid>/messages', methods=['POST'])
+@auth_required
+def send_group_message(gid):
+    try:
+        user = current_user()
+        if not _member(gid, user.id):
+            return jsonify({'error': 'Group not found'}), 404
+        data = request.get_json() or {}
+        text = (data.get('message') or '').strip()
+        has_file = bool(data.get('attachment_data'))
+        if not text and not has_file:
+            return jsonify({'error': 'Empty message'}), 400
+        m = ChatGroupMessage(group_id=gid, sender_id=user.id, message=text,
+                             attachment_name=data.get('attachment_name') if has_file else None,
+                             attachment_type=data.get('attachment_type') if has_file else None,
+                             attachment_data=data.get('attachment_data') if has_file else None,
+                             attachment_size=data.get('attachment_size') if has_file else None,
+                             is_attachment=has_file)
+        db.session.add(m)
+        db.session.flush()
+        me = _member(gid, user.id)
+        me.last_read_id = m.id
+        db.session.commit()
+        return jsonify(_group_msg_light(m, {user.id: _uname(user)})), 201
+    except Exception as e:
+        db.session.rollback()
+        print(f"❌ Error sending group message: {str(e)}")
+        return jsonify({'error': str(e)}), 500
+
+
+@chat_bp.route('/groups/<int:gid>/read', methods=['PUT'])
+@auth_required
+def read_group(gid):
+    try:
+        user = current_user()
+        m = _member(gid, user.id)
+        if not m:
+            return jsonify({'error': 'Group not found'}), 404
+        m.last_read_id = db.session.query(db.func.max(ChatGroupMessage.id)).filter(ChatGroupMessage.group_id == gid).scalar() or 0
+        db.session.commit()
+        return jsonify({'success': True}), 200
+    except Exception as e:
+        db.session.rollback()
+        return jsonify({'error': str(e)}), 500
+
+
+@chat_bp.route('/group_messages/<int:mid>/attachment', methods=['GET'])
+@auth_required
+def group_attachment(mid):
+    user = current_user()
+    m = ChatGroupMessage.query.get(mid)
+    if not m or not _member(m.group_id, user.id) or not m.attachment_data:
+        return jsonify({'error': 'Not found'}), 404
+    return jsonify({'id': m.id, 'name': m.attachment_name, 'type': m.attachment_type,
+                    'size': m.attachment_size, 'data': m.attachment_data}), 200

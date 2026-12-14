@@ -3,7 +3,7 @@
 # PostgreSQL database on Render. Nothing is stored in a local database.
 
 API_URL = "https://renderdemo-pnzm.onrender.com"
-# Website address (used by Team Chat to open voice/video calls in the browser). Put it in when known.
+# Website address (used by Live Chat to open voice/video calls in the browser). Put it in when known.
 WEBSITE_URL = "https://app.assempahfiegraphics.com/"
 
 # Render free servers "sleep" and can take up to ~60s to wake up.
@@ -24,11 +24,12 @@ ADMIN_ROLES = ["admin", "superadmin", "receptionist", "auditor", "hr", "accounta
 SALES_ROLES = ["waiter", "waitress", "sales", "online", "cashier"]
 CUSTOMER_ROLES = ["customer"]
 GIVER_ROLES = ["givers", "giver"]
+SUPPORT_ROLES = ["support"]          # admin-like menu without sales or money pages
 
 # Every role a user can be given (Users screen)
 # Exactly the role choices on the website's Users page (all-users.component.html)
 ALL_ROLES = ["online", "digital_printing", "large_format", "label", "dtf", "uvdtf",
-             "givers", "customer", "accountant", "hr", "admin"]
+             "givers", "customer", "accountant", "hr", "admin", "support"]
 
 DEPARTMENTS = ["digital_printing", "large_format", "dtf", "uvdtf", "label", "food", "drink"]
 # Exactly the payment methods used on the website's POS (checkout.component.html)
@@ -56,7 +57,8 @@ PRINT_PROCESSES = [
 PRINT_PROCESSES_BASIC = [p for p in PRINT_PROCESSES if "Soft Touch" not in p]
 
 # Item files (same rules as the website POS): several files per item
-ATTACH_MAX_BYTES = 10 * 1024 * 1024     # per file
+ATTACH_MAX_BYTES = 50 * 1024 * 1024     # per file
+ATTACH_MAX_ORDER_BYTES = 100 * 1024 * 1024   # all files of one order together
 ATTACH_MAX_FILES = 10                   # per item
 ATTACH_TYPES = {
     ".pdf": "application/pdf",
