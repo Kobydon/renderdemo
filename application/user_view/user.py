@@ -359,3 +359,60 @@ def update_user_profile():
             "success": False,
             "message": "An error occurred while updating the user."
         }), 500
+
+
+# =========================================================================================
+# "Log in as this user" (impersonation) - admins only.
+# Gives an admin a sign-in token for another (non-admin) user so they can see the app exactly
+# as that user does. Every use is recorded in a NEW table (impersonation_log), created by the
+# existing db.create_all(); no existing table or column is changed.
+# =========================================================================================
+IMPERSONATE_ADMIN_ROLES = ("admin", "superadmin")
+IMPERSONATE_ALLOWED_ROLES = ("admin", "superadmin", "support")      # who may use "log in as"
+
+
+class ImpersonationLog(db.Model):
+    __tablename__ = 'impersonation_log'
+    id = db.Column(db.Integer, primary_key=True)
+    admin_id = db.Column(db.Integer, nullable=False, index=True)
+    target_id = db.Column(db.Integer, nullable=False, index=True)
+    created_at = db.Column(db.DateTime, default=datetime.utcnow)
+
+
+@user.route("/impersonate/<int:target_id>", methods=["POST"])
+@flask_praetorian.auth_required
+def impersonate_user(target_id):
+    me = flask_praetorian.current_user()
+    if (me.roles or "") not in IMPERSONATE_ALLOWED_ROLES:
+        return jsonify({"error": "Only admins and support can log in as another user"}), 403
+    target = User.query.get(target_id)
+    if not target:
+        return jsonify({"error": "User not found"}), 404
+    if target.id == me.id:
+        return jsonify({"error": "That is your own account"}), 400
+    if (target.roles or "") in IMPERSONATE_ADMIN_ROLES:
+        return jsonify({"error": "You cannot log in as another admin"}), 403
+    try:
+        db.session.add(ImpersonationLog(admin_id=me.id, target_id=target.id))
+        db.session.commit()
+    except Exception as e:
+        db.session.rollback()
+        return jsonify({"error": "Could not record the impersonation: %s" % e}), 500
+    print(f"🔑 Impersonation: {me.roles} {me.id} ({me.username}) logged in as user {target.id} ({target.username})")
+    token = guard.encode_jwt_token(target, impersonated_by=me.id)
+    return jsonify({"id_token": token, "user": user_schema.dump([target])[0] if user_schema.dump([target]) else {},
+                    "impersonated_by": me.id}), 200
+
+
+@user.route("/impersonation_log", methods=["GET"])
+@flask_praetorian.auth_required
+def impersonation_log():
+    me = flask_praetorian.current_user()
+    if (me.roles or "") not in IMPERSONATE_ADMIN_ROLES:
+        return jsonify({"error": "Admins only"}), 403
+    rows = ImpersonationLog.query.order_by(ImpersonationLog.id.desc()).limit(200).all()
+    ids = {r.admin_id for r in rows} | {r.target_id for r in rows}
+    names = {u.id: f"{u.firstname or ''} {u.lastname or ''}".strip() or u.username
+             for u in (User.query.filter(User.id.in_(ids)).all() if ids else [])}
+    return jsonify([{"id": r.id, "admin": names.get(r.admin_id, r.admin_id), "user": names.get(r.target_id, r.target_id),
+                     "at": r.created_at.isoformat() if r.created_at else None} for r in rows]), 200

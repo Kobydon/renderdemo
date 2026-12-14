@@ -432,6 +432,14 @@ class ApiClient(object):
         except ApiError:
             return False
 
+    def impersonate(self, user_id):
+        """Admins only: a sign-in token for another user (the server checks and records it).
+        Needs the internet; never queued."""
+        res = self._http("POST", "/user/impersonate/%s" % user_id, {})
+        if not isinstance(res, dict) or not res.get("id_token"):
+            raise ApiError((res or {}).get("error") if isinstance(res, dict) else "Could not log in as this user")
+        return res
+
     def refresh_user(self):
         info = self.get("/user/get_info")
         self.user = info[0] if isinstance(info, list) and info else (self.user or {})

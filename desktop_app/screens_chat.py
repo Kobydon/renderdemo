@@ -54,14 +54,11 @@ class ChatScreen(Screen):
         self._loading = False
         self._timer = None
         self._ptimer = None
-        self.header(text="Live Chat", buttons=[("Refresh", self.refresh)])
-
-        pw = ttk.PanedWindow(self, orient="horizontal")
-        pw.pack(fill="both", expand=True)
-
-        # ---------------- people
-        left = ttk.Frame(pw, padding=(0, 0, 6, 0))
-        pw.add(left, weight=1)
+        # One narrow column, like the website's chat panel:
+        #   people list  ->  click someone  ->  conversation (with a back arrow)
+        # ---------------- people list
+        left = self.list_view = ttk.Frame(self)
+        left.pack(fill="both", expand=True)
         self.tab = tk.StringVar(value="staff")
         self.dept = tk.StringVar(value=ALL_DEPTS)
         if not self.is_customer:
@@ -75,53 +72,68 @@ class ChatScreen(Screen):
                 self.tab_btns[key] = b
             self.dept_row = ttk.Frame(left)
             self.dept_row.pack(fill="x", pady=(0, 4))
-            ttk.Label(self.dept_row, text="Department").pack(side="left")
-            self.dept_box = ttk.Combobox(self.dept_row, textvariable=self.dept, state="readonly", width=22)
-            self.dept_box.pack(side="left", fill="x", expand=True, padx=(6, 0))
+            self.dept_box = ttk.Combobox(self.dept_row, textvariable=self.dept, state="readonly")
+            self.dept_box.pack(fill="x")
             self.dept_box.bind("<<ComboboxSelected>>", lambda e: self._show_people())
             self.new_group_btn = ttk.Button(left, text="➕ New group", command=self.new_group)
         self.search = tk.StringVar()
         self.search.trace_add("write", lambda *a: self._show_people())
-        self.search_lbl = ttk.Label(left, text="Search people or role")
+        self.search_lbl = ttk.Label(left, text="🔍 Search people or role", foreground="#64748b")
         self.search_lbl.pack(anchor="w")
         self.search_entry = ttk.Entry(left, textvariable=self.search)
         self.search_entry.pack(fill="x", pady=(0, 4))
-        self.list = TableView(left, columns=["name", "status", "role", "unread"], show_tools=False, height=18)
+        self.conn = ttk.Label(left, text="", foreground="#64748b")
+        self.conn.pack(side="bottom", anchor="w", pady=(4, 0))
+        self.list = TableView(left, columns=["name", "status", "unread"], show_tools=False, height=12)
         self.list.pack(fill="both", expand=True)
         self.list.on_select = self._pick
         try:
             self.list.tree.tag_configure("unread", background="#fee2e2")
             self.list.tree.tag_configure("online", foreground="#15803d")
+            self.list.tree.column("name", width=190, stretch=True)
+            self.list.tree.column("status", width=80, stretch=False)
+            self.list.tree.column("unread", width=50, stretch=False, anchor="center")
         except tk.TclError:
             pass
-        self.conn = ttk.Label(left, text="", foreground="#64748b")
-        self.conn.pack(anchor="w", pady=(4, 0))
 
-        # ---------------- conversation
-        right = ttk.Frame(pw)
-        pw.add(right, weight=3)
+        # ---------------- conversation (shown instead of the list)
+        right = self.conv_view = ttk.Frame(self)
         top = ttk.Frame(right)
         top.pack(fill="x")
-        self.who = ttk.Label(top, text="Select a person to start chatting", font=("Segoe UI", 12, "bold"))
-        self.who.pack(side="left", anchor="w")
-        self.leave_btn = ttk.Button(top, text="Leave group", command=self.leave_group)
-        self.members_btn = ttk.Button(top, text="👥 Members", command=self.edit_group)
-        ttk.Button(top, text="🎥 Video call", command=lambda: self.call(True)).pack(side="right")
-        ttk.Button(top, text="📞 Voice call", command=lambda: self.call(False)).pack(side="right", padx=4)
-        self.who_sub = ttk.Label(right, text="", foreground="#64748b")
+        ttk.Button(top, text="←", width=3, command=self.back_to_list).pack(side="left")
+        self.leave_btn = ttk.Button(top, text="⎋", width=3, command=self.leave_group)
+        self.members_btn = ttk.Button(top, text="👥", width=3, command=self.edit_group)
+        ttk.Button(top, text="🎥", width=3, command=lambda: self.call(True)).pack(side="right")
+        ttk.Button(top, text="📞", width=3, command=lambda: self.call(False)).pack(side="right", padx=2)
+        self.who = ttk.Label(top, text="", font=("Segoe UI", 11, "bold"))
+        self.who.pack(side="left", padx=(6, 0))
+        self.who_sub = ttk.Label(right, text="", foreground="#64748b", font=("Segoe UI", 8))
         self.who_sub.pack(anchor="w", pady=(0, 4))
+        # typing area first, at the bottom, so it is always visible
+        comp = ttk.Frame(right)
+        comp.pack(side="bottom", fill="x", pady=(4, 0))
+        ttk.Button(comp, text="📎", width=3, command=self.attach).pack(side="left", anchor="s")
+        self.emoji_btn = ttk.Button(comp, text="😊", width=3, command=self.toggle_emojis)
+        self.emoji_btn.pack(side="left", anchor="s", padx=(2, 0))
+        self.emoji_popup = None
+        self.draft = tk.Text(comp, height=2, wrap="word", font=("Segoe UI", 10), relief="solid", bd=1)
+        self.draft.pack(side="left", fill="x", expand=True, padx=4)
+        self.draft.bind("<Return>", self._enter)
+        ttk.Button(comp, text="Send", style="Accent.TButton", command=self.send).pack(side="left", anchor="s")
+        self.pending_lbl = ttk.Label(right, text="", foreground="#4338ca")
+        self.pending_lbl.pack(side="bottom", anchor="w")
         box = ttk.Frame(right)
         box.pack(fill="both", expand=True)
         self.text = tk.Text(box, wrap="word", state="disabled", bg="#f1f5f9", relief="flat",
-                            font=("Segoe UI", 10), padx=10, pady=8, cursor="arrow")
+                            font=("Segoe UI", 10), padx=8, pady=6, cursor="arrow")
         sb = ttk.Scrollbar(box, orient="vertical", command=self.text.yview)
         self.text.configure(yscrollcommand=sb.set)
         self.text.pack(side="left", fill="both", expand=True)
         sb.pack(side="right", fill="y")
         t = self.text
-        t.tag_configure("mine", justify="right", lmargin1=120, lmargin2=120, rmargin=6,
+        t.tag_configure("mine", justify="right", lmargin1=50, lmargin2=50, rmargin=4,
                         foreground="#1e3a8a", spacing1=6)
-        t.tag_configure("theirs", justify="left", lmargin1=6, lmargin2=6, rmargin=120,
+        t.tag_configure("theirs", justify="left", lmargin1=4, lmargin2=4, rmargin=50,
                         foreground="#0f172a", spacing1=6)
         t.tag_configure("meta", foreground="#64748b", font=("Segoe UI", 8))
         t.tag_configure("name", font=("Segoe UI", 9, "bold"))
@@ -130,18 +142,47 @@ class ChatScreen(Screen):
         t.tag_configure("empty", foreground="#94a3b8", justify="center", spacing1=30)
         t.tag_configure("note", foreground="#64748b", justify="center", font=("Segoe UI", 8, "italic"))
 
-        self.pending_lbl = ttk.Label(right, text="", foreground="#4338ca")
-        self.pending_lbl.pack(anchor="w")
-        comp = ttk.Frame(right)
-        comp.pack(fill="x", pady=(4, 0))
-        self.draft = tk.Text(comp, height=3, wrap="word", font=("Segoe UI", 10))
-        self.draft.pack(side="left", fill="x", expand=True)
-        self.draft.bind("<Return>", self._enter)
-        btns = ttk.Frame(comp)
-        btns.pack(side="left", padx=(6, 0), fill="y")
-        ttk.Button(btns, text="Send", style="Accent.TButton", command=self.send).pack(fill="x")
-        ttk.Button(btns, text="Attach file", command=self.attach).pack(fill="x", pady=(4, 0))
-        ttk.Label(right, text="Enter = send   ·   Shift+Enter = new line", foreground="#94a3b8").pack(anchor="w")
+    # ---------------- emojis (like WhatsApp: click to add, the picker stays open for more)
+    def toggle_emojis(self):
+        if self.emoji_popup is not None:
+            self.close_emojis()
+            return
+        self.emoji_popup = EmojiPicker(self, self.emoji_btn, self._add_emoji)
+
+    def close_emojis(self):
+        if self.emoji_popup is not None:
+            try:
+                if self.emoji_popup.winfo_exists():
+                    self.emoji_popup.close()
+            except tk.TclError:
+                pass
+            self.emoji_popup = None
+
+    def _add_emoji(self, e):
+        try:
+            self.draft.insert("insert", e)
+            self.draft.focus_set()
+        except tk.TclError:
+            pass
+
+    def back_to_list(self):
+        """← : back to the people list (like the website)."""
+        self.close_emojis()
+        self.active = None
+        self.messages = []
+        self._sig = None
+        self._clear_file()
+        self.conv_view.pack_forget()
+        self.list_view.pack(fill="both", expand=True)
+        try:
+            self.list.tree.selection_remove(self.list.tree.selection())
+        except tk.TclError:
+            pass
+        self.load_people()
+
+    def _show_conversation(self):
+        self.list_view.pack_forget()
+        self.conv_view.pack(fill="both", expand=True)
 
     def call(self, video):
         """Voice / video call with the selected person (opens the call window)."""
@@ -307,7 +348,8 @@ class ChatScreen(Screen):
             if q and q not in name.lower() and q not in role.lower():
                 continue
             unread = int(p.get("unread") or 0)
-            data.append({"name": name, "status": "● Online" if p.get("online") else "Offline", "role": role,
+            data.append({"name": name + ("  · " + role if role else ""),
+                         "status": "● Online" if p.get("online") else "Offline", "role": role,
                          "unread": unread or "", "_p": p,
                          "_tag": "unread" if unread else ("online" if p.get("online") else "")})
         self._fill_list(data)
@@ -330,6 +372,7 @@ class ChatScreen(Screen):
                       and bool(p.get("_group")) == bool(self.active.get("_group"))):
             return
         self.active = dict(p)
+        self._show_conversation()
         self.messages = []
         self._sig = None
         self._pending_file = None
@@ -562,16 +605,123 @@ class ChatScreen(Screen):
             return
 
         def ok(res):
-            self.active = None
-            self.messages = []
-            self._render()
-            self.who.config(text="Select a person to start chatting")
-            self.who_sub.config(text="")
             self.members_btn.pack_forget()
             self.leave_btn.pack_forget()
-            self.load_people()
+            self.back_to_list()
         self.bg(lambda: self.api.post("%s/groups/%s/leave" % (CHAT, g.get("id")), {}), ok, msg="",
                 err=lambda e: messagebox.showerror("Group", "Could not leave the group:\n%s" % e))
+
+
+EMOJI_GROUPS = [
+    ("😊", "Smileys", "😀 😃 😄 😁 😆 😅 😂 🤣 😊 😇 🙂 🙃 😉 😌 😍 🥰 😘 😗 😙 😚 😋 😛 😝 😜 🤪 🤨 🧐 🤓 😎 🤩 🥳 😏 "
+                       "😒 😞 😔 😟 😕 🙁 😣 😖 😫 😩 🥺 😢 😭 😤 😠 😡 🤬 🤯 😳 🥵 🥶 😱 😨 😰 😥 😓 🤗 🤔 🤭 🤫 "
+                       "🤥 😶 😐 😑 😬 🙄 😯 😦 😧 😮 😲 🥱 😴 🤤 😪 😵 🤐 🥴 🤢 🤮 🤧 😷 🤒 🤕"),
+    ("👍", "Hands", "👍 👎 👌 ✌ 🤞 🤟 🤘 🤙 👈 👉 👆 👇 ☝ ✋ 🤚 🖐 🖖 👋 🤝 🙏 ✍ 💪 👏 🙌 👐 🤲"),
+    ("❤", "Hearts", "❤ 🧡 💛 💚 💙 💜 🖤 🤍 🤎 💔 💕 💞 💓 💗 💖 💘 💝 💯 ✨ 🔥 ⭐ 🌟 🎉 🎊"),
+    ("📎", "Work", "✅ ❌ ⚠ 📌 📎 📄 📁 🖨 💻 📱 ☎ 📞 📧 📦 🚚 ⏰ 📅 💰 💵 🧾 🏷 ✂ 🎨 🖌 📐"),
+    ("☕", "Food & fun", "☕ 🍵 🍔 🍕 🍟 🍗 🍚 🍲 🍰 🎂 🍫 🍎 🍌 🍊 🥤 🍺 ⚽ 🏆 🎁 🎈 🙈 🙉 🙊 😺"),
+]
+
+
+def _recent_file():
+    from local_store import data_dir
+    return os.path.join(data_dir(), "recent_emojis.json")
+
+
+def recent_emojis():
+    try:
+        import json
+        with open(_recent_file(), encoding="utf-8") as fh:
+            v = json.load(fh)
+        return [e for e in v if isinstance(e, str)][:24]
+    except Exception:
+        return []
+
+
+def remember_emoji(e):
+    try:
+        import json
+        r = [e] + [x for x in recent_emojis() if x != e]
+        with open(_recent_file(), "w", encoding="utf-8") as fh:
+            json.dump(r[:24], fh)
+    except Exception:
+        pass
+
+
+class EmojiPicker(tk.Toplevel):
+    """Small pop-up above the 😊 button: category tabs + a grid of emojis. Click one to add it."""
+    COLS = 8
+
+    def __init__(self, parent, anchor, on_pick):
+        tk.Toplevel.__init__(self, parent)
+        self.on_pick = on_pick
+        self.overrideredirect(True)
+        self.configure(bg="#cbd5e1")
+        try:
+            self.attributes("-topmost", True)
+        except tk.TclError:
+            pass
+        box = tk.Frame(self, bg="white")
+        box.pack(fill="both", expand=True, padx=1, pady=1)
+        tabs = tk.Frame(box, bg="white")
+        tabs.pack(fill="x")
+        self.tab_btns = []
+        recent = recent_emojis()
+        self.groups = ([("🕘", "Recent", " ".join(recent))] if recent else []) + EMOJI_GROUPS
+        for i, (icon, name, _) in enumerate(self.groups):
+            b = tk.Button(tabs, text=icon, font=("Segoe UI Emoji", 12), relief="flat", bd=0, bg="white",
+                          activebackground="#e0e7ff", cursor="hand2", command=lambda i=i: self.show(i))
+            b.pack(side="left", fill="x", expand=True, ipady=2)
+            self.tab_btns.append(b)
+        tk.Button(tabs, text="✕", relief="flat", bd=0, bg="white", fg="#64748b", cursor="hand2",
+                  command=self.close).pack(side="right", padx=4)
+        wrap = tk.Frame(box, bg="white")
+        wrap.pack(fill="both", expand=True)
+        self.canvas = tk.Canvas(wrap, bg="white", highlightthickness=0, width=8 * 38, height=190)
+        sb = ttk.Scrollbar(wrap, orient="vertical", command=self.canvas.yview)
+        self.canvas.configure(yscrollcommand=sb.set)
+        self.canvas.pack(side="left", fill="both", expand=True)
+        sb.pack(side="right", fill="y")
+        self.grid_frame = tk.Frame(self.canvas, bg="white")
+        self.canvas.create_window((0, 0), window=self.grid_frame, anchor="nw")
+        self.grid_frame.bind("<Configure>", lambda e: self.canvas.configure(scrollregion=self.canvas.bbox("all")))
+        self.canvas.bind("<MouseWheel>", lambda e: self.canvas.yview_scroll(int(-e.delta / 120), "units"))
+        self.bind("<Escape>", lambda e: self.close())
+        self.show(0)
+        try:
+            self.update_idletasks()
+            w, h = self.winfo_reqwidth(), self.winfo_reqheight()
+            x = anchor.winfo_rootx()
+            y = anchor.winfo_rooty() - h - 4
+            self.geometry("+%d+%d" % (max(0, x), max(0, y)))
+        except (tk.TclError, TypeError):
+            pass
+
+    def show(self, i):
+        for j, b in enumerate(self.tab_btns):
+            b.configure(bg="#e0e7ff" if j == i else "white")
+        for w in self.grid_frame.winfo_children():
+            w.destroy()
+        emojis = [e for e in self.groups[i][2].split(" ") if e]
+        for k, e in enumerate(emojis):
+            b = tk.Button(self.grid_frame, text=e, font=("Segoe UI Emoji", 15), relief="flat", bd=0, bg="white",
+                          activebackground="#f1f5f9", cursor="hand2", width=2, command=lambda e=e: self.pick(e))
+            b.grid(row=k // self.COLS, column=k % self.COLS, padx=1, pady=1)
+            b.bind("<MouseWheel>", lambda ev: self.canvas.yview_scroll(int(-ev.delta / 120), "units"))
+        try:
+            self.canvas.yview_moveto(0)
+        except tk.TclError:
+            pass
+
+    def pick(self, e):
+        remember_emoji(e)
+        self.on_pick(e)
+
+    def close(self):
+        try:
+            self.destroy()
+        except tk.TclError:
+            pass
 
 
 class GroupDialog(tk.Toplevel):
@@ -710,8 +860,8 @@ class ChatNotifier(object):
             self.last[p.get("id")] = n
         self.app.chat_unread(total)
         if new_from and not self.first:
-            scr = self.app.screens.get("chat")
-            if not (scr is not None and scr.winfo_ismapped()):
-                toast(self.app, "New message", "From %s\nOpen Live Chat in the menu to reply." %
+            is_open = getattr(self.app, "chat_open", lambda: False)()
+            if not is_open:
+                toast(self.app, "New message", "From %s\nClick the 💬 button (bottom right) to reply." %
                       ", ".join(new_from[:3]) + (" and others" if len(new_from) > 3 else ""), kind="info")
         self.first = False

@@ -55,9 +55,9 @@ def _queue(title, inc, done, procs, key=None):
 def build_menu(api):
     """Every role's menu, with Live Chat as its own line near the top (2nd, so the first
     screen after sign-in stays the same)."""
-    menu = _role_menu(api)
-    chat = ("", "Live Chat", "chat", CH.ChatScreen)
-    return menu[:1] + [chat] + menu[1:]
+    # Live Chat is not a menu page any more: it opens from the round 💬 button at the
+    # bottom right of every screen, like the website's chat bubble.
+    return _role_menu(api)
 
 
 def _role_menu(api):
@@ -153,6 +153,7 @@ class App(tk.Tk):
         self._asking_login = False
         self.chat_notifier = None
         self.calls = None
+        self._admin_session = None       # set while an admin is logged in as another user
         self._setup_style()
 
         bar = tk.Frame(self, bg="#1f2937")
@@ -273,9 +274,12 @@ class App(tk.Tk):
         self.status_lbl.config(text=text)
 
     def chat_unread(self, n):
-        """Show the number of unread chat messages on the Live Chat menu entry."""
+        """Show the number of unread chat messages on the round chat button."""
         if isinstance(self.current, Shell):
-            self.current.set_label("chat", "Live Chat  (%d new)" % n if n else "Live Chat")
+            self.current.set_chat_badge(n)
+
+    def chat_open(self):
+        return isinstance(self.current, Shell) and self.current.chat_is_open()
 
     def _stop_chat(self):
         if self.chat_notifier:
@@ -401,7 +405,58 @@ class App(tk.Tk):
             threading.Thread(target=lambda: self._queue.put(("__sync__", self.api.sync(), None, None, None)),
                              daemon=True).start()
 
+    # ---------------- "log in as this user" (admins)
+    def impersonate(self, row):
+        name = ("%s %s" % (row.get("firstname") or "", row.get("lastname") or "")).strip() or row.get("username")
+        if self._admin_session:
+            messagebox.showinfo("Log in as user", "Return to your own account first.")
+            return
+        if (row.get("roles") or "") in ("admin", "superadmin"):
+            messagebox.showinfo("Log in as user", "You cannot log in as another admin.")
+            return
+        if not messagebox.askyesno("Log in as user",
+                                   "Log in as %s (%s)?\n\nYou will see the app exactly as they do, and anything "
+                                   "you do will be saved under their name. This is recorded on the server.\n\n"
+                                   "Use \"Return to my account\" at the top to come back." % (name, row.get("roles") or "user")):
+            return
+        if self.api.waiting():
+            messagebox.showwarning("Log in as user", "Some changes are still waiting to sync. Sync them first "
+                                                     "(Offline Sync), so they are saved under your own name.")
+            return
+
+        def ok(res):
+            self._admin_session = (self.api.token, self.api.user, self.api.offline_login)
+            self._stop_chat()
+            self.api.token = res["id_token"]
+            self.api.user = res.get("user") or {"id": row.get("id"), "firstname": row.get("firstname"),
+                                                "lastname": row.get("lastname"), "roles": row.get("roles"),
+                                                "username": row.get("username")}
+            self.api.offline_login = False
+            self.show_main()
+
+        def err(e):
+            messagebox.showerror("Log in as user", "Could not log in as %s:\n%s" % (name, e))
+        self.run_bg(lambda: self.api.impersonate(row.get("id")), ok, err, msg="Logging in as %s..." % name)
+
+    def end_impersonation(self):
+        if not self._admin_session:
+            return
+
+        def back(_=None):
+            token, user, offline = self._admin_session
+            self._admin_session = None
+            self._stop_chat()
+            self.api.token, self.api.user, self.api.offline_login = token, user, offline
+            self.show_main()
+        if self.api.waiting():           # their offline changes go out under their name first
+            self.run_bg(self.api.sync, back, lambda e: back(), msg="Sending their changes...")
+        else:
+            back()
+
     def logout(self):
+        if self._admin_session:          # logging out while "logged in as" = return to my account
+            self.end_impersonation()
+            return
         n = self.api.waiting()
         extra = "\n\n%d change(s) are still waiting to sync. They stay on this computer and will be sent " \
                 "the next time someone signs in with internet." % n if n else ""
@@ -491,12 +546,95 @@ class Shell(ttk.Frame):
 
         right = ttk.Frame(self)
         right.pack(side="left", fill="both", expand=True)
+        if getattr(app, "_admin_session", None):      # admin is logged in as this user
+            u = app.api.user or {}
+            bar = tk.Frame(right, bg="#f59e0b")
+            bar.pack(fill="x")
+            tk.Label(bar, text="🔑  You are logged in as %s (%s). Everything you do is saved under their name."
+                     % (app.api.full_name(), u.get("roles") or "user"), bg="#f59e0b", fg="#1f2937",
+                     font=("Segoe UI", 10, "bold")).pack(side="left", padx=10, pady=5)
+            tk.Button(bar, text="Return to my account", command=app.end_impersonation, bg="#1f2937", fg="white",
+                      relief="flat", activebackground="#374151", activeforeground="white", cursor="hand2",
+                      padx=10).pack(side="right", padx=8, pady=4)
         self._chat_banner(right)
         self.content = ttk.Frame(right)
         self.content.pack(fill="both", expand=True)
+        self._chat_bubble(right)
         self.fill()
         if self.menu:
             self.show(self.menu[0][2])
+
+    # ---------------- floating chat button + pop-up chat panel (like the website)
+    def _chat_bubble(self, parent):
+        self.chat_area = parent
+        self.chat_panel = None
+        self.chat_screen = None
+        self.chat_fab = tk.Button(parent, text="💬", font=("Segoe UI Emoji", 18), bg="#2563eb", fg="white",
+                                  activebackground="#1d4ed8", activeforeground="white", relief="flat", bd=0,
+                                  cursor="hand2", command=self.toggle_chat)
+        self.chat_fab.place(relx=1.0, rely=1.0, x=-24, y=-24, anchor="se", width=58, height=58)
+        self.chat_badge = tk.Label(parent, text="", bg="#ef4444", fg="white", font=("Segoe UI", 8, "bold"), padx=5)
+        self._tip = None
+        self.chat_fab.bind("<Enter>", lambda e: self.chat_fab.config(bg="#1d4ed8"))
+        self.chat_fab.bind("<Leave>", lambda e: self.chat_fab.config(bg="#2563eb"))
+
+    def set_chat_badge(self, n):
+        if n:
+            self.chat_badge.config(text=str(n) if n < 100 else "99+")
+            self.chat_badge.place(relx=1.0, rely=1.0, x=-20, y=-72, anchor="se")
+            self.chat_badge.lift()
+        else:
+            self.chat_badge.place_forget()
+
+    def chat_is_open(self):
+        return bool(self.chat_panel and self.chat_panel.winfo_ismapped())
+
+    def toggle_chat(self):
+        if self.chat_is_open():
+            self.close_chat()
+        else:
+            self.open_chat()
+
+    def open_chat(self):
+        if self.chat_panel is None:
+            p = tk.Frame(self.chat_area, bg="#ffffff", highlightthickness=1, highlightbackground="#cbd5e1")
+            head = tk.Frame(p, bg="#1e3a8a")
+            head.pack(fill="x")
+            tk.Label(head, text="💬  Live chat", bg="#1e3a8a", fg="white", font=("Segoe UI", 11, "bold")).pack(
+                side="left", padx=10, pady=6)
+            tk.Button(head, text="✕", command=self.close_chat, bg="#1e3a8a", fg="white", relief="flat", bd=0,
+                      activebackground="#1e40af", activeforeground="white", cursor="hand2",
+                      font=("Segoe UI", 11)).pack(side="right", padx=8)
+            tk.Button(head, text="⟳", command=lambda: self.chat_screen.refresh(), bg="#1e3a8a", fg="white",
+                      relief="flat", bd=0, activebackground="#1e40af", activeforeground="white", cursor="hand2",
+                      font=("Segoe UI", 11)).pack(side="right")
+            body = ttk.Frame(p, padding=6)
+            body.pack(fill="both", expand=True)
+            self.chat_screen = CH.ChatScreen(body, self.app)
+            self.chat_screen.pack(fill="both", expand=True)
+            self.chat_panel = p
+        # a narrow panel above the button, like the website's chat
+        try:
+            w = min(420, int(self.chat_area.winfo_width()) - 48)
+            h = max(380, min(640, int(self.chat_area.winfo_height()) - 110))
+        except (tk.TclError, TypeError, ValueError):
+            w, h = 420, 600
+        self.chat_panel.place(relx=1.0, rely=1.0, x=-24, y=-94, anchor="se", width=w, height=h)
+        self.chat_panel.lift()
+        self.chat_fab.config(text="✕", font=("Segoe UI", 16, "bold"))
+        self.chat_fab.lift()
+        self.chat_badge.lift()
+        try:
+            self.chat_screen.on_show()
+        except Exception:
+            pass
+
+    def close_chat(self):
+        if self.chat_screen is not None:
+            self.chat_screen.close_emojis()
+        if self.chat_panel is not None:
+            self.chat_panel.place_forget()
+        self.chat_fab.config(text="💬", font=("Segoe UI Emoji", 18))
 
     # ---------------- "live chat is now active" banner (small, closes for good)
     def _banner_file(self):
@@ -506,8 +644,6 @@ class Shell(ttk.Frame):
             c for c in str(user) if c.isalnum()))
 
     def _chat_banner(self, parent):
-        if "chat" not in self.factories:
-            return
         try:
             if os.path.exists(self._banner_file()):
                 return
@@ -515,10 +651,10 @@ class Shell(ttk.Frame):
             pass
         bar = tk.Frame(parent, bg="#dbeafe")
         bar.pack(fill="x")
-        msg = tk.Label(bar, text="💬  Live chat is now active - open Live Chat in the menu.",
+        msg = tk.Label(bar, text="💬  Live chat is now active - click the round 💬 button at the bottom right.",
                        bg="#dbeafe", fg="#1e40af", font=("Segoe UI", 9), cursor="hand2")
         msg.pack(side="left", padx=8, pady=2)
-        msg.bind("<Button-1>", lambda e: self.show("chat"))
+        msg.bind("<Button-1>", lambda e: self.open_chat())
 
         def close():
             bar.destroy()

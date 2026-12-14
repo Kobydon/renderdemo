@@ -55,7 +55,17 @@ USERS = dict(
             F("username", "Username", required=True),
             F("password", "Password (leave blank to keep)", "password"),
             F("roles", "Role", "combo", config.ALL_ROLES, required=True),
-            F("phone"), F("email"), F("address"), F("city"), F("country"), F("about")])
+            F("phone"), F("email"), F("address"), F("city"), F("country"), F("about")],
+    actions=[("🔑 Log in as this user", lambda s, r: _impersonate(s, r))])
+
+
+def _impersonate(screen, r):
+    """Admins: see the app exactly as this user does (recorded on the server)."""
+    if not (screen.api.is_admin() or screen.api.has_role(*config.SUPPORT_ROLES)):
+        messagebox.showinfo("Log in as user", "Only admins and support can log in as another user.")
+        return None
+    screen.app.impersonate(r)
+    return None
 
 
 class ProfileScreen(Screen):

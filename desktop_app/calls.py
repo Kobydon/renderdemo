@@ -426,7 +426,7 @@ class CallManager(object):
     def _missed(self, frm):
         try:
             from ui import toast
-            toast(self.app, "Missed call", "You missed a call. Open Live Chat to call back.", kind="info")
+            toast(self.app, "Missed call", "You missed a call. Click the 💬 button to call back.", kind="info")
         except Exception:
             pass
 
