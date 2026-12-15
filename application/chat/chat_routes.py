@@ -189,7 +189,8 @@ def get_chat_messages(receiver_id):
             q = q.filter(ChatMessage.id > after)      # only messages newer than what you have
         messages = q.order_by(ChatMessage.timestamp.asc()).all()
         
-        result = [_message_light(msg) for msg in messages]
+        result = _decorate('dm', [_message_light(msg) for msg in messages])
+        result = _add_flags('dm', _for_me(result, user.id, 'dm', receiver_id))
         
         return jsonify(result), 200
         
@@ -207,6 +208,7 @@ def send_chat_message():
         data = request.get_json()
         
         receiver_id = data.get('receiver_id')
+        reply_to = data.get('reply_to')          # replying to a message (optional)
         message = data.get('message', '')
         attachment_data = data.get('attachment_data')  # Base64 data
         attachment_name = data.get('attachment_name')
@@ -241,9 +243,14 @@ def send_chat_message():
             is_attachment=bool(attachment_data)
         )
         db.session.add(chat_message)
+        db.session.flush()
+        if reply_to:
+            target = ChatMessage.query.get(int(reply_to)) if str(reply_to).isdigit() else None
+            if target is not None and {target.sender_id, target.receiver_id} == {user.id, receiver_id}:
+                _save_reply('dm', chat_message.id, target.id)
         db.session.commit()
 
-        data = _message_light(chat_message)
+        data = _add_flags('dm', _decorate('dm', [_message_light(chat_message)]))[0]
         data['sender_name'] = f"{user.firstname or ''} {user.lastname or ''}".strip()
         _push('new_message', data, room, f"user_{receiver_id}", f"user_{user.id}")
 
@@ -349,6 +356,7 @@ def chat_updates():
         _touch(user.id)
         since = request.args.get('since', type=int)
         other = request.args.get('with', type=int)
+        changes_since = request.args.get('changes_since', type=int)   # edits / deletes after this number
 
         last_id = db.session.query(db.func.max(ChatMessage.id)).scalar() or 0
         messages = []
@@ -367,6 +375,8 @@ def chat_updates():
                                               if s_user else '')
                     d['sender_name'] = names[m.sender_id]
                 messages.append(d)
+            _add_flags('dm', _decorate('dm', messages))
+        last_change, changes = _changes_for(user, changes_since)
 
         read_ids = []
         if other:
@@ -401,6 +411,8 @@ def chat_updates():
             'online_ids': sorted(_online_ids()),
             'signals': signals,
             'groups': _group_summary(user.id),      # {group id: {unread, last_id}}
+            'last_change': last_change,              # send back as changes_since next time
+            'changes': changes,                      # messages edited or deleted since then
         }), 200
     except Exception as e:
         db.session.rollback()
@@ -660,7 +672,8 @@ def group_messages(gid):
         rows = q.order_by(ChatGroupMessage.id.asc()).limit(500).all()
         sids = {m.sender_id for m in rows}
         names = {u.id: _uname(u) for u in (User.query.filter(User.id.in_(sids)).all() if sids else [])}
-        return jsonify([_group_msg_light(m, names) for m in rows]), 200
+        out = _decorate('group', [_group_msg_light(m, names) for m in rows])
+        return jsonify(_add_flags('group', _for_me(out, user.id, 'group', gid))), 200
     except Exception as e:
         db.session.rollback()
         return jsonify({'error': str(e)}), 500
@@ -686,10 +699,15 @@ def send_group_message(gid):
                              is_attachment=has_file)
         db.session.add(m)
         db.session.flush()
+        reply_to = data.get('reply_to')          # replying to a message (optional)
+        if reply_to and str(reply_to).isdigit():
+            target = ChatGroupMessage.query.get(int(reply_to))
+            if target is not None and target.group_id == gid and not target.system:
+                _save_reply('group', m.id, target.id)
         me = _member(gid, user.id)
         me.last_read_id = m.id
         db.session.commit()
-        return jsonify(_group_msg_light(m, {user.id: _uname(user)})), 201
+        return jsonify(_add_flags('group', _decorate('group', [_group_msg_light(m, {user.id: _uname(user)})]))[0]), 201
     except Exception as e:
         db.session.rollback()
         print(f"❌ Error sending group message: {str(e)}")
@@ -721,3 +739,453 @@ def group_attachment(mid):
         return jsonify({'error': 'Not found'}), 404
     return jsonify({'id': m.id, 'name': m.attachment_name, 'type': m.attachment_type,
                     'size': m.attachment_size, 'data': m.attachment_data}), 200
+
+
+# =========================================================================================
+# REPLIES, EDITS AND DELETES (like WhatsApp) - for direct and group messages.
+# Kept in two NEW tables (created by the existing db.create_all(); no existing column changes):
+#   chat_message_extra    which message a message replies to, edited time, deleted mark
+#   chat_message_changes  a running list of edits/deletes, so the apps update messages they show
+# Only the person who sent a message can edit or delete it. Deleting removes its text and file
+# for everyone and shows "This message was deleted".
+# =========================================================================================
+class ChatMessageExtra(db.Model):
+    __tablename__ = 'chat_message_extra'
+    id = db.Column(db.Integer, primary_key=True)
+    kind = db.Column(db.String(5), nullable=False)           # 'dm' or 'group'
+    message_id = db.Column(db.Integer, nullable=False, index=True)
+    reply_to = db.Column(db.Integer)
+    edited_at = db.Column(db.DateTime)
+    deleted = db.Column(db.Boolean, default=False)
+
+
+class ChatMessageChange(db.Model):
+    __tablename__ = 'chat_message_changes'
+    id = db.Column(db.Integer, primary_key=True)
+    kind = db.Column(db.String(5), nullable=False)
+    message_id = db.Column(db.Integer, nullable=False)
+    group_id = db.Column(db.Integer, index=True)
+    user_a = db.Column(db.Integer, index=True)               # the two people of a direct chat
+    user_b = db.Column(db.Integer, index=True)
+    created = db.Column(db.DateTime, default=datetime.utcnow)
+
+
+def _extra(kind, mid, create=False):
+    x = ChatMessageExtra.query.filter_by(kind=kind, message_id=mid).first()
+    if x is None and create:
+        x = ChatMessageExtra(kind=kind, message_id=mid, deleted=False)
+        db.session.add(x)
+    return x
+
+
+def _snippet(text, has_file, file_name, deleted):
+    if deleted:
+        return 'This message was deleted'
+    text = (text or '').strip().replace('\n', ' ')
+    if text:
+        return text if len(text) <= 90 else text[:87] + '...'
+    return '📎 ' + (file_name or 'File') if has_file else ''
+
+
+def _decorate(kind, items):
+    """Add reply / edited / deleted information to message dicts (one query each, not one per message)."""
+    if not items:
+        return items
+    ids = [d['id'] for d in items if d.get('id')]
+    try:
+        extras = {x.message_id: x for x in ChatMessageExtra.query.filter(
+            ChatMessageExtra.kind == kind, ChatMessageExtra.message_id.in_(ids)).all()} if ids else {}
+        targets_ids = {x.reply_to for x in extras.values() if x.reply_to}
+        targets, t_extras, names = {}, {}, {}
+        if targets_ids:
+            Model = ChatMessage if kind == 'dm' else ChatGroupMessage
+            for t in Model.query.options(defer(Model.attachment_data)).filter(Model.id.in_(targets_ids)).all():
+                targets[t.id] = t
+            t_extras = {x.message_id: x for x in ChatMessageExtra.query.filter(
+                ChatMessageExtra.kind == kind, ChatMessageExtra.message_id.in_(list(targets_ids))).all()}
+            sids = {t.sender_id for t in targets.values()}
+            names = {u.id: _uname(u) for u in User.query.filter(User.id.in_(sids)).all()} if sids else {}
+    except Exception as e:
+        print(f"⚠️ Could not read message extras: {e}")
+        return items
+    for d in items:
+        x = extras.get(d.get('id'))
+        d['edited'] = bool(x and x.edited_at and not x.deleted)
+        d['deleted'] = bool(x and x.deleted)
+        d['reply_to'] = x.reply_to if x else None
+        d['reply'] = None
+        if d['deleted']:
+            d.update(message='', attachment_name=None, attachment_type=None, attachment_size=None,
+                     is_attachment=False, has_attachment=False)
+        if x and x.reply_to:
+            t = targets.get(x.reply_to)
+            if t is not None:
+                tx = t_extras.get(t.id)
+                d['reply'] = {'id': t.id, 'sender_id': t.sender_id, 'sender_name': names.get(t.sender_id, ''),
+                              'text': _snippet(t.message, bool(t.is_attachment or t.attachment_name),
+                                               t.attachment_name, bool(tx and tx.deleted))}
+            else:
+                d['reply'] = {'id': x.reply_to, 'sender_id': None, 'sender_name': '',
+                              'text': 'Message not available'}
+    return items
+
+
+def _save_reply(kind, mid, reply_to):
+    """Remember which message this one replies to (only if that message is in the same chat)."""
+    try:
+        reply_to = int(reply_to)
+    except (TypeError, ValueError):
+        return
+    db.session.add(ChatMessageExtra(kind=kind, message_id=mid, reply_to=reply_to, deleted=False))
+
+
+def _changed(kind, m):
+    if kind == 'dm':
+        db.session.add(ChatMessageChange(kind=kind, message_id=m.id, user_a=m.sender_id, user_b=m.receiver_id))
+    else:
+        db.session.add(ChatMessageChange(kind=kind, message_id=m.id, group_id=m.group_id))
+
+
+def _own_message(kind, mid, user):
+    if kind == 'dm':
+        m = ChatMessage.query.get(mid)
+    else:
+        m = ChatGroupMessage.query.get(mid)
+        if m is not None and (m.system or not _member(m.group_id, user.id)):
+            m = None
+    if m is None:
+        return None, (jsonify({'error': 'Message not found'}), 404)
+    if m.sender_id != user.id:
+        return None, (jsonify({'error': 'You can only change your own messages'}), 403)
+    x = _extra(kind, m.id)
+    if x is not None and x.deleted:
+        return None, (jsonify({'error': 'This message was deleted'}), 400)
+    return m, None
+
+
+def _edit(kind, mid):
+    try:
+        user = current_user()
+        m, bad = _own_message(kind, mid, user)
+        if bad:
+            return bad
+        text = ((request.get_json() or {}).get('message') or '').strip()
+        if not text and not (m.is_attachment or m.attachment_name):
+            return jsonify({'error': 'The message cannot be empty'}), 400
+        m.message = text
+        x = _extra(kind, m.id, create=True)
+        x.edited_at = datetime.utcnow()
+        _changed(kind, m)
+        db.session.commit()
+        return jsonify(_one(kind, m)), 200
+    except Exception as e:
+        db.session.rollback()
+        print(f"❌ Error editing message: {str(e)}")
+        return jsonify({'error': str(e)}), 500
+
+
+def _delete(kind, mid):
+    try:
+        user = current_user()
+        m, bad = _own_message(kind, mid, user)
+        if bad:
+            return bad
+        m.message = ''
+        m.attachment_data = None
+        m.attachment_name = None
+        m.attachment_type = None
+        m.attachment_size = None
+        m.is_attachment = False
+        x = _extra(kind, m.id, create=True)
+        x.deleted = True
+        _changed(kind, m)
+        db.session.commit()
+        return jsonify(_one(kind, m)), 200
+    except Exception as e:
+        db.session.rollback()
+        print(f"❌ Error deleting message: {str(e)}")
+        return jsonify({'error': str(e)}), 500
+
+
+def _one(kind, m):
+    if kind == 'dm':
+        d = _message_light(m)
+    else:
+        u = User.query.get(m.sender_id)
+        d = _group_msg_light(m, {m.sender_id: _uname(u)} if u else {})
+    d['kind'] = kind
+    return _add_flags(kind, _decorate(kind, [d]))[0]
+
+
+@chat_bp.route('/messages/<int:mid>', methods=['PUT'])
+@auth_required
+def edit_chat_message(mid):
+    return _edit('dm', mid)
+
+
+@chat_bp.route('/messages/<int:mid>', methods=['DELETE'])
+@auth_required
+def delete_chat_message(mid):
+    return _delete('dm', mid)
+
+
+@chat_bp.route('/groups/messages/<int:mid>', methods=['PUT'])
+@auth_required
+def edit_group_message(mid):
+    return _edit('group', mid)
+
+
+@chat_bp.route('/groups/messages/<int:mid>', methods=['DELETE'])
+@auth_required
+def delete_group_message(mid):
+    return _delete('group', mid)
+
+
+def _changes_for(user, since):
+    """Edits and deletes after change number `since` in chats this person is part of."""
+    last = db.session.query(db.func.max(ChatMessageChange.id)).scalar() or 0
+    if since is None or since >= last:
+        return last, []
+    my_groups = [g for (g,) in db.session.query(ChatGroupMember.group_id).filter(
+        ChatGroupMember.user_id == user.id).all()]
+    cond = [ChatMessageChange.user_a == user.id, ChatMessageChange.user_b == user.id]
+    if my_groups:
+        cond.append(ChatMessageChange.group_id.in_(my_groups))
+    rows = (ChatMessageChange.query.filter(ChatMessageChange.id > since, or_(*cond))
+            .order_by(ChatMessageChange.id.asc()).limit(300).all())
+    out, seen = [], set()
+    for c in rows:
+        if (c.kind, c.message_id) in seen:
+            continue
+        seen.add((c.kind, c.message_id))
+        Model = ChatMessage if c.kind == 'dm' else ChatGroupMessage
+        m = Model.query.options(defer(Model.attachment_data)).get(c.message_id)
+        if m is not None:
+            out.append(_one(c.kind, m))
+    return last, out
+
+
+# =========================================================================================
+# DELETE FOR ME, CLEAR CHAT and FORWARD.
+# Three more NEW tables (created by the existing db.create_all(); no existing column changes):
+#   chat_hidden         messages a person removed "for me" only
+#   chat_cleared        a person cleared a whole chat: hide everything up to that message
+#   chat_message_flags  marks such as "forwarded"
+# =========================================================================================
+class ChatHidden(db.Model):
+    __tablename__ = 'chat_hidden'
+    id = db.Column(db.Integer, primary_key=True)
+    user_id = db.Column(db.Integer, nullable=False, index=True)
+    kind = db.Column(db.String(5), nullable=False)
+    message_id = db.Column(db.Integer, nullable=False)
+
+
+class ChatCleared(db.Model):
+    __tablename__ = 'chat_cleared'
+    id = db.Column(db.Integer, primary_key=True)
+    user_id = db.Column(db.Integer, nullable=False, index=True)
+    kind = db.Column(db.String(5), nullable=False)
+    chat_id = db.Column(db.Integer, nullable=False)          # the other person, or the group
+    up_to = db.Column(db.Integer, nullable=False, default=0)
+    cleared_at = db.Column(db.DateTime, default=datetime.utcnow)
+
+
+class ChatMessageFlag(db.Model):
+    __tablename__ = 'chat_message_flags'
+    id = db.Column(db.Integer, primary_key=True)
+    kind = db.Column(db.String(5), nullable=False)
+    message_id = db.Column(db.Integer, nullable=False, index=True)
+    flag = db.Column(db.String(20), nullable=False)          # 'forwarded'
+
+
+FORWARD_MAX_MESSAGES = 30
+FORWARD_MAX_CHATS = 30
+
+
+def _hidden_set(user_id, kind):
+    try:
+        return {h for (h,) in db.session.query(ChatHidden.message_id).filter(
+            ChatHidden.user_id == user_id, ChatHidden.kind == kind).all()}
+    except Exception as e:
+        print(f"⚠️ Could not read hidden messages: {e}")
+        return set()
+
+
+def _cleared_up_to(user_id, kind, chat_id):
+    try:
+        c = ChatCleared.query.filter_by(user_id=user_id, kind=kind, chat_id=chat_id).first()
+        return c.up_to if c else 0
+    except Exception as e:
+        print(f"⚠️ Could not read cleared chats: {e}")
+        return 0
+
+
+def _for_me(items, user_id, kind, chat_id):
+    """Leave out messages this person deleted for themselves or cleared away."""
+    if not items:
+        return items
+    up_to = _cleared_up_to(user_id, kind, chat_id)
+    hidden = _hidden_set(user_id, kind)
+    return [d for d in items if d.get('id', 0) > up_to and d.get('id') not in hidden]
+
+
+def _add_flags(kind, items):
+    ids = [d['id'] for d in items if d.get('id')]
+    if not ids:
+        return items
+    try:
+        fwd = {f for (f,) in db.session.query(ChatMessageFlag.message_id).filter(
+            ChatMessageFlag.kind == kind, ChatMessageFlag.message_id.in_(ids),
+            ChatMessageFlag.flag == 'forwarded').all()}
+    except Exception as e:
+        print(f"⚠️ Could not read message flags: {e}")
+        fwd = set()
+    for d in items:
+        d['forwarded'] = d.get('id') in fwd
+    return items
+
+
+def _can_see(kind, m, user):
+    if m is None:
+        return False
+    if kind == 'dm':
+        return user.id in (m.sender_id, m.receiver_id)
+    return (not m.system) and _member(m.group_id, user.id) is not None
+
+
+@chat_bp.route('/hide', methods=['POST'])
+@auth_required
+def hide_messages():
+    """Delete for me: { kind: 'dm' | 'group', ids: [message ids] }"""
+    try:
+        user = current_user()
+        data = request.get_json() or {}
+        kind = data.get('kind') if data.get('kind') in ('dm', 'group') else 'dm'
+        Model = ChatMessage if kind == 'dm' else ChatGroupMessage
+        ids = [int(i) for i in (data.get('ids') or []) if str(i).isdigit()][:200]
+        already = _hidden_set(user.id, kind)
+        done = 0
+        for mid in ids:
+            m = Model.query.options(defer(Model.attachment_data)).get(mid)
+            if not _can_see(kind, m, user):
+                continue
+            if mid not in already:
+                db.session.add(ChatHidden(user_id=user.id, kind=kind, message_id=mid))
+                already.add(mid)
+            if kind == 'dm' and m.receiver_id == user.id and not m.read:
+                m.read = True
+            done += 1
+        db.session.commit()
+        return jsonify({'success': True, 'hidden': done}), 200
+    except Exception as e:
+        db.session.rollback()
+        print(f"❌ Error hiding messages: {str(e)}")
+        return jsonify({'error': str(e)}), 500
+
+
+@chat_bp.route('/clear', methods=['POST'])
+@auth_required
+def clear_chat():
+    """Clear a whole chat for me: { kind: 'dm' | 'group', chat_id: other person's id or group id }"""
+    try:
+        user = current_user()
+        data = request.get_json() or {}
+        kind = data.get('kind') if data.get('kind') in ('dm', 'group') else 'dm'
+        try:
+            chat_id = int(data.get('chat_id'))
+        except (TypeError, ValueError):
+            return jsonify({'error': 'chat_id is required'}), 400
+        if kind == 'dm':
+            up_to = db.session.query(db.func.max(ChatMessage.id)).filter(
+                ((ChatMessage.sender_id == user.id) & (ChatMessage.receiver_id == chat_id)) |
+                ((ChatMessage.sender_id == chat_id) & (ChatMessage.receiver_id == user.id))).scalar() or 0
+            ChatMessage.query.filter(ChatMessage.sender_id == chat_id, ChatMessage.receiver_id == user.id,
+                                     ChatMessage.read == False).update({'read': True})  # noqa: E712
+        else:
+            me = _member(chat_id, user.id)
+            if not me:
+                return jsonify({'error': 'Group not found'}), 404
+            up_to = db.session.query(db.func.max(ChatGroupMessage.id)).filter(
+                ChatGroupMessage.group_id == chat_id).scalar() or 0
+            me.last_read_id = max(me.last_read_id or 0, up_to)
+        c = ChatCleared.query.filter_by(user_id=user.id, kind=kind, chat_id=chat_id).first()
+        if c is None:
+            db.session.add(ChatCleared(user_id=user.id, kind=kind, chat_id=chat_id, up_to=up_to))
+        else:
+            c.up_to = max(c.up_to or 0, up_to)
+            c.cleared_at = datetime.utcnow()
+        db.session.commit()
+        return jsonify({'success': True, 'up_to': up_to}), 200
+    except Exception as e:
+        db.session.rollback()
+        print(f"❌ Error clearing chat: {str(e)}")
+        return jsonify({'error': str(e)}), 500
+
+
+@chat_bp.route('/forward', methods=['POST'])
+@auth_required
+def forward_messages():
+    """
+    Forward messages (text and files) to people and/or groups:
+    { messages: [{kind, id}, ...], to_users: [user ids], to_groups: [group ids] }
+    Files are copied on the server, so nothing big travels through the apps again.
+    """
+    try:
+        user = current_user()
+        data = request.get_json() or {}
+        picked = (data.get('messages') or [])[:FORWARD_MAX_MESSAGES]
+        to_users = [int(i) for i in (data.get('to_users') or []) if str(i).isdigit() and int(i) != user.id]
+        to_groups = [int(i) for i in (data.get('to_groups') or []) if str(i).isdigit()]
+        if not picked:
+            return jsonify({'error': 'Pick at least one message'}), 400
+        if not to_users and not to_groups:
+            return jsonify({'error': 'Pick at least one person or group'}), 400
+        if len(to_users) + len(to_groups) > FORWARD_MAX_CHATS:
+            return jsonify({'error': f'You can forward to at most {FORWARD_MAX_CHATS} chats at once'}), 400
+
+        sources = []
+        for p_ in picked:
+            kind = p_.get('kind') if isinstance(p_, dict) and p_.get('kind') in ('dm', 'group') else 'dm'
+            try:
+                mid = int(p_.get('id') if isinstance(p_, dict) else p_)
+            except (TypeError, ValueError):
+                continue
+            Model = ChatMessage if kind == 'dm' else ChatGroupMessage
+            m = Model.query.get(mid)
+            x = _extra(kind, mid) if m is not None else None
+            if _can_see(kind, m, user) and not (x and x.deleted) and (m.message or m.attachment_data):
+                sources.append((m.id, kind, m))
+        sources.sort(key=lambda s_: (s_[2].timestamp or datetime.utcnow(), s_[0]))
+        if not sources:
+            return jsonify({'error': 'Those messages cannot be forwarded'}), 400
+
+        users = {u.id: u for u in User.query.filter(User.id.in_(to_users)).all()} if to_users else {}
+        groups = [g for g in to_groups if _member(g, user.id)]
+        sent = 0
+        now = datetime.utcnow()
+        for _, kind, m in sources:
+            copy = dict(message=m.message or '', attachment_name=m.attachment_name,
+                        attachment_type=m.attachment_type, attachment_data=m.attachment_data,
+                        attachment_size=m.attachment_size, is_attachment=bool(m.attachment_data))
+            for uid in users:
+                nm = ChatMessage(sender_id=user.id, receiver_id=uid, timestamp=now, read=False,
+                                 room=f"chat_{min(user.id, uid)}_{max(user.id, uid)}", **copy)
+                db.session.add(nm)
+                db.session.flush()
+                db.session.add(ChatMessageFlag(kind='dm', message_id=nm.id, flag='forwarded'))
+                sent += 1
+            for gid in groups:
+                nm = ChatGroupMessage(group_id=gid, sender_id=user.id, timestamp=now, **copy)
+                db.session.add(nm)
+                db.session.flush()
+                db.session.add(ChatMessageFlag(kind='group', message_id=nm.id, flag='forwarded'))
+                me = _member(gid, user.id)
+                if me:
+                    me.last_read_id = nm.id
+                sent += 1
+        db.session.commit()
+        return jsonify({'success': True, 'sent': sent, 'chats': len(users) + len(groups)}), 200
+    except Exception as e:
+        db.session.rollback()
+        print(f"❌ Error forwarding messages: {str(e)}")
+        return jsonify({'error': str(e)}), 500

@@ -702,3 +702,99 @@ Traceback (most recent call last):
 _tkinter.TclError: invalid command name ".!frame2.!shell24.!frame2.!frame2.!frame2.!chatscreen.!frame2.!frame.!label"
 
 ----------------------------------------------------------------------
+2026-12-15 13:03:39  loading data
+Traceback (most recent call last):
+  File "C:\Users\User\Desktop\renderdemo\desktop_app\api_client.py", line 151, in _http_fast
+    conn.request(method, url_path, body=body, headers=headers)
+  File "C:\Users\User\AppData\Local\Programs\Python\Python37\lib\http\client.py", line 1262, in request
+    self._send_request(method, url, body, headers, encode_chunked)
+  File "C:\Users\User\AppData\Local\Programs\Python\Python37\lib\http\client.py", line 1308, in _send_request
+    self.endheaders(body, encode_chunked=encode_chunked)
+  File "C:\Users\User\AppData\Local\Programs\Python\Python37\lib\http\client.py", line 1257, in endheaders
+    self._send_output(message_body, encode_chunked=encode_chunked)
+  File "C:\Users\User\AppData\Local\Programs\Python\Python37\lib\http\client.py", line 1028, in _send_output
+    self.send(msg)
+  File "C:\Users\User\AppData\Local\Programs\Python\Python37\lib\http\client.py", line 968, in send
+    self.connect()
+  File "C:\Users\User\AppData\Local\Programs\Python\Python37\lib\http\client.py", line 1424, in connect
+    super().connect()
+  File "C:\Users\User\AppData\Local\Programs\Python\Python37\lib\http\client.py", line 940, in connect
+    (self.host,self.port), self.timeout, self.source_address)
+  File "C:\Users\User\AppData\Local\Programs\Python\Python37\lib\socket.py", line 707, in create_connection
+    for res in getaddrinfo(host, port, 0, SOCK_STREAM):
+  File "C:\Users\User\AppData\Local\Programs\Python\Python37\lib\socket.py", line 752, in getaddrinfo
+    for res in _socket.getaddrinfo(host, port, family, type, proto, flags):
+socket.gaierror: [Errno 11001] getaddrinfo failed
+
+During handling of the above exception, another exception occurred:
+
+Traceback (most recent call last):
+  File "main.py", line 224, in worker
+    res = func()
+  File "C:\Users\User\Desktop\renderdemo\desktop_app\calls.py", line 343, in <lambda>
+    self.app.run_bg(lambda: api._http("GET", UPDATES), self._got, self._failed, msg="")
+  File "C:\Users\User\Desktop\renderdemo\desktop_app\api_client.py", line 184, in _http
+    headers, timeout or config.REQUEST_TIMEOUT)
+  File "C:\Users\User\Desktop\renderdemo\desktop_app\api_client.py", line 163, in _http_fast
+    raise NotSent("No internet connection (%s)" % e)
+api_client.NotSent: No internet connection ([Errno 11001] getaddrinfo failed)
+
+----------------------------------------------------------------------
+2026-12-15 13:07:09  loading data
+Traceback (most recent call last):
+  File "C:\Users\User\Desktop\renderdemo\desktop_app\api_client.py", line 152, in _http_fast
+    resp = conn.getresponse()
+  File "C:\Users\User\AppData\Local\Programs\Python\Python37\lib\http\client.py", line 1354, in getresponse
+    response.begin()
+  File "C:\Users\User\AppData\Local\Programs\Python\Python37\lib\http\client.py", line 306, in begin
+    version, status, reason = self._read_status()
+  File "C:\Users\User\AppData\Local\Programs\Python\Python37\lib\http\client.py", line 267, in _read_status
+    line = str(self.fp.readline(_MAXLINE + 1), "iso-8859-1")
+  File "C:\Users\User\AppData\Local\Programs\Python\Python37\lib\socket.py", line 589, in readinto
+    return self._sock.recv_into(b)
+  File "C:\Users\User\AppData\Local\Programs\Python\Python37\lib\ssl.py", line 1071, in recv_into
+    return self.read(nbytes, buffer)
+  File "C:\Users\User\AppData\Local\Programs\Python\Python37\lib\ssl.py", line 929, in read
+    return self._sslobj.read(len, buffer)
+ConnectionResetError: [WinError 10054] An existing connection was forcibly closed by the remote host
+
+During handling of the above exception, another exception occurred:
+
+Traceback (most recent call last):
+  File "main.py", line 224, in worker
+    res = func()
+  File "C:\Users\User\Desktop\renderdemo\desktop_app\calls.py", line 343, in <lambda>
+    self.app.run_bg(lambda: api._http("GET", UPDATES), self._got, self._failed, msg="")
+  File "C:\Users\User\Desktop\renderdemo\desktop_app\api_client.py", line 184, in _http
+    headers, timeout or config.REQUEST_TIMEOUT)
+  File "C:\Users\User\Desktop\renderdemo\desktop_app\api_client.py", line 163, in _http_fast
+    raise NotSent("No internet connection (%s)" % e)
+api_client.NotSent: No internet connection ([WinError 10054] An existing connection was forcibly closed by the remote host)
+
+----------------------------------------------------------------------
+2026-12-15 13:23:12  loading data
+Traceback (most recent call last):
+  File "C:\Users\User\Desktop\renderdemo\desktop_app\api_client.py", line 152, in _http_fast
+    resp = conn.getresponse()
+  File "C:\Users\User\AppData\Local\Programs\Python\Python37\lib\http\client.py", line 1354, in getresponse
+    response.begin()
+  File "C:\Users\User\AppData\Local\Programs\Python\Python37\lib\http\client.py", line 306, in begin
+    version, status, reason = self._read_status()
+  File "C:\Users\User\AppData\Local\Programs\Python\Python37\lib\http\client.py", line 275, in _read_status
+    raise RemoteDisconnected("Remote end closed connection without"
+http.client.RemoteDisconnected: Remote end closed connection without response
+
+During handling of the above exception, another exception occurred:
+
+Traceback (most recent call last):
+  File "main.py", line 224, in worker
+    res = func()
+  File "C:\Users\User\Desktop\renderdemo\desktop_app\calls.py", line 343, in <lambda>
+    self.app.run_bg(lambda: api._http("GET", UPDATES), self._got, self._failed, msg="")
+  File "C:\Users\User\Desktop\renderdemo\desktop_app\api_client.py", line 184, in _http
+    headers, timeout or config.REQUEST_TIMEOUT)
+  File "C:\Users\User\Desktop\renderdemo\desktop_app\api_client.py", line 163, in _http_fast
+    raise NotSent("No internet connection (%s)" % e)
+api_client.NotSent: No internet connection (Remote end closed connection without response)
+
+----------------------------------------------------------------------

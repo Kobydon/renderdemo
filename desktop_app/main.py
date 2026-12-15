@@ -25,6 +25,7 @@ import screens_chat as CH
 import calls as CALLS
 import company
 import calculator
+import festive
 import screens_admin as A
 import screens_more as M
 
@@ -499,9 +500,26 @@ class LoginFrame(ttk.Frame):
         link = ttk.Label(box, text="New customer? Create an account", foreground="#2563eb", cursor="hand2")
         link.grid(row=8, column=0, pady=(14, 0))
         link.bind("<Button-1>", lambda e: M.signup(self, app))
+        # celebration of the day on the left (Christmas, Easter, Eid, Ghana days...); hidden when too narrow
+        self.xmas = festive.login_scene(self)
+        if self.xmas is not None:
+            self.bind("<Configure>", self._place_tree, add="+")
+            self._place_tree()
         self.user.focus_set()
         self.user.bind("<Return>", lambda e: self.pw.focus_set())
         self.pw.bind("<Return>", lambda e: self.do_login())
+
+    def _place_tree(self, event=None):
+        try:
+            if self.xmas is None or not self.xmas.winfo_exists():
+                return
+            wide = int(self.winfo_width()) >= 900 or int(self.winfo_width()) <= 1   # <=1: not drawn yet
+        except (tk.TclError, TypeError, ValueError):
+            wide = True
+        if wide:
+            self.xmas.place(relx=0.0, rely=0.5, x=36, anchor="w")
+        else:
+            self.xmas.place_forget()
 
     def do_login(self):
         u, p = self.user.get().strip(), self.pw.get()
@@ -546,6 +564,9 @@ class Shell(ttk.Frame):
         self.tree.bind("<Button-1>", self._clicked)              # one click opens a screen / group
         self.tree.bind("<Double-1>", lambda e: "break")         # (no extra toggle on double-click)
         self.tree.bind("<Return>", self._picked)
+        xmas = festive.sidebar_scene(side, "#111827")       # small celebration card (when there is one)
+        if xmas is not None:
+            xmas.pack(pady=(4, 0))
         tk.Button(side, text="Logout", command=app.logout, bg="#374151", fg="white", relief="flat",
                   activebackground="#4b5563").pack(fill="x", padx=10, pady=10)
 

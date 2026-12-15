@@ -3,6 +3,8 @@ Live Chat - talk to everyone who uses the app (same chat as the website's chat b
 
 The desktop checks for new messages every few seconds (the website gets them live).
 Messages written while offline wait in Offline Sync and are sent when back online.
+Right-click a message (or click its ⋯) to Reply, Copy text, Forward, Edit or Delete it - like WhatsApp.
+"Select messages..." copies, forwards or deletes several at once; 🧹 clears the whole chat (only for you).
 """
 import base64
 import datetime
@@ -51,6 +53,8 @@ class ChatScreen(Screen):
         self.messages = []
         self._sig = None
         self._pending_file = None
+        self._reply = None               # {"id", "name", "text"} while replying
+        self._editing = None             # the message being edited
         self._loading = False
         self._timer = None
         self._ptimer = None
@@ -104,6 +108,7 @@ class ChatScreen(Screen):
         self.leave_btn = ttk.Button(top, text="⎋", width=3, command=self.leave_group)
         self.members_btn = ttk.Button(top, text="👥", width=3, command=self.edit_group)
         ttk.Button(top, text="🎥", width=3, command=lambda: self.call(True)).pack(side="right")
+        ttk.Button(top, text="🧹", width=3, command=self.clear_chat).pack(side="right", padx=(0, 2))
         ttk.Button(top, text="📞", width=3, command=lambda: self.call(False)).pack(side="right", padx=2)
         self.who = ttk.Label(top, text="", font=("Segoe UI", 11, "bold"))
         self.who.pack(side="left", padx=(6, 0))
@@ -120,6 +125,17 @@ class ChatScreen(Screen):
         self.draft.pack(side="left", fill="x", expand=True, padx=4)
         self.draft.bind("<Return>", self._enter)
         ttk.Button(comp, text="Send", style="Accent.TButton", command=self.send).pack(side="left", anchor="s")
+        self.draft.bind("<Escape>", lambda e: self.cancel_bar())
+        # "Replying to ..." / "Editing message" bar, just above the typing box
+        self.bar = tk.Frame(right, bg="#ede9fe", highlightthickness=0)
+        self.bar_title = tk.Label(self.bar, text="", bg="#ede9fe", fg="#6d28d9", font=("Segoe UI", 8, "bold"),
+                                  anchor="w")
+        self.bar_title.pack(side="top", fill="x", padx=(8, 24), pady=(3, 0))
+        self.bar_text = tk.Label(self.bar, text="", bg="#ede9fe", fg="#334155", font=("Segoe UI", 9), anchor="w",
+                                 justify="left", wraplength=340)
+        self.bar_text.pack(side="top", fill="x", padx=(8, 24), pady=(0, 4))
+        tk.Button(self.bar, text="✕", command=self.cancel_bar, bg="#ede9fe", fg="#64748b", relief="flat", bd=0,
+                  cursor="hand2", activebackground="#ddd6fe").place(relx=1.0, x=-4, y=4, anchor="ne")
         self.pending_lbl = ttk.Label(right, text="", foreground="#4338ca")
         self.pending_lbl.pack(side="bottom", anchor="w")
         box = ttk.Frame(right)
@@ -141,6 +157,11 @@ class ChatScreen(Screen):
         t.tag_configure("waiting", foreground="#b45309", font=("Segoe UI", 8, "italic"))
         t.tag_configure("empty", foreground="#94a3b8", justify="center", spacing1=30)
         t.tag_configure("note", foreground="#64748b", justify="center", font=("Segoe UI", 8, "italic"))
+        t.tag_configure("quote", foreground="#6d28d9", background="#ede9fe", font=("Segoe UI", 9))
+        t.tag_configure("deleted", foreground="#64748b", font=("Segoe UI", 10, "italic"))
+        t.tag_configure("dots", foreground="#94a3b8", font=("Segoe UI", 10, "bold"))
+        t.tag_configure("flash", background="#fef08a")
+        t.tag_configure("fwd", foreground="#64748b", font=("Segoe UI", 8, "italic"))
 
     # ---------------- emojis (like WhatsApp: click to add, the picker stays open for more)
     def toggle_emojis(self):
@@ -168,6 +189,7 @@ class ChatScreen(Screen):
     def back_to_list(self):
         """← : back to the people list (like the website)."""
         self.close_emojis()
+        self.cancel_bar()
         self.active = None
         self.messages = []
         self._sig = None
@@ -371,6 +393,7 @@ class ChatScreen(Screen):
         if not p or (self.active and p.get("id") == self.active.get("id")
                       and bool(p.get("_group")) == bool(self.active.get("_group"))):
             return
+        self.cancel_bar()
         self.active = dict(p)
         self._show_conversation()
         self.messages = []
@@ -411,7 +434,7 @@ class ChatScreen(Screen):
                 return
             if is_group:
                 msgs = res if isinstance(res, list) else rows(res)
-                sig = repr([m.get("id") for m in msgs])
+                sig = repr([(m.get("id"), m.get("message"), m.get("deleted")) for m in msgs])
                 if sig != self._sig or force:
                     self._sig = sig
                     self.messages = msgs
@@ -425,7 +448,7 @@ class ChatScreen(Screen):
                             err=lambda e: None)
                 return
             msgs = res if isinstance(res, list) else rows(res)
-            sig = repr([(m.get("id"), m.get("read")) for m in msgs])
+            sig = repr([(m.get("id"), m.get("read"), m.get("message"), m.get("deleted")) for m in msgs])
             if sig != self._sig or force:
                 self._sig = sig
                 self.messages = msgs
@@ -469,13 +492,36 @@ class ChatScreen(Screen):
             mine = m.get("sender_id") == my_id
             side = "mine" if mine else "theirs"
             name = "You" if mine else (m.get("sender_name") or "Someone") if is_group else full_name(self.active or {})
-            t.insert("end", "%s  " % name, (side, "name"))
-            t.insert("end", chat_time(m.get("timestamp")), (side, "meta"))
-            if mine and not is_group:
-                t.insert("end", "   " + ("✓✓ read" if m.get("read") else "✓ sent"), (side, "meta"))
-            t.insert("end", "\n", side)
+            mt = "m%s" % m.get("id")                  # every part of this message carries this tag
+            t.insert("end", "%s  " % name, (side, "name", mt))
+            t.insert("end", chat_time(m.get("timestamp")), (side, "meta", mt))
+            if m.get("edited"):
+                t.insert("end", "  · edited", (side, "meta", mt))
+            if mine and not is_group and not m.get("deleted"):
+                t.insert("end", "   " + ("✓✓ read" if m.get("read") else "✓ sent"), (side, "meta", mt))
+            if not m.get("deleted") and not m.get("_waiting"):
+                dots = "dots%s" % m.get("id")
+                t.insert("end", "   ⋯", (side, "dots", mt, dots))
+                t.tag_bind(dots, "<Button-1>", lambda e, msg=m: self._menu(e, msg))
+                t.tag_bind(dots, "<Enter>", lambda e: t.configure(cursor="hand2"))
+                t.tag_bind(dots, "<Leave>", lambda e: t.configure(cursor="arrow"))
+            t.insert("end", "\n", (side, mt))
+            q = m.get("reply")
+            if q:
+                qt = "q%s" % m.get("id")
+                who = "You" if q.get("sender_id") == my_id else (q.get("sender_name") or "Message")
+                t.insert("end", " ┃ %s: %s \n" % (who, q.get("text") or ""), (side, "quote", mt, qt))
+                t.tag_bind(qt, "<Button-1>", lambda e, rid=q.get("id"): self._jump(rid))
+                t.tag_bind(qt, "<Enter>", lambda e: t.configure(cursor="hand2"))
+                t.tag_bind(qt, "<Leave>", lambda e: t.configure(cursor="arrow"))
+            if m.get("forwarded") and not m.get("deleted"):
+                t.insert("end", "↪ Forwarded\n", (side, "fwd", mt))
+            if m.get("deleted"):
+                t.insert("end", "🚫 This message was deleted\n", (side, "deleted", mt))
             if m.get("message"):
-                t.insert("end", m["message"] + "\n", side)
+                t.insert("end", m["message"] + "\n", (side, mt))
+            if not m.get("deleted") and not m.get("_waiting"):
+                t.tag_bind(mt, "<Button-3>", lambda e, msg=m: self._menu(e, msg))
             if m.get("has_attachment") or m.get("is_attachment") or m.get("attachment_data"):
                 tag = "file%s" % m.get("id")
                 t.insert("end", "📎 %s  (%s)\n" % (m.get("attachment_name") or "file",
@@ -512,11 +558,16 @@ class ChatScreen(Screen):
             messagebox.showinfo("Live Chat", "Select a person first.")
             return
         text = self.draft.get("1.0", "end").strip()
+        if self._editing:
+            self._save_edit(text)
+            return
         f = self._pending_file
         if not text and not f:
             return
         is_group = bool(self.active.get("_group"))
         payload = {"message": text} if is_group else {"receiver_id": self.active.get("id"), "message": text}
+        if self._reply:
+            payload["reply_to"] = self._reply["id"]
         if f:
             payload.update({"attachment_data": f["base64"], "attachment_name": f["name"],
                             "attachment_type": f["type"], "attachment_size": f["size"]})
@@ -525,6 +576,7 @@ class ChatScreen(Screen):
         def ok(res):
             self.draft.delete("1.0", "end")
             self._clear_file()
+            self.cancel_bar()
             if isinstance(res, dict) and res.get("queued"):
                 self.messages.append({"id": res.get("id"), "sender_id": self.me.get("id"), "receiver_id": other,
                                       "message": text, "timestamp": datetime.datetime.utcnow().isoformat(),
@@ -539,6 +591,229 @@ class ChatScreen(Screen):
             messagebox.showerror("Live Chat", "Message not sent:\n%s" % e)
         path = ("%s/groups/%s/messages" % (CHAT, other)) if is_group else (CHAT + "/messages")
         self.bg(lambda: self.api.post(path, payload), ok, msg="Sending...", err=err)
+
+    # ------------------------------------------------------------ reply / copy / edit / delete
+    def _menu(self, event, m):
+        mine = m.get("sender_id") == self.me.get("id")
+        menu = tk.Menu(self, tearoff=0)
+        menu.add_command(label="↩  Reply", command=lambda: self.start_reply(m))
+        if m.get("message"):
+            menu.add_command(label="📋  Copy text", command=lambda: self.copy_text(m))
+        menu.add_command(label="↪  Forward...", command=lambda: self.forward([m]))
+        menu.add_command(label="☑  Select messages...", command=lambda: self.select_messages(m))
+        if mine and m.get("message"):
+            menu.add_command(label="✏  Edit", command=lambda: self.start_edit(m))
+        menu.add_separator()
+        menu.add_command(label="🗑  Delete...", command=lambda: self.ask_delete([m]))
+        try:
+            menu.tk_popup(event.x_root, event.y_root)
+        finally:
+            menu.grab_release()
+        return "break"
+
+    @staticmethod
+    def _snippet(m):
+        if m.get("deleted"):
+            return "This message was deleted"
+        text = " ".join((m.get("message") or "").split())
+        if text:
+            return text if len(text) <= 90 else text[:87] + "..."
+        return "📎 " + (m.get("attachment_name") or "File") if (m.get("has_attachment") or m.get("is_attachment")) else ""
+
+    def _show_bar(self, title, text):
+        self.bar_title.config(text=title)
+        self.bar_text.config(text=text)
+        self.bar.pack(side="bottom", fill="x", before=self.pending_lbl)
+
+    def cancel_bar(self):
+        if self._editing:
+            self.draft.delete("1.0", "end")
+        self._reply = None
+        self._editing = None
+        try:
+            self.bar.pack_forget()
+        except tk.TclError:
+            pass
+
+    def start_reply(self, m):
+        self._editing = None
+        mine = m.get("sender_id") == self.me.get("id")
+        name = "You" if mine else (m.get("sender_name") or full_name(self.active or {}))
+        self._reply = {"id": m.get("id"), "name": name, "text": self._snippet(m)}
+        self._show_bar("↩  Replying to %s" % name, self._reply["text"])
+        self.draft.focus_set()
+
+    def start_edit(self, m):
+        self._reply = None
+        self._clear_file()
+        self._editing = m
+        self.draft.delete("1.0", "end")
+        self.draft.insert("1.0", m.get("message") or "")
+        self._show_bar("✏  Editing message  (Esc to cancel)", self._snippet(m))
+        self.draft.focus_set()
+
+    def copy_text(self, m):
+        try:
+            self.clipboard_clear()
+            self.clipboard_append(m.get("message") or "")
+            toast(self, "Live Chat", "Message copied", ms=1500)
+        except tk.TclError:
+            pass
+
+    def _msg_path(self, m):
+        group = bool((self.active or {}).get("_group"))
+        return ("%s/groups/messages/%s" if group else "%s/messages/%s") % (CHAT, m.get("id"))
+
+    def _save_edit(self, text):
+        m = self._editing
+        if not text and not (m.get("has_attachment") or m.get("is_attachment")):
+            messagebox.showinfo("Live Chat", "The message cannot be empty.")
+            return
+        if text == (m.get("message") or "").strip():
+            self.cancel_bar()
+            return
+
+        def ok(res):
+            self._editing = None
+            self.cancel_bar()
+            self.draft.delete("1.0", "end")
+            if isinstance(res, dict) and res.get("queued"):
+                self.app.set_status("You are offline - the change will be made when back online")
+            self.load_messages(force=True)
+
+        def err(e):
+            messagebox.showerror("Live Chat", "Could not edit the message:\n%s" % e)
+        path = self._msg_path(m)
+        self.bg(lambda: self.api.put(path, {"message": text}), ok, msg="Saving...", err=err)
+
+    def _kind(self):
+        return "group" if (self.active or {}).get("_group") else "dm"
+
+    def ask_delete(self, msgs):
+        """Delete for me (any message) or for everyone (only when they are all mine)."""
+        msgs = [m for m in msgs if m.get("id")]
+        if not msgs:
+            return
+        everyone = all(m.get("sender_id") == self.me.get("id") and not m.get("deleted") for m in msgs)
+        DeleteDialog(self, len(msgs), everyone, lambda how: self._delete(msgs, how))
+
+    def _delete(self, msgs, how):
+        ids = [m.get("id") for m in msgs]
+        if any(self._editing and self._editing.get("id") == i for i in ids) or \
+                any(self._reply and self._reply.get("id") == i for i in ids):
+            self.cancel_bar()
+        kind = self._kind()
+
+        def work():
+            if how == "me":
+                return self.api.post(CHAT + "/hide", {"kind": kind, "ids": ids})
+            last = None
+            for m in msgs:
+                last = self.api.delete(self._msg_path(m))
+            return last
+
+        def ok(res):
+            if isinstance(res, dict) and res.get("queued"):
+                self.app.set_status("You are offline - it will be done when back online")
+            self.load_messages(force=True)
+
+        def err(e):
+            messagebox.showerror("Live Chat", "Could not delete:\n%s" % e)
+        self.bg(work, ok, msg="Deleting...", err=err)
+
+    def forward(self, msgs):
+        msgs = [m for m in msgs if not m.get("deleted") and not m.get("_waiting")
+                and (m.get("message") or m.get("has_attachment") or m.get("is_attachment"))]
+        if not msgs:
+            messagebox.showinfo("Live Chat", "Deleted messages cannot be forwarded.")
+            return
+        targets = [("g:%s" % g.get("id"), "👥 " + (g.get("name") or "Group"), "Group")
+                   for g in (self.groups if not self.is_customer else [])]
+        targets += [("u:%s" % p.get("id"), full_name(p), (p.get("role") or "").replace("_", " ").title())
+                    for p in self.people]
+        kind = self._kind()
+
+        def send(keys):
+            body = {"messages": [{"kind": kind, "id": m.get("id")} for m in msgs],
+                    "to_users": [int(k[2:]) for k in keys if k.startswith("u:")],
+                    "to_groups": [int(k[2:]) for k in keys if k.startswith("g:")]}
+
+            def ok(res):
+                n = (res or {}).get("chats", len(keys)) if isinstance(res, dict) else len(keys)
+                if isinstance(res, dict) and res.get("queued"):
+                    self.app.set_status("You are offline - the messages will be forwarded when back online")
+                else:
+                    toast(self, "Live Chat", "Forwarded to %s chat%s" % (n, "" if n == 1 else "s"), ms=2000)
+                me_open = self.active or {}
+                if ("g:%s" if me_open.get("_group") else "u:%s") % me_open.get("id") in keys:
+                    self.load_messages(force=True)
+
+            def err(e):
+                messagebox.showerror("Live Chat", "Could not forward:\n%s" % e)
+            self.bg(lambda: self.api.post(CHAT + "/forward", body), ok, msg="Forwarding...", err=err)
+        ForwardDialog(self, len(msgs), targets, send)
+
+    def select_messages(self, first=None):
+        """Pick several messages, then copy, forward or delete them together."""
+        msgs = [m for m in self.messages if not m.get("system") and not m.get("_waiting")]
+        if not msgs:
+            return
+        my_id = self.me.get("id")
+        group = bool((self.active or {}).get("_group"))
+
+        def label(m):
+            who = "You" if m.get("sender_id") == my_id else (
+                m.get("sender_name") or ("" if group else full_name(self.active or {})) or "Them")
+            return who, chat_time(m.get("timestamp")), self._snippet(m)
+        SelectDialog(self, msgs, label, first, my_id)
+
+    def copy_many(self, msgs):
+        my_id = self.me.get("id")
+        lines = []
+        for m in msgs:
+            if not m.get("message"):
+                continue
+            who = "You" if m.get("sender_id") == my_id else (m.get("sender_name") or full_name(self.active or {}))
+            lines.append(("%s: %s" % (who, m["message"])) if len(msgs) > 1 else m["message"])
+        if not lines:
+            messagebox.showinfo("Live Chat", "Nothing to copy - files and deleted messages have no text.")
+            return
+        self.copy_text({"message": "\n".join(lines)})
+
+    def clear_chat(self):
+        if not self.active:
+            return
+        group = bool(self.active.get("_group"))
+        name = self.active.get("name") if group else full_name(self.active)
+        if not messagebox.askyesno("Clear chat", "Clear all messages in your chat with %s?\n\nThey are removed only "
+                                   "for you; %s still sees them." % (name, "the group" if group else "the other person")):
+            return
+        body = {"kind": "group" if group else "dm", "chat_id": self.active.get("id")}
+
+        def ok(res):
+            self.cancel_bar()
+            if isinstance(res, dict) and res.get("queued"):
+                self.app.set_status("You are offline - the chat will be cleared when back online")
+            else:
+                toast(self, "Live Chat", "Chat cleared", ms=1800)
+            self.load_messages(force=True)
+
+        def err(e):
+            messagebox.showerror("Live Chat", "Could not clear the chat:\n%s" % e)
+        self.bg(lambda: self.api.post(CHAT + "/clear", body), ok, msg="Clearing...", err=err)
+
+    def _jump(self, mid):
+        """Click on a quote: scroll to the original message and highlight it briefly."""
+        t = self.text
+        tag = "m%s" % mid
+        rng = t.tag_ranges(tag)
+        if not rng:
+            toast(self, "Live Chat", "That message is no longer in this chat", "info", 2500)
+            return
+        t.see(rng[0])
+        t.tag_add("flash", rng[0], rng[-1])
+        t.tag_raise("flash")
+        self.after(1600, lambda: t.tag_remove("flash", "1.0", "end"))
 
     def open_file(self, m):
         group = bool((self.active or {}).get("_group"))
@@ -646,6 +921,173 @@ def remember_emoji(e):
             json.dump(r[:24], fh)
     except Exception:
         pass
+
+
+class DeleteDialog(tk.Toplevel):
+    """Delete for everyone / Delete for me / Cancel (like WhatsApp)."""
+
+    def __init__(self, parent, count, everyone, on_pick):
+        tk.Toplevel.__init__(self, parent)
+        self.title("Delete")
+        self.resizable(False, False)
+        self.transient(parent.winfo_toplevel())
+        self.configure(bg="#ffffff", padx=16, pady=14)
+        what = "this message" if count == 1 else "%d messages" % count
+        tk.Label(self, text="Delete %s?" % what, bg="#ffffff", font=("Segoe UI", 11, "bold")).pack(pady=(0, 10))
+
+        def pick(how):
+            self.destroy()
+            on_pick(how)
+        if everyone:
+            tk.Button(self, text="🗑  Delete for everyone", bg="#fef2f2", fg="#dc2626", relief="flat", padx=12, pady=6,
+                      cursor="hand2", command=lambda: pick("everyone")).pack(fill="x", pady=2)
+        tk.Button(self, text="🙈  Delete for me", bg="#f1f5f9", fg="#0f172a", relief="flat", padx=12, pady=6,
+                  cursor="hand2", command=lambda: pick("me")).pack(fill="x", pady=2)
+        tk.Button(self, text="Cancel", bg="#ffffff", fg="#64748b", relief="flat", padx=12, pady=4,
+                  cursor="hand2", command=self.destroy).pack(fill="x", pady=(2, 0))
+        if not everyone:
+            tk.Label(self, text="Only your own messages can be deleted for everyone.", bg="#ffffff", fg="#94a3b8",
+                     font=("Segoe UI", 8)).pack(pady=(6, 0))
+        self.bind("<Escape>", lambda e: self.destroy())
+        self.grab_set()
+
+
+class ForwardDialog(tk.Toplevel):
+    """Pick people and/or groups to forward to (click to tick, search to find)."""
+
+    def __init__(self, parent, count, targets, on_send):
+        tk.Toplevel.__init__(self, parent)
+        self.title("Forward")
+        self.geometry("340x460")
+        self.transient(parent.winfo_toplevel())
+        self.configure(padx=10, pady=10)
+        self.targets = targets            # [(key, name, sub)]
+        self.picked = set()
+        self.on_send = on_send
+        ttk.Label(self, text="↪  Forward %d message%s to..." % (count, "" if count == 1 else "s"),
+                  font=("Segoe UI", 11, "bold")).pack(anchor="w")
+        self.q = tk.StringVar()
+        self.q.trace_add("write", lambda *a: self._fill())
+        e = ttk.Entry(self, textvariable=self.q)
+        e.pack(fill="x", pady=(6, 4))
+        e.focus_set()
+        box = ttk.Frame(self)
+        box.pack(fill="both", expand=True)
+        self.lb = tk.Listbox(box, selectmode="multiple", activestyle="none", font=("Segoe UI", 10),
+                             selectbackground="#2563eb", relief="solid", bd=1, exportselection=False)
+        sb = ttk.Scrollbar(box, orient="vertical", command=self.lb.yview)
+        self.lb.configure(yscrollcommand=sb.set)
+        self.lb.pack(side="left", fill="both", expand=True)
+        sb.pack(side="right", fill="y")
+        self.lb.bind("<<ListboxSelect>>", lambda e: self._changed())
+        self.count = ttk.Label(self, text="", foreground="#64748b")
+        self.count.pack(anchor="w", pady=(4, 0))
+        self.btn = ttk.Button(self, text="Forward", style="Accent.TButton", command=self._send)
+        self.btn.pack(fill="x", pady=(6, 0))
+        self.shown = []
+        self._fill()
+        self.bind("<Escape>", lambda e: self.destroy())
+        self.grab_set()
+
+    def _fill(self):
+        q = self.q.get().strip().lower()
+        self.shown = [t for t in self.targets if not q or q in (t[1] + " " + t[2]).lower()]
+        self.lb.delete(0, "end")
+        for i, (key, name, sub) in enumerate(self.shown):
+            self.lb.insert("end", "  %s   %s" % (name, "· " + sub if sub else ""))
+            if key in self.picked:
+                self.lb.selection_set(i)
+        self._count()
+
+    def _changed(self):
+        sel = set(self.lb.curselection())
+        for i, t in enumerate(self.shown):
+            if i in sel:
+                self.picked.add(t[0])
+            else:
+                self.picked.discard(t[0])
+        self._count()
+
+    def _count(self):
+        n = len(self.picked)
+        self.count.config(text="%d chat%s picked" % (n, "" if n == 1 else "s") if n else "Click names to pick them")
+        self.btn.config(text="Forward to %d" % n if n else "Forward")
+
+    def _send(self):
+        if not self.picked:
+            messagebox.showinfo("Forward", "Pick at least one person or group.", parent=self)
+            return
+        keys = list(self.picked)
+        self.destroy()
+        self.on_send(keys)
+
+
+class SelectDialog(tk.Toplevel):
+    """Tick several messages, then Copy / Forward / Delete them together."""
+
+    def __init__(self, chat, msgs, label, first, my_id):
+        tk.Toplevel.__init__(self, chat)
+        self.chat, self.msgs, self.my_id = chat, msgs, my_id
+        self.title("Select messages")
+        self.geometry("420x480")
+        self.transient(chat.winfo_toplevel())
+        self.configure(padx=10, pady=10)
+        ttk.Label(self, text="☑  Click messages to select them", font=("Segoe UI", 11, "bold")).pack(anchor="w")
+        box = ttk.Frame(self)
+        box.pack(fill="both", expand=True, pady=6)
+        self.lb = tk.Listbox(box, selectmode="multiple", activestyle="none", font=("Segoe UI", 10),
+                             selectbackground="#2563eb", relief="solid", bd=1, exportselection=False)
+        sb = ttk.Scrollbar(box, orient="vertical", command=self.lb.yview)
+        self.lb.configure(yscrollcommand=sb.set)
+        self.lb.pack(side="left", fill="both", expand=True)
+        sb.pack(side="right", fill="y")
+        for i, m in enumerate(msgs):
+            who, when, text = label(m)
+            self.lb.insert("end", "  %s  %s:  %s" % (when, who, text))
+            if first is not None and m.get("id") == first.get("id"):
+                self.lb.selection_set(i)
+                self.lb.see(i)
+        self.lb.bind("<<ListboxSelect>>", lambda e: self._count())
+        self.info = ttk.Label(self, text="", foreground="#64748b")
+        self.info.pack(anchor="w")
+        row = ttk.Frame(self)
+        row.pack(fill="x", pady=(6, 0))
+        ttk.Button(row, text="📋 Copy", command=self._copy).pack(side="left", expand=True, fill="x", padx=(0, 3))
+        ttk.Button(row, text="↪ Forward", command=self._forward).pack(side="left", expand=True, fill="x", padx=3)
+        ttk.Button(row, text="🗑 Delete", command=self._delete).pack(side="left", expand=True, fill="x", padx=(3, 0))
+        self._count()
+        self.bind("<Escape>", lambda e: self.destroy())
+
+    def _picked(self):
+        return [self.msgs[i] for i in self.lb.curselection()]
+
+    def _count(self):
+        n = len(self.lb.curselection())
+        self.info.config(text="%d selected" % n)
+
+    def _need(self):
+        p = self._picked()
+        if not p:
+            messagebox.showinfo("Select messages", "Click one or more messages first.", parent=self)
+        return p
+
+    def _copy(self):
+        p = self._need()
+        if p:
+            self.destroy()
+            self.chat.copy_many(p)
+
+    def _forward(self):
+        p = self._need()
+        if p:
+            self.destroy()
+            self.chat.forward(p)
+
+    def _delete(self):
+        p = self._need()
+        if p:
+            self.destroy()
+            self.chat.ask_delete(p)
 
 
 class EmojiPicker(tk.Toplevel):
