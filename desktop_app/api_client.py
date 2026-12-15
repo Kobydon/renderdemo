@@ -19,6 +19,7 @@ Duplicate protection
 Standard library only - works on Python 3.7 with nothing to install.
 """
 import json
+import datetime
 import ssl
 import time
 import uuid
@@ -166,10 +167,13 @@ class ApiClient(object):
             return resp.status, raw.decode("utf-8")
 
     # ------------------------------------------------------------ raw HTTP
-    def _http(self, method, path, data=None, auth=True, timeout=None):
+    def _http(self, method, path, data=None, auth=True, timeout=None, extra_headers=None):
         url = self.base_url + (path if path.startswith("/") else "/" + path)
         body = None
-        headers = {"Accept": "application/json"}
+        # X-Client lets the server's audit log show the change came from the desktop app
+        headers = {"Accept": "application/json", "X-Client": "desktop"}
+        if extra_headers:
+            headers.update(extra_headers)
         if data is not None or method in ("POST", "PUT", "PATCH"):
             body = json.dumps(data if data is not None else {}).encode("utf-8")
             headers["Content-Type"] = "application/json"
@@ -344,7 +348,10 @@ class ApiClient(object):
                 body = json.loads(op["body"]) if op["body"] else None
                 self.store.set_status(op["op_id"], "sending")
                 try:
-                    res = self._http(op["method"], op["path"], body)
+                    when = op["created"] if "created" in op.keys() else None
+                    res = self._http(op["method"], op["path"], body, extra_headers={
+                        "X-Queued-At": datetime.datetime.fromtimestamp(when).strftime("%Y-%m-%d %H:%M:%S")}
+                        if when else None)
                 except AuthError:
                     self.store.set_status(op["op_id"], "pending")
                     return sent, failed, True

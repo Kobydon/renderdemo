@@ -24,6 +24,7 @@ import screens_sales as S
 import screens_chat as CH
 import calls as CALLS
 import company
+import calculator
 import screens_admin as A
 import screens_more as M
 
@@ -74,6 +75,7 @@ def _role_menu(api):
         # Support: the admin pages that have nothing to do with sales or money
         return [("", "Track Order", "track", S.TrackOrderScreen),
                 ("User", "Users", "users", A.crud(A.USERS)),
+                ("User", "Audit Logs", "audit_logs", A.AuditLogScreen),
                 ("SMS Center", "Bulk Message", "bulk", A.BulkMessageScreen),
                 ("SMS Center", "SMS Report", "sms_report", A.multi(A.MESSAGE_REPORT)),
                 ("SMS Center", "Customers", "customers", A.crud(dict(A.CUSTOMERS, actions=[]))),
@@ -563,6 +565,7 @@ class Shell(ttk.Frame):
         self.content = ttk.Frame(right)
         self.content.pack(fill="both", expand=True)
         self._chat_bubble(right)
+        self._calc_bubble(right)
         self.fill()
         if self.menu:
             self.show(self.menu[0][2])
@@ -580,6 +583,41 @@ class Shell(ttk.Frame):
         self._tip = None
         self.chat_fab.bind("<Enter>", lambda e: self.chat_fab.config(bg="#1d4ed8"))
         self.chat_fab.bind("<Leave>", lambda e: self.chat_fab.config(bg="#2563eb"))
+
+    # ---------------- floating calculator, left of the chat button; opens above it like the chat
+    def _calc_bubble(self, parent):
+        self.calc_panel = None
+        self.calc_fab = tk.Button(parent, text="🧮 Calculator", font=("Segoe UI", 10, "bold"), bg="#0f766e",
+                                  fg="white", activebackground="#115e59", activeforeground="white", relief="flat",
+                                  bd=0, cursor="hand2", command=self.toggle_calc)
+        self.calc_fab.place(relx=1.0, rely=1.0, x=-94, y=-31, anchor="se", width=124, height=44)
+        self.calc_fab.bind("<Enter>", lambda e: self.calc_fab.config(bg="#115e59"))
+        self.calc_fab.bind("<Leave>", lambda e: self.calc_fab.config(bg="#0f766e"))
+
+    def calc_is_open(self):
+        return bool(self.calc_panel and self.calc_panel.winfo_ismapped())
+
+    def toggle_calc(self):
+        if self.calc_is_open():
+            self.close_calc()
+        else:
+            self.open_calc()
+
+    def open_calc(self):
+        if self.chat_is_open():
+            self.close_chat()
+        if self.calc_panel is None:
+            self.calc_panel = calculator.CalculatorPanel(self.chat_area, on_close=self.close_calc)
+        self.calc_panel.place(relx=1.0, rely=1.0, x=-24, y=-94, anchor="se", width=300, height=440)
+        self.calc_panel.lift()
+        self.calc_fab.config(text="✕ Close")
+        self.calc_fab.lift()
+        self.calc_panel.focus()
+
+    def close_calc(self):
+        if self.calc_panel is not None:
+            self.calc_panel.place_forget()
+        self.calc_fab.config(text="🧮 Calculator")
 
     def set_chat_badge(self, n):
         if n:
@@ -599,6 +637,8 @@ class Shell(ttk.Frame):
             self.open_chat()
 
     def open_chat(self):
+        if getattr(self, "calc_panel", None) is not None and self.calc_is_open():
+            self.close_calc()
         if self.chat_panel is None:
             p = tk.Frame(self.chat_area, bg="#ffffff", highlightthickness=1, highlightbackground="#cbd5e1")
             head = tk.Frame(p, bg="#1e3a8a")

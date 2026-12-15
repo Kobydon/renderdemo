@@ -4,13 +4,15 @@ Mirrors the website sidebar: Dashboard, Users, SMS Center, Employees, Finance,
 Payroll, Ledger, Reports, Inventory, Stock, Settings (accounts, tax, items, vendors).
 """
 import datetime
+import urllib.parse
 import tkinter as tk
 from tkinter import ttk, messagebox
 
 import config
 from api_client import rows
 from ui import (Screen, CrudScreen, ReportScreen, MultiReportScreen, TableView, ResultView,
-                Form, FormDialog, DetailWindow, F, to_float, money, nice, cell, today, month_start)
+                Form, FormDialog, DetailWindow, F, to_float, money, nice, cell, today, month_start,
+                DateEntry, show_when)
 
 ITEMS = ("/guest/get_item_list", "name")
 STORES = ("/guest/get_store_list", "name")
@@ -835,10 +837,154 @@ def multi(spec):
     return lambda p, a: MultiReportScreen(p, a, spec)
 
 
+class AuditLogScreen(Screen):
+    """Everything users did on the website, the Android app and the desktop app (chat left out).
+    Recorded by the server; admin, superadmin, auditor and support can open it."""
+    title = "Audit Logs"
+    VIEW_ROLES = ("admin", "superadmin", "auditor", "support")
+    COLUMNS = ["time", "user", "role", "action", "record", "details", "from", "result"]
+
+    def __init__(self, parent, app):
+        Screen.__init__(self, parent, app)
+        self.header(buttons=[("View details", self.view), ("Refresh", self.refresh)])
+        self.page, self.per, self.total = 1, 100, 0
+        self.users = {}
+        f = ttk.Frame(self)
+        f.pack(fill="x", pady=(0, 4))
+        ttk.Label(f, text="From").pack(side="left")
+        self.d_from = tk.StringVar(value=today())
+        DateEntry(f, textvariable=self.d_from, width=11).pack(side="left", padx=(4, 8))
+        ttk.Label(f, text="To").pack(side="left")
+        self.d_to = tk.StringVar(value=today())
+        DateEntry(f, textvariable=self.d_to, width=11).pack(side="left", padx=(4, 8))
+        ttk.Label(f, text="User").pack(side="left")
+        self.user_cb = ttk.Combobox(f, width=22, state="readonly", values=["All users"])
+        self.user_cb.set("All users")
+        self.user_cb.pack(side="left", padx=(4, 8))
+        ttk.Label(f, text="Role").pack(side="left")
+        self.role_cb = ttk.Combobox(f, width=14, state="readonly", values=["All"])
+        self.role_cb.set("All")
+        self.role_cb.pack(side="left", padx=(4, 8))
+        f2 = ttk.Frame(self)
+        f2.pack(fill="x", pady=(0, 6))
+        ttk.Label(f2, text="From app").pack(side="left")
+        self.src_cb = ttk.Combobox(f2, width=12, state="readonly", values=["All", "web", "desktop", "android app"])
+        self.src_cb.set("All")
+        self.src_cb.pack(side="left", padx=(4, 8))
+        ttk.Label(f2, text="Result").pack(side="left")
+        self.res_cb = ttk.Combobox(f2, width=10, state="readonly", values=["All", "Succeeded", "Failed"])
+        self.res_cb.set("All")
+        self.res_cb.pack(side="left", padx=(4, 8))
+        ttk.Label(f2, text="Search").pack(side="left")
+        self.q = ttk.Entry(f2, width=26)
+        self.q.pack(side="left", padx=(4, 6))
+        self.q.bind("<Return>", lambda e: self.search())
+        ttk.Button(f2, text="Search", style="Accent.TButton", command=self.search).pack(side="left")
+        ttk.Button(f2, text="Next ▶", command=lambda: self.go(1)).pack(side="right")
+        ttk.Button(f2, text="◀ Prev", command=lambda: self.go(-1)).pack(side="right", padx=4)
+        self.count = ttk.Label(f2, text="")
+        self.count.pack(side="right", padx=8)
+        for cb in (self.user_cb, self.role_cb, self.src_cb, self.res_cb):
+            cb.bind("<<ComboboxSelected>>", lambda e: self.search())
+        self.table = TableView(self, columns=self.COLUMNS, on_double=lambda r: self.view())
+        self.table.pack(fill="both", expand=True)
+        self.rows = []
+
+    def allowed(self):
+        return self.api.has_role(*self.VIEW_ROLES)
+
+    def on_show(self):
+        if not self._loaded:
+            self._loaded = True
+            if self.allowed():
+                self.load_users()
+            self.refresh()
+
+    def load_users(self):
+        def ok(res):
+            users = [u for u in rows(res) if isinstance(u, dict)]
+            self.users = {}
+            for u in users:
+                name = ("%s %s" % (u.get("firstname") or "", u.get("lastname") or "")).strip() or u.get("username")
+                self.users["%s (%s)" % (name, u.get("username"))] = u.get("id")
+            self.user_cb.configure(values=["All users"] + sorted(self.users, key=str.lower))
+            self.role_cb.configure(values=["All"] + sorted({str(u.get("roles")) for u in users if u.get("roles")}))
+        self.bg(lambda: self.api.get("/user/get_users"), ok, msg="Loading users...", err=lambda e: None)
+
+    def search(self):
+        self.page = 1
+        self.refresh()
+
+    def go(self, step):
+        last = max(1, (self.total + self.per - 1) // self.per)
+        new = min(last, max(1, self.page + step))
+        if new != self.page:
+            self.page = new
+            self.refresh()
+
+    def params(self):
+        p = {"date_from": self.d_from.get(), "date_to": self.d_to.get(), "page": self.page, "per_page": self.per}
+        if self.users.get(self.user_cb.get()):
+            p["user_id"] = self.users[self.user_cb.get()]
+        if self.role_cb.get() not in ("", "All"):
+            p["role"] = self.role_cb.get()
+        if self.src_cb.get() not in ("", "All"):
+            p["source"] = self.src_cb.get()
+        if self.res_cb.get() == "Failed":
+            p["result"] = "failed"
+        elif self.res_cb.get() == "Succeeded":
+            p["result"] = "ok"
+        if self.q.get().strip():
+            p["q"] = self.q.get().strip()
+        return p
+
+    def refresh(self):
+        if not self.allowed():
+            self.count.config(text="Only admin, auditor or support can view the audit log.")
+            self.table.set_rows([])
+            return
+        path = "/user/audit_logs?" + urllib.parse.urlencode(self.params())
+
+        def ok(res):
+            res = res if isinstance(res, dict) else {}
+            self.total = int(res.get("total") or 0)
+            self.rows = [r for r in (res.get("rows") or []) if isinstance(r, dict)]
+            data = []
+            for n, r in enumerate(self.rows):
+                who = r.get("name") or r.get("username") or "(not signed in)"
+                if r.get("impersonated_by"):
+                    who += "  [by %s]" % r.get("impersonated_by")
+                data.append({
+                    "time": show_when(r.get("at")), "user": who, "role": r.get("role") or "",
+                    "action": r.get("action") or r.get("path"), "record": r.get("record_id") or "",
+                    "details": (r.get("details") or "")[:160],
+                    "from": (r.get("source") or "") + (" (offline)" if r.get("queued_at") else ""),
+                    "result": "OK" if r.get("ok") else "Failed (%s)" % r.get("status"), "_i": n})
+            self.table.set_rows(data)
+            start = (self.page - 1) * self.per + 1 if self.total else 0
+            self.count.config(text="%d-%d of %d" % (start, start + len(data) - 1 if data else 0, self.total))
+        self.bg(lambda: self.api.get(path), ok, msg="Loading audit log...")
+
+    def view(self):
+        sel = self.table.selected()
+        if not sel:
+            return
+        i = sel.get("_i", -1)
+        r = self.rows[i] if isinstance(i, int) and 0 <= i < len(self.rows) else None
+        if r is None:
+            return
+        d = dict(r)
+        d["at"] = show_when(r.get("at"))
+        if r.get("queued_at"):
+            d["note"] = "Made offline on the desktop at %s and sent when the internet came back." % r["queued_at"]
+        DetailWindow(self, d, title="Audit entry #%s" % r.get("id"))
+
+
 ADMIN_MENU = [
     ("", "Dashboard", "dashboard", DashboardScreen),
     ("User", "Users", "users", crud(USERS)),
     ("User", "Sessions", "sessions", SessionsScreen),
+    ("User", "Audit Logs", "audit_logs", AuditLogScreen),
     ("SMS Center", "Bulk Message", "bulk", BulkMessageScreen),
     ("SMS Center", "SMS Report", "sms_report", multi(MESSAGE_REPORT)),
     ("SMS Center", "Customers", "customers", crud(CUSTOMERS)),
