@@ -416,3 +416,62 @@ def impersonation_log():
              for u in (User.query.filter(User.id.in_(ids)).all() if ids else [])}
     return jsonify([{"id": r.id, "admin": names.get(r.admin_id, r.admin_id), "user": names.get(r.target_id, r.target_id),
                      "at": r.created_at.isoformat() if r.created_at else None} for r in rows]), 200
+
+
+# =========================================================================================
+# COMPANY / RECEIPT SETUP - the details printed on POS receipts and job stickers.
+# Admin or support fill them in once; the website and desktop read them from here and use
+# their built-in defaults for anything left empty. One NEW table (company_settings), created
+# by the existing db.create_all(); no existing table or column is changed.
+# =========================================================================================
+COMPANY_KEYS = ("company_name", "address", "phone", "phone2", "email", "website",
+                "receipt_thank_you", "receipt_footer", "sticker_line")
+COMPANY_EDIT_ROLES = ("admin", "superadmin", "support")
+
+
+class CompanySetting(db.Model):
+    __tablename__ = 'company_settings'
+    key = db.Column(db.String(60), primary_key=True)
+    value = db.Column(db.Text)
+    updated_by = db.Column(db.Integer)
+    updated_at = db.Column(db.DateTime, default=datetime.utcnow)
+
+
+@user.route("/company_settings", methods=["GET"])
+def get_company_settings():
+    """Saved company details (only the ones that were filled in). No sign-in needed:
+    receipts, stickers and the customer pages all show them."""
+    try:
+        rows = CompanySetting.query.all()
+        return jsonify({r.key: r.value for r in rows if r.key in COMPANY_KEYS and (r.value or "").strip()}), 200
+    except Exception as e:
+        db.session.rollback()
+        return jsonify({"error": str(e)}), 500
+
+
+@user.route("/company_settings", methods=["PUT"])
+@flask_praetorian.auth_required
+def save_company_settings():
+    me = flask_praetorian.current_user()
+    if (me.roles or "") not in COMPANY_EDIT_ROLES:
+        return jsonify({"error": "Only admin or support can change the company details"}), 403
+    data = request.get_json() or {}
+    try:
+        for k in COMPANY_KEYS:
+            if k not in data:
+                continue
+            v = (str(data.get(k) or "")).strip()[:500]
+            row = CompanySetting.query.get(k)
+            if row is None:
+                row = CompanySetting(key=k)
+                db.session.add(row)
+            row.value = v
+            row.updated_by = me.id
+            row.updated_at = datetime.utcnow()
+        db.session.commit()
+        rows = CompanySetting.query.all()
+        return jsonify({"success": True,
+                        "settings": {r.key: r.value for r in rows if r.key in COMPANY_KEYS and (r.value or "").strip()}}), 200
+    except Exception as e:
+        db.session.rollback()
+        return jsonify({"error": str(e)}), 500

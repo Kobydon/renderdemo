@@ -47,6 +47,7 @@ def _user_payload(d):
 
 
 USERS = dict(
+    filter_by=("roles", "Role"),
     title="Users", list="/user/get_users", add="/user/register_quick", update="/user/update_user_profile",
     delete="/user/delete_user/{id}", payload=_user_payload,
     columns=["id", "firstname", "lastname", "username", "phone", "address", "country", "city", "roles",
@@ -66,6 +67,86 @@ def _impersonate(screen, r):
         return None
     screen.app.impersonate(r)
     return None
+
+
+class CompanySetupScreen(Screen):
+    """Company / receipt setup (admin + support): the details printed on POS receipts and on the
+    job stickers. Saved on the server and shared with the website; empty boxes use the defaults."""
+    title = "Company / Receipt Setup"
+    FIELDS = [("company_name", "Company name"), ("address", "Address / location"), ("phone", "Phone"),
+              ("phone2", "Second phone (optional)"), ("email", "Email"), ("receipt_thank_you", "Thank-you line"),
+              ("receipt_footer", "Receipt footer"), ("sticker_line", "Job sticker line (printing side)")]
+
+    def __init__(self, parent, app):
+        import company
+        Screen.__init__(self, parent, app)
+        self.company = company
+        self.header(buttons=[("Reload", self.refresh)])
+        ttk.Label(self, text="These details are printed on POS receipts (desktop and website) and on the job "
+                             "stickers at the printing side. Leave a box empty to use the default shown beside it.",
+                  foreground="#555", wraplength=900).pack(anchor="w", pady=(0, 8))
+        body = ttk.Frame(self)
+        body.pack(fill="both", expand=True)
+        form = ttk.Frame(body)
+        form.pack(side="left", fill="y", anchor="n")
+        self.vars = {}
+        for i, (key, label) in enumerate(self.FIELDS):
+            ttk.Label(form, text=label).grid(row=i * 2, column=0, sticky="w", pady=(6, 0))
+            v = tk.StringVar()
+            v.trace_add("write", lambda *a: self._preview())
+            ttk.Entry(form, textvariable=v, width=48).grid(row=i * 2 + 1, column=0, sticky="w")
+            ttk.Label(form, text="Default: %s" % (company.DEFAULTS.get(key) or "(empty)"),
+                      foreground="#94a3b8").grid(row=i * 2 + 1, column=1, sticky="w", padx=8)
+            self.vars[key] = v
+        ttk.Button(form, text="Save", style="Accent.TButton", command=self.save).grid(
+            row=len(self.FIELDS) * 2, column=0, sticky="w", pady=12)
+        prev = ttk.LabelFrame(body, text="Receipt preview", padding=10)
+        prev.pack(side="left", fill="y", anchor="n", padx=20)
+        self.prev = tk.Label(prev, text="", font=("Consolas", 10), justify="center", bg="white", padx=12, pady=10)
+        self.prev.pack()
+
+    def on_show(self):
+        Screen.on_show(self)
+        self.refresh()
+
+    def refresh(self):
+        def ok(_):
+            saved = dict(self.company._saved)
+            for k, v in self.vars.items():
+                v.set(saved.get(k, ""))
+            self._preview()
+        self.bg(lambda: self.company.refresh(self.api), ok, msg="Loading company details...")
+
+    def _values(self):
+        return {k: v.get().strip() for k, v in self.vars.items()}
+
+    def _preview(self):
+        if not hasattr(self, "prev"):
+            return
+        backup = dict(self.company._saved)
+        self.company.set_saved(self._values())
+        i = self.company.info()
+        self.company._saved = backup
+        lines = [i["company_name"], i["address"], " / ".join(p for p in (i["phone"], i["phone2"]) if p)]
+        if i["email"]:
+            lines.append(i["email"])
+        lines += ["- - - - - - - - - - - - - -", "... items and totals ...", "- - - - - - - - - - - - - -",
+                  i["receipt_thank_you"], i["receipt_footer"], "", "Job sticker:", i["sticker_line"]]
+        self.prev.config(text="\n".join(lines))
+
+    def save(self):
+        body = self._values()
+
+        def ok(res):
+            if isinstance(res, dict) and res.get("queued"):
+                self.company.set_saved({k: v for k, v in body.items() if v})
+                self.app.set_status("Saved offline - will be sent when back online")
+            else:
+                self.company.set_saved((res or {}).get("settings") if isinstance(res, dict) else body)
+                messagebox.showinfo("Company setup", "Saved. Receipts and stickers will use these details.")
+            self._preview()
+        self.bg(lambda: self.api.put(self.company.PATH, body), ok, msg="Saving...",
+                err=lambda e: messagebox.showerror("Company setup", "Could not save:\n%s" % e))
 
 
 class ProfileScreen(Screen):
@@ -798,5 +879,6 @@ ADMIN_MENU = [
     ("Settings", "Item Units", "units", crud(UNITS_SPEC)),
     ("Settings", "Item Families", "families", crud(FAMILIES)),
     ("Settings", "Stores", "stores", crud(STORES_SPEC)),
+    ("Settings", "Company / Receipt Setup", "company_setup", lambda p, a: CompanySetupScreen(p, a)),
     ("Settings", "Vendors", "vendors", crud(VENDORS_SPEC)),
 ]

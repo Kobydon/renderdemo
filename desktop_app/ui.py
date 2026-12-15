@@ -1027,7 +1027,8 @@ class CrudScreen(Screen):
     """
     spec keys: title, list, add, update, delete ({id} placeholder), fields,
     columns, id_key, extra (dict added to payloads), actions [(label, fn(screen,row))],
-    search {path, fields}, update_path_has_id (True -> PUT path/{id}).
+    search {path, fields}, update_path_has_id (True -> PUT path/{id}),
+    filter_by (field, label) -> a drop-down above the list, e.g. ("roles", "Role").
     """
 
     def __init__(self, parent, app, spec):
@@ -1049,6 +1050,20 @@ class CrudScreen(Screen):
             self.search_form.pack(side="left")
             ttk.Button(sb, text="Search", command=self.do_search).pack(side="left", padx=8, anchor="s")
             ttk.Button(sb, text="Show all", command=self.refresh).pack(side="left", anchor="s")
+
+        self.all_rows = []
+        self.filter_var = None
+        if spec.get("filter_by"):
+            key, label = spec["filter_by"]
+            fb = ttk.Frame(self)
+            fb.pack(fill="x", pady=(0, 6))
+            ttk.Label(fb, text=label).pack(side="left")
+            self.filter_var = tk.StringVar(value="All")
+            self.filter_box = ttk.Combobox(fb, textvariable=self.filter_var, state="readonly", width=24, values=["All"])
+            self.filter_box.pack(side="left", padx=6)
+            self.filter_box.bind("<<ComboboxSelected>>", lambda e: self._apply_filter())
+            self.filter_count = ttk.Label(fb, text="", foreground="#64748b")
+            self.filter_count.pack(side="left", padx=6)
 
         body = ttk.PanedWindow(self, orient="horizontal")
         body.pack(fill="both", expand=True)
@@ -1097,7 +1112,23 @@ class CrudScreen(Screen):
             data.sort(key=lambda r: -int(r.get(self.id_key) or 0))
         except (TypeError, ValueError):
             pass
+        self.all_rows = data
+        if self.filter_var is not None:
+            key = self.spec["filter_by"][0]
+            values = sorted({cell(r.get(key)) for r in data if cell(r.get(key))})
+            self.filter_box["values"] = ["All"] + values
+            if self.filter_var.get() not in self.filter_box["values"]:
+                self.filter_var.set("All")
+            self._apply_filter()
+            return
         self.table.set_rows(data)
+
+    def _apply_filter(self):
+        key = self.spec["filter_by"][0]
+        want = self.filter_var.get()
+        data = self.all_rows if want in ("", "All") else [r for r in self.all_rows if cell(r.get(key)) == want]
+        self.table.set_rows(data)
+        self.filter_count.config(text="%d of %d" % (len(data), len(self.all_rows)))
 
     def do_search(self):
         err = self.search_form.validate()

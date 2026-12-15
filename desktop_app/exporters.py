@@ -287,6 +287,8 @@ def _png_data_uri(name):
 def pos_receipt_html(d):
     """d: order_number, date, attendant, customer (dict or None), items, subtotal, discount (%),
     discount_amount, total, amount_paid, balance, method, note, change."""
+    import company
+    co = company.info()
     m = lambda v: "&#8373;%.2f" % float(v or 0)        # ₵
     balance = float(d.get("balance") or 0)
     paid_full = balance <= 0
@@ -359,10 +361,10 @@ th:last-child, td:last-child { text-align: right; }
 <body onload="window.print();">
 <div class="header">
   <div class="logo-container">%(logo)s</div>
-  <div class="shop-name">Assempahfie Graphics</div>
-  <div class="info">&#128205; Kokomlemle, Accra</div>
-  <div class="info">&#128222; 0243210009</div>
-  <div class="info">&#128231; afgghana@gmail.com</div>
+  <div class="shop-name">%(co_name)s</div>
+  <div class="info">&#128205; %(co_address)s</div>
+  <div class="info">&#128222; %(co_phone)s</div>
+  %(co_email)s
   <div class="info">&#128100; Attendant: %(attendant)s</div>
 </div>
 <div class="order-number-box">
@@ -388,10 +390,10 @@ th:last-child, td:last-child { text-align: right; }
 <div class="balance-info">%(balbox)s</div>
 %(change)s
 <hr class="divider" />
-<div class="thankyou">&#128591; Thank you for your patronage!</div>
+<div class="thankyou">%(co_thanks)s</div>
 <div class="footer" style="font-size: 10px; color: #666; margin-top: 5px;">%(foot)s</div>
 %(owing)s
-<div class="footer" style="font-size: 10px; color: #666; margin-top: 3px;">Visit us again at Assempahfie Graphics</div>
+<div class="footer" style="font-size: 10px; color: #666; margin-top: 3px;">%(co_footer)s</div>
 <div class="footer" style="font-size: 8px; color: #999;">%(kind)s | %(today)s<br>Order #%(num)s</div>
 </body></html>""" % {
         "title": "Payment Receipt" if paid_full else "Hold &amp; Pay Receipt",
@@ -417,4 +419,8 @@ th:last-child, td:last-child { text-align: right; }
         "owing": ('<div class="footer" style="font-size: 10px; color: #e74c3c; font-weight: bold;">&#9888;&#65039; '
                   'Outstanding balance of %s</div>' % m(balance)) if balance > 0 else "",
         "kind": "Hold &amp; Pay Receipt" if balance > 0 else "Payment Receipt",
-        "today": datetime.date.today().strftime("%d/%m/%Y")}
+        "today": datetime.date.today().strftime("%d/%m/%Y"),
+        "co_name": escape(co["company_name"]), "co_address": escape(co["address"]),
+        "co_phone": escape(" / ".join(p for p in (co["phone"], co["phone2"]) if p)),
+        "co_email": ('<div class="info">&#128231; %s</div>' % escape(co["email"])) if co["email"] else "",
+        "co_thanks": escape(co["receipt_thank_you"]), "co_footer": escape(co["receipt_footer"])}

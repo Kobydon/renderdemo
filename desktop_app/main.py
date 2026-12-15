@@ -23,6 +23,7 @@ from api_client import ApiClient, AuthError
 import screens_sales as S
 import screens_chat as CH
 import calls as CALLS
+import company
 import screens_admin as A
 import screens_more as M
 
@@ -83,7 +84,8 @@ def _role_menu(api):
                 ("Settings", "Item Categories", "categories", A.crud(A.CATEGORIES)),
                 ("Settings", "Item Units", "units", A.crud(A.UNITS_SPEC)),
                 ("Settings", "Item Families", "families", A.crud(A.FAMILIES)),
-                ("Settings", "Stores", "stores", A.crud(A.STORES_SPEC))] + me
+                ("Settings", "Stores", "stores", A.crud(A.STORES_SPEC)),
+                ("Settings", "Company / Receipt Setup", "company_setup", lambda p, a: A.CompanySetupScreen(p, a))] + me
     if api.is_admin():
         more = [m for m in M.MORE_MENU if m[0] != "Hotel"]      # Hotel pages hidden (code kept)
         return A.ADMIN_MENU[:1] + sales + prod_all + dispatch + A.ADMIN_MENU[1:] + more + me
@@ -394,6 +396,7 @@ class App(tk.Tk):
                                                             (self.api.user or {}).get("roles") or "user", mode))
         self._switch(Shell(self.container, self))
         self._stop_chat()
+        self.run_bg(lambda: company.refresh(self.api), None, lambda e: None, msg="")   # receipt details
         self.chat_notifier = CH.ChatNotifier(self)
         self.calls = CALLS.CallManager(self)        # voice / video calls (incoming + outgoing)
         if not self.api.offline_login:

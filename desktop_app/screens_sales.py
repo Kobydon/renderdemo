@@ -16,13 +16,14 @@ import tkinter as tk
 from tkinter import ttk, messagebox, simpledialog
 
 import config
+import company
 import exporters
 from api_client import rows
 from local_store import data_dir
 from ui import (Screen, TableView, ResultView, FormDialog, DetailWindow, F, pick_file, DateEntry,
                 parse_when, iso_date, show_when, toast, pick_files, item_files, set_item_files, files_text,
                 FilesDialog, size_label, SearchPicker,
-                open_attachment, to_float, money, cell, today, month_start)
+                open_attachment, to_float, money, cell, today, month_start, ScrollFrame)
 import attach_store
 
 
@@ -106,8 +107,8 @@ def order_details(o):
 
 def print_text(text, parent=None, name="asempa_print.txt", title="Receipt", wide=False):
     """Prints a receipt / bill / ticket as a page with the company logo on top."""
-    html = exporters.receipt_html(text, title=title, wide=wide, company=config.COMPANY_NAME,
-                                  tagline=config.COMPANY_TAGLINE, contact=config.COMPANY_CONTACT)
+    html = exporters.receipt_html(text, title=title, wide=wide, company=company.name(),
+                                  tagline=config.COMPANY_TAGLINE, contact=company.contact_line())
     try:
         exporters.print_html(html, os.path.splitext(name)[0] + ".html")
     except Exception as e:
@@ -155,7 +156,7 @@ class TextWindow(tk.Toplevel):
 
 
 def receipt_lines(items, header):
-    lines = [config.COMPANY_NAME.center(38), ""] + header + ["-" * 38]
+    lines = [company.name().center(38), ""] + header + ["-" * 38]
     for c in parse_items(items):
         lines.append((c.get("name") or "")[:38])
         if size_text(c):
@@ -1347,6 +1348,7 @@ th { background: #2c3e50; color: white; }
                      esc(tt.get("Total Sales", "")), esc(tt.get("Total Orders", "")), esc(tt.get("Average Order", "")),
                      esc(tt.get("Unique Customers", "")), rows_html, esc(self.pos.api.full_name()),
                      datetime.date.today().year)
+        html = html.replace("Assempahfie Graphics", esc(company.name()))
         exporters.print_html(html, "sales_report_pos.html")
 
 
@@ -1761,7 +1763,7 @@ body { font-family: Arial, Helvetica, sans-serif; padding: 2mm; width: 60mm; hei
 <div class="divider"></div>
 <div class="confirmed-by">&#9989; Confirmed by: %(by)s</div>
 <div class="sticker-badge">CONFIRMED</div>
-<div class="footer-text">%(company)s &bull; Kokomlemle, Accra</div>
+<div class="footer-text">%(company)s</div>
 </div></body></html>""" % {
         "logo": logo_html, "dept": _esc(department),
         "num": _esc(order.get("order_number") or order.get("id")),
@@ -1770,7 +1772,7 @@ body { font-family: Arial, Helvetica, sans-serif; padding: 2mm; width: 60mm; hei
         "numsize": _num_size(order.get("order_number") or order.get("id")),
         "procsize": 9 if len(shown) <= 60 else (8 if len(shown) <= 120 else 7),
         "total": "%.2f" % to_float(order.get("total")), "date": datetime.date.today().strftime("%d/%m/%Y"),
-        "proc": _esc(shown), "by": _esc(confirmed_by), "company": _esc(config.COMPANY_NAME)}
+        "proc": _esc(shown), "by": _esc(confirmed_by), "company": _esc(company.info()["sticker_line"])}
     exporters.print_html(html, "asempa_order_sticker.html")
 
 
@@ -2688,38 +2690,296 @@ class OrdersListScreen(Screen):
                 messagebox.showinfo("Re-order", "Items added to your cart.")
 
 
+TRACK_STEPS = [
+    ("Processing", "Your order has been received and is being processed."),
+    ("Printed", "Your order has been confirmed and sent for production."),
+    ("Cutting", "Your graphics are being cut and prepared."),
+    ("In Delivery", "Your order is on its way."),
+    ("Ready for Pickup", "Your order is ready for collection."),
+    ("Delivered", "Your order has been successfully completed."),
+]
+TRACK_COLOURS = {   # status -> (background, text) like the website's badges
+    "processing": ("#fef3c7", "#92400e"), "printed": ("#dbeafe", "#1e40af"), "cutting": ("#ede9fe", "#5b21b6"),
+    "in delivery": ("#e0f2fe", "#075985"), "ready for pickup": ("#dcfce7", "#166534"),
+    "delivered": ("#d1fae5", "#065f46"), "in progress": ("#fef3c7", "#92400e"), "paid": ("#d1fae5", "#065f46"),
+    "partially paid": ("#fef3c7", "#92400e"), "payment pending": ("#fee2e2", "#991b1b")}
+
+
+def track_status(item):
+    c = item.get("confirmed")
+    return {True: "Printed", False: "Processing", "cutting": "Cutting", "delivered": "Delivered",
+            "in_delivery": "In Delivery", "ready for pickup": "Ready for Pickup"}.get(c, "Processing") \
+        if not isinstance(c, (list, dict)) else "Processing"
+
+
 class TrackOrderScreen(Screen):
+    """Order tracking - laid out like the website's tracking page."""
     title = "Track Order"
+    BG = "#f4f6fb"
 
     def __init__(self, parent, app):
         Screen.__init__(self, parent, app)
         self.header()
-        bar = ttk.Frame(self)
-        bar.pack(fill="x", pady=(0, 6))
-        ttk.Label(bar, text="Order number").pack(side="left")
-        self.e = ttk.Entry(bar, width=20)
-        self.e.pack(side="left", padx=6)
-        self.e.bind("<Return>", lambda e: self.track())
-        ttk.Button(bar, text="Track", style="Accent.TButton", command=self.track).pack(side="left")
-        ttk.Button(bar, text="Reset", command=lambda: (self.e.delete(0, "end"), self.result.clear())).pack(
-            side="left", padx=4)
-        self.result = ResultView(self)
-        self.result.pack(fill="both", expand=True)
+        self.sf = ScrollFrame(self)
+        self.sf.pack(fill="both", expand=True)
+        try:
+            self.sf.canvas.configure(bg=self.BG)
+        except tk.TclError:
+            pass
+        self.page = tk.Frame(self.sf.inner, bg=self.BG)
+        self.page.pack(fill="both", expand=True)
+        self._search_section()
+        self.results = tk.Frame(self.page, bg=self.BG)
+        self.results.pack(fill="x", padx=24, pady=(0, 20))
 
     def refresh(self):
         pass
 
+    # ---------------------------------------------------------------- building blocks
+    def _card(self, parent, pady=(0, 14)):
+        c = tk.Frame(parent, bg="white", highlightthickness=1, highlightbackground="#e5e7eb", padx=18, pady=14)
+        c.pack(fill="x", pady=pady)
+        return c
+
+    def _badge(self, parent, text, **pack):
+        bg, fg = TRACK_COLOURS.get(text.lower(), ("#f1f5f9", "#334155"))
+        lb = tk.Label(parent, text="● " + text, bg=bg, fg=fg, font=("Segoe UI", 10, "bold"), padx=10, pady=4)
+        lb.pack(**pack)
+        return lb
+
+    def _small(self, parent, text, **pack):
+        lb = tk.Label(parent, text=text, bg=parent.cget("bg"), fg="#94a3b8", font=("Segoe UI", 8, "bold"))
+        lb.pack(**pack)
+        return lb
+
+    def _search_section(self):
+        c = self._card(self.page, pady=(16, 14))
+        c.pack_configure(padx=24)
+        tk.Label(c, text="ORDER TRACKING PORTAL", bg="white", fg="#2563eb", font=("Segoe UI", 9, "bold")).pack()
+        tk.Label(c, text="Where Is Your Order?", bg="white", fg="#0f172a", font=("Segoe UI", 20, "bold")).pack()
+        tk.Label(c, text="Enter the Order ID below to view the order status, production progress and payment "
+                         "information.", bg="white", fg="#64748b", font=("Segoe UI", 10)).pack(pady=(2, 10))
+        row = tk.Frame(c, bg="white")
+        row.pack()
+        tk.Label(row, text="#", bg="white", fg="#94a3b8", font=("Segoe UI", 14, "bold")).pack(side="left")
+        self.e = ttk.Entry(row, width=28, font=("Segoe UI", 12))
+        self.e.pack(side="left", padx=6, ipady=3)
+        self.e.bind("<Return>", lambda e: self.track())
+        tk.Button(row, text="Track My Order  →", bg="#2563eb", fg="white", activebackground="#1d4ed8",
+                  activeforeground="white", relief="flat", padx=14, pady=4, cursor="hand2",
+                  font=("Segoe UI", 10, "bold"), command=self.track).pack(side="left")
+        tk.Label(c, text="ⓘ  The Order ID is on the order receipt.", bg="white", fg="#94a3b8",
+                 font=("Segoe UI", 9)).pack(pady=(6, 0))
+        self.msg = tk.Label(c, text="", bg="white", fg="#b91c1c", font=("Segoe UI", 10))
+        self.msg.pack(pady=(6, 0))
+
+    # ---------------------------------------------------------------- tracking
     def track(self):
         oid = self.e.get().strip()
         if not oid:
+            self.msg.config(text="Please enter the Order ID.", fg="#b91c1c")
             return
+        self.msg.config(text="Retrieving the order information...", fg="#64748b")
+        for w in self.results.winfo_children():
+            w.destroy()
 
         def ok(res):
-            if isinstance(res, dict) and "items" in res:
-                res = dict(res, items=item_rows(res["items"]))
-            self.result.show(res)
+            if not isinstance(res, dict) or res.get("error") or not res.get("id"):
+                self.msg.config(text="Unable to find this order. Please check the Order ID and try again." +
+                                ("\n%s" % res.get("error") if isinstance(res, dict) and res.get("error") else ""),
+                                fg="#b91c1c")
+                return
+            self.msg.config(text="")
+            self.show(res)
+
+        def err(e):
+            self.msg.config(text="Unable to find this order. Please check the Order ID and try again.\n%s" % e,
+                            fg="#b91c1c")
         self.bg(lambda: self.api.get("/guest/track_order/%s" % urllib.parse.quote(oid, safe=""), auth=False),
-                ok, msg="Tracking order...")
+                ok, msg="Tracking order...", err=err)
+
+    def reset(self):
+        self.e.delete(0, "end")
+        self.msg.config(text="")
+        for w in self.results.winfo_children():
+            w.destroy()
+        self.e.focus_set()
+
+    @staticmethod
+    def overall(items):
+        if not items:
+            return "Processing"
+        st = [track_status(i) for i in items]
+        for s in ("Delivered", "Ready for Pickup", "In Delivery", "Cutting", "Printed", "Processing"):
+            if all(x == s for x in st):
+                return s
+        return "In Progress"
+
+    @staticmethod
+    def progress(items):
+        if not items:
+            return 0
+        labels = [s[0] for s in TRACK_STEPS]
+        total = sum(labels.index(track_status(i)) + 1 for i in items)
+        return int(round(total * 100.0 / (len(items) * len(TRACK_STEPS))))
+
+    def show(self, order):
+        items = order.get("items") if isinstance(order.get("items"), list) else parse_items(order.get("items"))
+        items = [i for i in items if isinstance(i, dict)]
+        when = parse_when(order.get("created_at"))
+        date_txt = when.strftime("%d %B %Y") if when else "Date unavailable"
+        R = self.results
+
+        # ---- overview
+        c = self._card(R)
+        top = tk.Frame(c, bg="white")
+        top.pack(fill="x")
+        left = tk.Frame(top, bg="white")
+        left.pack(side="left")
+        self._small(left, "ORDER REFERENCE", anchor="w")
+        tk.Label(left, text="#AFG-%s" % order.get("id"), bg="white", fg="#0f172a",
+                 font=("Segoe UI", 18, "bold")).pack(anchor="w")
+        tk.Label(left, text="Placed on %s" % date_txt, bg="white", fg="#64748b").pack(anchor="w")
+        right = tk.Frame(top, bg="white")
+        right.pack(side="right")
+        self._small(right, "CURRENT STATUS", anchor="e")
+        self._badge(right, self.overall(items), anchor="e")
+        ttk.Separator(c).pack(fill="x", pady=10)
+        ph = tk.Frame(c, bg="white")
+        ph.pack(fill="x")
+        tk.Label(ph, text="Order Progress", bg="white", font=("Segoe UI", 11, "bold")).pack(side="left")
+        pct = self.progress(items)
+        tk.Label(ph, text="%d%%" % pct, bg="white", fg="#2563eb", font=("Segoe UI", 12, "bold")).pack(side="right")
+        tk.Label(c, text="The order is moving through the production process.", bg="white", fg="#64748b").pack(anchor="w")
+        bar = ttk.Progressbar(c, maximum=100, value=pct)
+        bar.pack(fill="x", pady=(6, 2))
+        foot = tk.Frame(c, bg="white")
+        foot.pack(fill="x")
+        tk.Label(foot, text="Order Received", bg="white", fg="#94a3b8", font=("Segoe UI", 8)).pack(side="left")
+        tk.Label(foot, text="Completion", bg="white", fg="#94a3b8", font=("Segoe UI", 8)).pack(side="right")
+
+        # ---- items
+        head = tk.Frame(R, bg=self.BG)
+        head.pack(fill="x", pady=(4, 6))
+        hl = tk.Frame(head, bg=self.BG)
+        hl.pack(side="left")
+        self._small(hl, "PRODUCTION UPDATES", anchor="w")
+        tk.Label(hl, text="Order Journey", bg=self.BG, font=("Segoe UI", 13, "bold")).pack(anchor="w")
+        tk.Label(head, text="%d Item(s)" % len(items), bg="#e0e7ff", fg="#3730a3", padx=10, pady=3,
+                 font=("Segoe UI", 9, "bold")).pack(side="right")
+        labels = [s[0] for s in TRACK_STEPS]
+        for n, it in enumerate(items, 1):
+            st = track_status(it)
+            idx = labels.index(st)
+            ic = self._card(R, pady=(0, 10))
+            ih = tk.Frame(ic, bg="white")
+            ih.pack(fill="x")
+            tk.Label(ih, text=str(n), bg="#1e3a8a", fg="white", width=3, font=("Segoe UI", 11, "bold")).pack(
+                side="left", anchor="n", padx=(0, 10))
+            det = tk.Frame(ih, bg="white")
+            det.pack(side="left", fill="x", expand=True)
+            name = it.get("name") or it.get("product_name") or it.get("product") or it.get("title") or \
+                "Custom Graphics Product"
+            tk.Label(det, text=name, bg="white", font=("Segoe UI", 11, "bold")).pack(anchor="w")
+            tk.Label(det, text=it.get("description") or "No additional description provided.", bg="white",
+                     fg="#64748b", wraplength=600, justify="left").pack(anchor="w")
+            tk.Label(det, text="Quantity: %s" % (int(to_float(it.get("quantity") or it.get("qty"), 1)) or 1),
+                     bg="white", fg="#334155").pack(anchor="w")
+            self._badge(ih, st, side="right", anchor="n")
+            # timeline (6 steps across)
+            tl = tk.Frame(ic, bg="white")
+            tl.pack(fill="x", pady=(12, 6))
+            for j, (lab, desc) in enumerate(TRACK_STEPS):
+                done, cur = idx >= j, idx == j
+                col = tk.Frame(tl, bg="white")
+                col.grid(row=0, column=j, sticky="nsew", padx=3)
+                tl.columnconfigure(j, weight=1, uniform="steps")
+                dot_bg = "#2563eb" if cur else ("#16a34a" if done else "#e5e7eb")
+                tk.Label(col, text="✓" if done and not cur else str(j + 1), bg=dot_bg,
+                         fg="white" if done else "#64748b", width=3, font=("Segoe UI", 10, "bold")).pack()
+                tk.Frame(col, bg="#16a34a" if idx > j else "#e5e7eb", height=3).pack(fill="x", pady=4)
+                tk.Label(col, text=lab, bg="white", fg="#0f172a" if done else "#94a3b8",
+                         font=("Segoe UI", 9, "bold")).pack()
+                tk.Label(col, text=desc, bg="white", fg="#64748b" if done else "#cbd5e1", wraplength=130,
+                         justify="center", font=("Segoe UI", 8)).pack()
+                if cur:
+                    tk.Label(col, text="CURRENT STAGE", bg="white", fg="#2563eb", font=("Segoe UI", 7, "bold")).pack()
+                elif done:
+                    tk.Label(col, text="COMPLETED", bg="white", fg="#16a34a", font=("Segoe UI", 7, "bold")).pack()
+            ttk.Separator(ic).pack(fill="x", pady=6)
+            f = tk.Frame(ic, bg="white")
+            f.pack(fill="x")
+            fl = tk.Frame(f, bg="white")
+            fl.pack(side="left")
+            self._small(fl, "PRODUCT STATUS", anchor="w")
+            tk.Label(fl, text=st, bg="white", font=("Segoe UI", 10, "bold")).pack(anchor="w")
+            fr = tk.Frame(f, bg="white")
+            fr.pack(side="right")
+            self._small(fr, "ITEM AMOUNT", anchor="e")
+            amt = it.get("subtotal")
+            if amt in (None, ""):
+                amt = it.get("price")
+            tk.Label(fr, text="GHS %.2f" % to_float(amt), bg="white", font=("Segoe UI", 10, "bold")).pack(anchor="e")
+        if not items:
+            e = self._card(R)
+            tk.Label(e, text="No products found", bg="white", font=("Segoe UI", 11, "bold")).pack()
+            tk.Label(e, text="There are currently no items attached to this order.", bg="white", fg="#64748b").pack()
+
+        # ---- payment summary + order information side by side
+        grid = tk.Frame(R, bg=self.BG)
+        grid.pack(fill="x", pady=(4, 0))
+        total, bal = to_float(order.get("total")), to_float(order.get("balance"))
+        paid = max(0.0, total - bal)
+        ps = order.get("paid_status")
+        pay_status = "Paid" if (ps is True or ps == "paid" or (bal <= 0 < total)) else \
+            ("Partially Paid" if paid > 0 else "Payment Pending")
+        for col, (title, over, lines, badge) in enumerate((
+                ("Payment Summary", "FINANCIAL OVERVIEW",
+                 [("Total Order Amount", "GHS %.2f" % total, "#0f172a"), ("Amount Paid", "GHS %.2f" % paid, "#16a34a"),
+                  ("Outstanding Balance", "GHS %.2f" % bal, "#dc2626")], pay_status),
+                ("Additional Details", "ORDER INFORMATION",
+                 [("Order Number", "#AFG-%s" % order.get("id"), "#0f172a"), ("Order Date", date_txt, "#0f172a"),
+                  ("Products", str(len(items)), "#0f172a"),
+                  ("Order Type", "Digital Printing" if _truthy(order.get("contain_digital_printing")) else
+                   "Large Format" if _truthy(order.get("contain_large_format")) else
+                   "Label Printing" if _truthy(order.get("contain_label")) else
+                   "DTF Printing" if _truthy(order.get("contain_dtf")) else "Graphics Services", "#0f172a")],
+                 None))):
+            card = tk.Frame(grid, bg="white", highlightthickness=1, highlightbackground="#e5e7eb", padx=18, pady=14)
+            card.grid(row=0, column=col, sticky="nsew", padx=(0 if col == 0 else 7, 7 if col == 0 else 0))
+            grid.columnconfigure(col, weight=1, uniform="sum")
+            self._small(card, over, anchor="w")
+            tk.Label(card, text=title, bg="white", font=("Segoe UI", 12, "bold")).pack(anchor="w", pady=(0, 6))
+            for lab, val, fg in lines:
+                r = tk.Frame(card, bg="white")
+                r.pack(fill="x", pady=2)
+                tk.Label(r, text=lab, bg="white", fg="#64748b").pack(side="left")
+                tk.Label(r, text=val, bg="white", fg=fg, font=("Segoe UI", 10, "bold")).pack(side="right")
+            if badge:
+                ttk.Separator(card).pack(fill="x", pady=6)
+                r = tk.Frame(card, bg="white")
+                r.pack(fill="x")
+                tk.Label(r, text="Payment Status", bg="white", fg="#64748b").pack(side="left")
+                self._badge(r, badge, side="right")
+
+        if order.get("note"):
+            n = self._card(R, pady=(14, 0))
+            tk.Label(n, text="✦  Order Note", bg="white", font=("Segoe UI", 11, "bold")).pack(anchor="w")
+            tk.Label(n, text=order.get("note"), bg="white", fg="#334155", wraplength=900, justify="left").pack(anchor="w")
+
+        again = tk.Frame(R, bg=self.BG)
+        again.pack(fill="x", pady=16)
+        tk.Label(again, text="Want to track another order?", bg=self.BG, font=("Segoe UI", 11, "bold")).pack()
+        tk.Button(again, text="Search Another Order  →", bg="#0f172a", fg="white", relief="flat", padx=14, pady=4,
+                  cursor="hand2", command=self.reset).pack(pady=4)
+        try:
+            self.sf.canvas.yview_moveto(0)
+        except tk.TclError:
+            pass
+
+
+def _truthy(v):
+    return v not in (None, False, "", 0, "0", "no", "No", "false", "False")
 
 
 # ======================================================================
