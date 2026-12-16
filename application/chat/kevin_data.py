@@ -1,5 +1,5 @@
 """
-Kevin's READ-ONLY look-ups (he never changes anything):
+AFG Assistant's READ-ONLY look-ups (it never changes anything):
 
   • Order status ......... "status of order 245", "where is DP46278", "#245", or just the order number
                            "DP46278" / "dt 1245" (prefixes DP, DT, LF, LB, UV + the order ID)  (every signed-in person)
@@ -282,7 +282,7 @@ def lookup(question, user, role):
         if kind == "customer":
             return customer(q, user, role)
     except Exception as e:                       # never let a look-up break the chat
-        print("Kevin look-up failed: %s" % e)
+        print("AFG Assistant look-up failed: %s" % e)
         return {"kind": kind, "text": "Sorry, I couldn't read that information just now. Please try again.",
                 "facts": "The look-up failed."}
     return None

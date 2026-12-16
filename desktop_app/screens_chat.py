@@ -5,7 +5,7 @@ The desktop checks for new messages every few seconds (the website gets them liv
 Messages written while offline wait in Offline Sync and are sent when back online.
 Right-click a message (or click its ⋯) to Reply, Copy text, Forward, Edit or Delete it - like WhatsApp.
 "Select messages..." copies, forwards or deletes several at once; 🧹 clears the whole chat (only for you).
-🤖 Kevin (top of the list) answers questions about using the system - online through the server, and from
+🤖 AFG Assistant (top of the list) answers questions about using the system - online through the server, and from
 his built-in guide (kevin_guide.py) when the computer is offline.
 """
 import base64
@@ -60,7 +60,7 @@ class ChatScreen(Screen):
         self._pending_file = None
         self._reply = None               # {"id", "name", "text"} while replying
         self._editing = None             # the message being edited
-        self._kevin_busy = False         # waiting for Kevin's answer
+        self._kevin_busy = False         # waiting for the assistant's answer
         self._loading = False
         self._timer = None
         self._ptimer = None
@@ -71,7 +71,7 @@ class ChatScreen(Screen):
         left.pack(fill="both", expand=True)
         self.tab = tk.StringVar(value="staff")
         self.dept = tk.StringVar(value=ALL_DEPTS)
-        tk.Button(left, text="🤖  Ask Kevin  ·  your system assistant", command=self.open_kevin, bg="#7c3aed",
+        tk.Button(left, text="🤖  Ask AFG Assistant  ·  AI help", command=self.open_kevin, bg="#7c3aed",
                   fg="white", activebackground="#6d28d9", activeforeground="white", relief="flat", bd=0,
                   cursor="hand2", font=("Segoe UI", 10, "bold"), pady=6).pack(fill="x", pady=(0, 6))
         if not self.is_customer:
@@ -218,7 +218,7 @@ class ChatScreen(Screen):
     def call(self, video):
         """Voice / video call with the selected person (opens the call window)."""
         if (self.active or {}).get("_kevin"):
-            messagebox.showinfo("Kevin", "Kevin is the system assistant - he can't take calls. Just type your question. 🙂")
+            messagebox.showinfo("AFG Assistant", "AFG Assistant is the system's AI helper - it can't take calls. Just type your question. 🙂")
             return
         if not self.active:
             messagebox.showinfo("Call", "Select the person you want to call first.")
@@ -423,7 +423,7 @@ class ChatScreen(Screen):
         self.members_btn.pack_forget()
         self.leave_btn.pack_forget()
         if a.get("_kevin"):
-            self.who.config(text="🤖 Kevin  (AI assistant)")
+            self.who.config(text="🤖 AFG Assistant  (AI)")
             self.who_sub.config(text="Helps only with using the system")
             return
         if a.get("_group"):
@@ -507,8 +507,8 @@ class ChatScreen(Screen):
         elif error:
             t.insert("end", "Could not load the conversation:\n%s" % error, "empty")
         elif not self.messages and (self.active or {}).get("_kevin"):
-            t.insert("end", "Kevin\n", ("theirs", "name"))
-            t.insert("end", "Hi %s! 👋 I'm Kevin. Ask me how to do anything in the %s system, or ask me to look "
+            t.insert("end", "AFG Assistant\n", ("theirs", "name"))
+            t.insert("end", "Hi %s! 👋 I'm AFG Assistant. Ask me how to do anything in the %s system, or ask me to look "
                             "something up - an order's status (\"status of order DP46278\") or your sales today. "
                             "I can read information but I never change anything.\n\nTry: %s\n"
                      % (self.me.get("firstname") or "there", config.COMPANY_NAME,
@@ -574,9 +574,9 @@ class ChatScreen(Screen):
 
     def attach(self):
         if (self.active or {}).get("_kevin"):
-            messagebox.showinfo("Kevin", "Kevin answers questions about the system; he can't open files.")
+            messagebox.showinfo("AFG Assistant", "AFG Assistant answers questions about the system; it can't open files.")
             return
-        files = pick_files(self, room=1)
+        files = pick_files(self, room=1, max_bytes=config.CHAT_MAX_BYTES)       # 80 MB in chat
         if files:
             self._pending_file = files[0]
             self.pending_lbl.config(text="📎 %s (%s) - will be sent with the next message.  [click to remove]"
@@ -828,7 +828,7 @@ class ChatScreen(Screen):
         if not self.active:
             return
         if self.active.get("_kevin"):
-            if messagebox.askyesno("Kevin", "Clear your conversation with Kevin?"):
+            if messagebox.askyesno("AFG Assistant", "Clear your conversation with AFG Assistant?"):
                 self._kevin_save([])
                 self.load_messages(force=True)
             return
@@ -864,7 +864,7 @@ class ChatScreen(Screen):
         t.tag_raise("flash")
         self.after(1600, lambda: t.tag_remove("flash", "1.0", "end"))
 
-    # ------------------------------------------------------------ Kevin, the system assistant
+    # ------------------------------------------------------------ AFG Assistant (AI help)
     def _my_role(self):
         return (self.me.get("roles") or self.me.get("role") or "").strip()
 
@@ -888,7 +888,7 @@ class ChatScreen(Screen):
 
     def open_kevin(self):
         self.cancel_bar()
-        self.active = {"id": "kevin", "_kevin": True, "firstname": "Kevin"}
+        self.active = {"id": "kevin", "_kevin": True, "firstname": "AFG Assistant"}
         self._show_conversation()
         self.messages = []
         self._sig = None
@@ -921,7 +921,7 @@ class ChatScreen(Screen):
             except Exception:
                 pass
             reply, _ = kevin_guide.answer(text, role, name)          # offline: the built-in guide
-            return reply + "\n\n(Offline answer from Kevin's built-in guide.)"
+            return reply + "\n\n(Offline answer from the assistant's built-in guide.)"
 
         def done(reply):
             self._kevin_busy = False

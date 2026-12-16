@@ -1,12 +1,13 @@
 """
-Kevin - the AssempaFie Graphics help assistant in Live Chat (website and desktop app).
+AFG Assistant - the AssempaFie Graphics help assistant in Live Chat (website and desktop app).
+(The files keep the name kevin*.py; only the name people see changed.)
 
 POST /api/chat/assistant   { "messages": [ {"role": "user" | "assistant", "content": "..."}, ... ] }
   -> { "reply": "...", "source": "ai" | "guide", "suggestions": [...] }
 
-Kevin explains how the system works and can LOOK UP (read-only) order status, sales, unpaid balances and
+The assistant explains how the system works and can LOOK UP (read-only) order status, sales, unpaid balances and
 customers - see kevin_data.py for who may see what. He never changes anything.
-- With an Anthropic API key set on the server (environment variable ANTHROPIC_API_KEY), Kevin uses
+- With an Anthropic API key set on the server (environment variable ANTHROPIC_API_KEY), the assistant uses
   Claude and the built-in guide (kevin_guide.py) as his reference.
 - Without a key, or if the AI cannot be reached, he answers from the built-in guide.
 Optional settings: KEVIN_MODEL (default claude-haiku-5-5), KEVIN_API_VERSION (default 2026-10-21).
@@ -34,7 +35,7 @@ _recent = {}                # user id -> [times]
 
 def _system_prompt(role, name):
     return (
-        "You are Kevin, the friendly help assistant inside the %(co)s business system (a printing and graphics "
+        "You are %(me)s, the friendly help assistant inside the %(co)s business system (a printing and graphics "
         "company in Accra, Ghana). You are chatting with %(name)s, whose role in the system is '%(role)s'.\n\n"
         "Your ONLY job is to help people use this system: where to find pages, how to do tasks step by step, and "
         "what features mean. Rules:\n"
@@ -52,7 +53,7 @@ def _system_prompt(role, name):
         "numbered steps when it's a how-to. Use the same words as the menus.\n"
         "6. Reply in the language the person writes in.\n\n"
         "REFERENCE NOTES (how the system works for this role):\n%(notes)s"
-        % {"co": guide.COMPANY, "name": name or "a user", "role": role or "staff",
+        % {"me": guide.NAME, "co": guide.COMPANY, "name": name or "a user", "role": role or "staff",
            "notes": guide.reference_notes(role)})
 
 
@@ -73,9 +74,9 @@ def _ask_ai(history, role, name, live=None):
         text = "".join(b.get("text", "") for b in data.get("content", []) if b.get("type") == "text").strip()
         return text or None
     except urllib.error.HTTPError as e:
-        print("Kevin AI error %s: %s" % (e.code, e.read()[:300]))
+        print("AFG Assistant AI error %s: %s" % (e.code, e.read()[:300]))
     except Exception as e:
-        print("Kevin AI unavailable: %s" % e)
+        print("AFG Assistant AI unavailable: %s" % e)
     return None
 
 

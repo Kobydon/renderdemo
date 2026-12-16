@@ -1,11 +1,11 @@
 """
-Kevin - the AssempaFie Graphics help assistant.
+AFG Assistant - the AssempaFie Graphics help assistant (shown in Live Chat).
 
 This file is used in two places (keep both copies the same):
   - the server:      application/chat/kevin_guide.py  (the built-in guide, and the AI's reference notes)
   - the desktop app: desktop_app/kevin_guide.py       (answers from the guide when the computer is offline)
 
-Kevin only helps people use the system. Each topic says who it is for:
+The assistant only helps people use the system. Each topic says who it is for:
   "staff"     every signed-in staff member      "customer"  customers only
   "admin"     admin / superadmin / auditor / hr / accountant / receptionist (and support where noted)
   "sales"     POS users (sales, online, cashier, waiter)   "production"  printing departments
@@ -14,7 +14,7 @@ Python 3.7, standard library only.
 """
 import re
 
-NAME = "Kevin"
+NAME = "AFG Assistant"
 COMPANY = "AssempaFie Graphics"
 
 ADMIN = {"admin", "superadmin", "receptionist", "auditor", "hr", "accountant"}
@@ -48,7 +48,7 @@ TOPICS = [
                 "• Staff can pick a person from the Staff or Customers tab (filter by department), or a group "
                 "from the Groups tab.\n"
                 "• Type in the box at the bottom and press Enter (Shift+Enter for a new line). Use 📎 to send a "
-                "file and 😊 for emojis.\n"
+                "file (up to 80 MB) and 😊 for emojis.\n"
                 "• The red number on the 💬 button shows unread messages."),
     dict(id="chat_actions", who="all", title="Reply, copy, edit, forward and delete chat messages",
          keys=["reply", "quote", "edit message", "delete message", "forward", "copy text", "select messages",
@@ -81,8 +81,8 @@ TOPICS = [
                 "answer and Esc closes it.\n"
                 "Percent works like a shop calculator: 200 - 10% = 180. Use 📋 Copy answer to paste the result "
                 "into a price box."),
-    dict(id="kevin_data", who="all", title="Asking Kevin for figures",
-         keys=["kevin", "figures", "look up", "lookup", "what can you do", "help me with"],
+    dict(id="kevin_data", who="all", title="Asking AFG Assistant for figures",
+         keys=["assistant", "figures", "look up", "lookup", "what can you do", "help me with"],
          answer="Besides explaining the system, I can look things up (I can't change anything):\n"
                 "• Order status: type the order number from the receipt, e.g. \"DP46278\" or \"where is DT1245\".\n"
                 "• Sales: \"how much did I sell today\", \"sales this week\" (sales staff see their own; managers "
@@ -115,7 +115,7 @@ TOPICS = [
          keys=["file", "files", "upload", "attach", "attachment", "design", "artwork", "zip", "pdf", "image",
                "too big", "size limit"],
          answer="On the POS use the file box to attach the customer's design files (images, PDF or ZIP). You can add "
-                "several files. Each file can be up to 50 MB and an order up to 100 MB in total.\n"
+                "several files. An order's files can be up to 200 MB in total (one file can be the full 200 MB).\n"
                 "The printing department downloads them from the job. If a file is too big, zip it or send it in "
                 "a separate order."),
     dict(id="measure", who="sales", title="Items priced by size",
@@ -251,11 +251,11 @@ TOPICS = [
 ]
 
 GREETINGS = {"hi", "hello", "hey", "hy", "good morning", "good afternoon", "good evening", "morning", "yo",
-             "kevin", "hi kevin", "hello kevin"}
+             "assistant", "hi assistant", "hello assistant", "afg assistant", "hi afg assistant", "hello afg assistant"}
 THANKS = {"thanks", "thank you", "thank", "ok thanks", "okay thanks", "great", "nice", "cool", "ok", "okay"}
 STOP = {"the", "a", "an", "to", "i", "how", "do", "does", "can", "what", "is", "are", "my", "me", "in", "on", "of",
         "for", "it", "where", "when", "why", "you", "please", "and", "or", "with", "this", "that", "be", "should",
-        "kevin", "there", "get", "will", "would", "could", "want", "need", "about", "system", "app", "use", "using"}
+        "afg", "assistant", "there", "get", "will", "would", "could", "want", "need", "about", "system", "app", "use", "using"}
 
 
 def role_group(role):

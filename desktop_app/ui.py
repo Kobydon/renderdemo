@@ -94,10 +94,12 @@ def _file_to_attachment(path, mime):
             "type": mime, "size": os.path.getsize(path)}
 
 
-def pick_files(parent=None, room=None):
+def pick_files(parent=None, room=None, max_bytes=None):
     """Choose one or more files (PDF, images, ZIP, Word, Excel, design files...).
-    Returns a list of {"base64", "name", "type", "size"}; files that break the rules are skipped."""
+    Returns a list of {"base64", "name", "type", "size"}; files that break the rules are skipped.
+    max_bytes: biggest file allowed (default: the POS limit, config.ATTACH_MAX_BYTES)."""
     types = config.ATTACH_TYPES
+    max_bytes = max_bytes or config.ATTACH_MAX_BYTES
     paths = filedialog.askopenfilenames(parent=parent, title="Attach files", filetypes=[
         ("Allowed files", " ".join("*" + e for e in types)), ("All files", "*.*")])
     if not paths:
@@ -109,8 +111,8 @@ def pick_files(parent=None, room=None):
         name = os.path.basename(path)
         if ext not in types:
             skipped.append("%s - this file type is not allowed" % name)
-        elif os.path.getsize(path) > config.ATTACH_MAX_BYTES:
-            skipped.append("%s - larger than %d MB" % (name, config.ATTACH_MAX_BYTES // 1048576))
+        elif os.path.getsize(path) > max_bytes:
+            skipped.append("%s - larger than %d MB" % (name, max_bytes // 1048576))
         elif len(out) >= room:
             skipped.append("%s - only %d files per item" % (name, config.ATTACH_MAX_FILES))
         else:

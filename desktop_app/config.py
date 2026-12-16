@@ -57,8 +57,9 @@ PRINT_PROCESSES = [
 PRINT_PROCESSES_BASIC = [p for p in PRINT_PROCESSES if "Soft Touch" not in p]
 
 # Item files (same rules as the website POS): several files per item
-ATTACH_MAX_BYTES = 50 * 1024 * 1024     # per file
-ATTACH_MAX_ORDER_BYTES = 100 * 1024 * 1024   # all files of one order together
+ATTACH_MAX_BYTES = 200 * 1024 * 1024    # per file (one file may use the whole order allowance)
+ATTACH_MAX_ORDER_BYTES = 200 * 1024 * 1024   # all files of one order together
+CHAT_MAX_BYTES = 80 * 1024 * 1024       # one file sent in Live Chat
 ATTACH_MAX_FILES = 10                   # per item
 ATTACH_TYPES = {
     ".pdf": "application/pdf",
