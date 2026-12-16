@@ -21,6 +21,7 @@ from tkinter import ttk, messagebox, simpledialog
 import config
 from api_client import ApiClient, AuthError
 import screens_sales as S
+import screens_board as B
 import screens_chat as CH
 import calls as CALLS
 import company
@@ -69,12 +70,13 @@ def _role_menu(api):
              ("Sales", "Track Order", "track", S.TrackOrderScreen)]
     prod_all = [("Production", t, k, _queue(t, i, d, p, k)) for roles, t, k, i, d, p in PRODUCTION]
     dispatch = [("Production", "Dispatch & Delivery", "dispatch", S.DispatchScreen)]
+    board = [("Production", "Production Board", "board", B.ProductionBoardScreen)]
     me = [("Account", "My Profile", "profile", A.ProfileScreen),
           ("Account", "Offline Sync", "sync", S.SyncScreen)]
 
     if api.has_role(*config.SUPPORT_ROLES) and not api.is_admin():
         # Support: the admin pages that have nothing to do with sales or money
-        return [("", "Track Order", "track", S.TrackOrderScreen),
+        return [("", "Track Order", "track", S.TrackOrderScreen)] + board + [
                 ("User", "Users", "users", A.crud(A.USERS)),
                 ("User", "Audit Logs", "audit_logs", A.AuditLogScreen),
                 ("SMS Center", "Bulk Message", "bulk", A.BulkMessageScreen),
@@ -91,7 +93,7 @@ def _role_menu(api):
                 ("Settings", "Company / Receipt Setup", "company_setup", lambda p, a: A.CompanySetupScreen(p, a))] + me
     if api.is_admin():
         more = [m for m in M.MORE_MENU if m[0] != "Hotel"]      # Hotel pages hidden (code kept)
-        return A.ADMIN_MENU[:1] + sales + prod_all + dispatch + A.ADMIN_MENU[1:] + more + me
+        return A.ADMIN_MENU[:1] + sales + prod_all + board + dispatch + A.ADMIN_MENU[1:] + more + me
     if api.has_role(*config.CUSTOMER_ROLES):
         return [("", "Shop", "shop", lambda p, a: S.PosScreen(p, a, customer_mode=True)),
                 ("", "My Orders", "my_orders", lambda p, a: S.OrdersListScreen(
@@ -106,7 +108,7 @@ def _role_menu(api):
     mine = [("Production", t, k, _queue(t, i, d, p, k)) for roles, t, k, i, d, p in PRODUCTION
             if api.has_role(*roles)]
     if mine:
-        return mine + [("", "Track Order", "track", S.TrackOrderScreen)] + me
+        return mine + board + [("", "Track Order", "track", S.TrackOrderScreen)] + me
     # waiters / sales / online / cashier and anyone else
     return sales + [("Sales", "Customers", "customers", A.crud(A.CUSTOMERS)),
                     ("Sales", "Sessions", "sessions", A.SessionsScreen)] + me

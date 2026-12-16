@@ -5,6 +5,8 @@ The desktop checks for new messages every few seconds (the website gets them liv
 Messages written while offline wait in Offline Sync and are sent when back online.
 Right-click a message (or click its ⋯) to Reply, Copy text, Forward, Edit or Delete it - like WhatsApp.
 "Select messages..." copies, forwards or deletes several at once; 🧹 clears the whole chat (only for you).
+🤖 Kevin (top of the list) answers questions about using the system - online through the server, and from
+his built-in guide (kevin_guide.py) when the computer is offline.
 """
 import base64
 import datetime
@@ -14,6 +16,9 @@ from tkinter import ttk, messagebox
 
 import attach_store
 import config
+import json
+import kevin_guide
+from local_store import data_dir
 from api_client import rows
 from ui import Screen, TableView, pick_files, parse_when, size_label, cell, toast
 
@@ -55,6 +60,7 @@ class ChatScreen(Screen):
         self._pending_file = None
         self._reply = None               # {"id", "name", "text"} while replying
         self._editing = None             # the message being edited
+        self._kevin_busy = False         # waiting for Kevin's answer
         self._loading = False
         self._timer = None
         self._ptimer = None
@@ -65,6 +71,9 @@ class ChatScreen(Screen):
         left.pack(fill="both", expand=True)
         self.tab = tk.StringVar(value="staff")
         self.dept = tk.StringVar(value=ALL_DEPTS)
+        tk.Button(left, text="🤖  Ask Kevin  ·  your system assistant", command=self.open_kevin, bg="#7c3aed",
+                  fg="white", activebackground="#6d28d9", activeforeground="white", relief="flat", bd=0,
+                  cursor="hand2", font=("Segoe UI", 10, "bold"), pady=6).pack(fill="x", pady=(0, 6))
         if not self.is_customer:
             tabs = ttk.Frame(left)
             tabs.pack(fill="x", pady=(0, 4))
@@ -208,6 +217,9 @@ class ChatScreen(Screen):
 
     def call(self, video):
         """Voice / video call with the selected person (opens the call window)."""
+        if (self.active or {}).get("_kevin"):
+            messagebox.showinfo("Kevin", "Kevin is the system assistant - he can't take calls. Just type your question. 🙂")
+            return
         if not self.active:
             messagebox.showinfo("Call", "Select the person you want to call first.")
             return
@@ -410,6 +422,10 @@ class ChatScreen(Screen):
         a = self.active or {}
         self.members_btn.pack_forget()
         self.leave_btn.pack_forget()
+        if a.get("_kevin"):
+            self.who.config(text="🤖 Kevin  (AI assistant)")
+            self.who_sub.config(text="Helps only with using the system")
+            return
         if a.get("_group"):
             self.who.config(text="👥 " + (a.get("name") or "Group"))
             others = [full_name(m) for m in (a.get("members") or []) if m.get("id") != self.me.get("id")]
@@ -423,6 +439,14 @@ class ChatScreen(Screen):
 
     def load_messages(self, force=False):
         if not self.active or (self._loading and not force):
+            return
+        if self.active.get("_kevin"):
+            msgs = self._kevin_load()
+            sig = repr([(m["id"], m["message"]) for m in msgs])
+            if sig != self._sig or force:
+                self._sig = sig
+                self.messages = msgs
+                self._render()
             return
         other = self.active.get("id")
         is_group = bool(self.active.get("_group"))
@@ -482,6 +506,13 @@ class ChatScreen(Screen):
             t.insert("end", "Loading the conversation...", "empty")
         elif error:
             t.insert("end", "Could not load the conversation:\n%s" % error, "empty")
+        elif not self.messages and (self.active or {}).get("_kevin"):
+            t.insert("end", "Kevin\n", ("theirs", "name"))
+            t.insert("end", "Hi %s! 👋 I'm Kevin. Ask me how to do anything in the %s system, or ask me to look "
+                            "something up - an order's status (\"status of order DP46278\") or your sales today. "
+                            "I can read information but I never change anything.\n\nTry: %s\n"
+                     % (self.me.get("firstname") or "there", config.COMPANY_NAME,
+                        "  ·  ".join(kevin_guide.suggestions(self._my_role()))), ("theirs",))
         elif not self.messages:
             t.insert("end", "No messages yet. Say hello!", "empty")
         is_group = bool((self.active or {}).get("_group"))
@@ -497,7 +528,7 @@ class ChatScreen(Screen):
             t.insert("end", chat_time(m.get("timestamp")), (side, "meta", mt))
             if m.get("edited"):
                 t.insert("end", "  · edited", (side, "meta", mt))
-            if mine and not is_group and not m.get("deleted"):
+            if mine and not is_group and not m.get("deleted") and not (self.active or {}).get("_kevin"):
                 t.insert("end", "   " + ("✓✓ read" if m.get("read") else "✓ sent"), (side, "meta", mt))
             if not m.get("deleted") and not m.get("_waiting"):
                 dots = "dots%s" % m.get("id")
@@ -542,6 +573,9 @@ class ChatScreen(Screen):
         return "break"
 
     def attach(self):
+        if (self.active or {}).get("_kevin"):
+            messagebox.showinfo("Kevin", "Kevin answers questions about the system; he can't open files.")
+            return
         files = pick_files(self, room=1)
         if files:
             self._pending_file = files[0]
@@ -558,6 +592,9 @@ class ChatScreen(Screen):
             messagebox.showinfo("Live Chat", "Select a person first.")
             return
         text = self.draft.get("1.0", "end").strip()
+        if (self.active or {}).get("_kevin"):
+            self._ask_kevin(text)
+            return
         if self._editing:
             self._save_edit(text)
             return
@@ -596,6 +633,13 @@ class ChatScreen(Screen):
     def _menu(self, event, m):
         mine = m.get("sender_id") == self.me.get("id")
         menu = tk.Menu(self, tearoff=0)
+        if (self.active or {}).get("_kevin"):
+            menu.add_command(label="📋  Copy text", command=lambda: self.copy_text(m))
+            try:
+                menu.tk_popup(event.x_root, event.y_root)
+            finally:
+                menu.grab_release()
+            return "break"
         menu.add_command(label="↩  Reply", command=lambda: self.start_reply(m))
         if m.get("message"):
             menu.add_command(label="📋  Copy text", command=lambda: self.copy_text(m))
@@ -783,6 +827,11 @@ class ChatScreen(Screen):
     def clear_chat(self):
         if not self.active:
             return
+        if self.active.get("_kevin"):
+            if messagebox.askyesno("Kevin", "Clear your conversation with Kevin?"):
+                self._kevin_save([])
+                self.load_messages(force=True)
+            return
         group = bool(self.active.get("_group"))
         name = self.active.get("name") if group else full_name(self.active)
         if not messagebox.askyesno("Clear chat", "Clear all messages in your chat with %s?\n\nThey are removed only "
@@ -814,6 +863,79 @@ class ChatScreen(Screen):
         t.tag_add("flash", rng[0], rng[-1])
         t.tag_raise("flash")
         self.after(1600, lambda: t.tag_remove("flash", "1.0", "end"))
+
+    # ------------------------------------------------------------ Kevin, the system assistant
+    def _my_role(self):
+        return (self.me.get("roles") or self.me.get("role") or "").strip()
+
+    def _kevin_file(self):
+        return os.path.join(data_dir(), "kevin_chat_%s.json" % (self.me.get("id") or "me"))
+
+    def _kevin_load(self):
+        try:
+            with open(self._kevin_file(), encoding="utf-8") as fh:
+                data = json.load(fh)
+            return data if isinstance(data, list) else []
+        except (OSError, ValueError):
+            return []
+
+    def _kevin_save(self, msgs):
+        try:
+            with open(self._kevin_file(), "w", encoding="utf-8") as fh:
+                json.dump(msgs[-60:], fh, ensure_ascii=False)
+        except OSError:
+            pass
+
+    def open_kevin(self):
+        self.cancel_bar()
+        self.active = {"id": "kevin", "_kevin": True, "firstname": "Kevin"}
+        self._show_conversation()
+        self.messages = []
+        self._sig = None
+        self._clear_file()
+        self._show_who()
+        self.load_messages(force=True)
+        self.draft.focus_set()
+
+    def _ask_kevin(self, text):
+        if not text or self._kevin_busy:
+            return
+        msgs = self._kevin_load()
+        me = self.me.get("id")
+        now = datetime.datetime.now().isoformat(timespec="seconds")
+        msgs.append({"id": len(msgs) + 1, "sender_id": me, "message": text, "timestamp": now})
+        self._kevin_save(msgs)
+        self.draft.delete("1.0", "end")
+        self.load_messages(force=True)
+        self._kevin_busy = True
+        self.who_sub.config(text="typing...")
+        history = [{"role": "user" if m["sender_id"] == me else "assistant", "content": m["message"]}
+                   for m in msgs[-12:]]
+        role, name = self._my_role(), full_name(self.me)
+
+        def work():
+            try:
+                res = self.api._http("POST", CHAT + "/assistant", {"messages": history}, timeout=40)
+                if isinstance(res, dict) and res.get("reply"):
+                    return res["reply"]
+            except Exception:
+                pass
+            reply, _ = kevin_guide.answer(text, role, name)          # offline: the built-in guide
+            return reply + "\n\n(Offline answer from Kevin's built-in guide.)"
+
+        def done(reply):
+            self._kevin_busy = False
+            cur = self._kevin_load()
+            cur.append({"id": len(cur) + 1, "sender_id": "kevin", "message": reply,
+                        "timestamp": datetime.datetime.now().isoformat(timespec="seconds")})
+            self._kevin_save(cur)
+            if (self.active or {}).get("_kevin"):
+                self._show_who()
+                self.load_messages(force=True)
+
+        def failed(e):
+            done(kevin_guide.answer(text, role, name)[0])
+        self.bg(work, done, msg="", err=failed)
 
     def open_file(self, m):
         group = bool((self.active or {}).get("_group"))

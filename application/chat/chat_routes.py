@@ -1189,3 +1189,7 @@ def forward_messages():
         db.session.rollback()
         print(f"❌ Error forwarding messages: {str(e)}")
         return jsonify({'error': str(e)}), 500
+
+
+# Kevin, the help assistant in Live Chat (POST /api/chat/assistant) - see kevin.py
+from application.chat import kevin  # noqa: E402,F401

@@ -798,3 +798,67 @@ Traceback (most recent call last):
 api_client.NotSent: No internet connection (Remote end closed connection without response)
 
 ----------------------------------------------------------------------
+2026-12-16 10:27:58  loading data
+Traceback (most recent call last):
+  File "C:\Users\User\Desktop\renderdemo\desktop_app\api_client.py", line 152, in _http_fast
+    resp = conn.getresponse()
+  File "C:\Users\User\AppData\Local\Programs\Python\Python37\lib\http\client.py", line 1354, in getresponse
+    response.begin()
+  File "C:\Users\User\AppData\Local\Programs\Python\Python37\lib\http\client.py", line 306, in begin
+    version, status, reason = self._read_status()
+  File "C:\Users\User\AppData\Local\Programs\Python\Python37\lib\http\client.py", line 267, in _read_status
+    line = str(self.fp.readline(_MAXLINE + 1), "iso-8859-1")
+  File "C:\Users\User\AppData\Local\Programs\Python\Python37\lib\socket.py", line 589, in readinto
+    return self._sock.recv_into(b)
+  File "C:\Users\User\AppData\Local\Programs\Python\Python37\lib\ssl.py", line 1071, in recv_into
+    return self.read(nbytes, buffer)
+  File "C:\Users\User\AppData\Local\Programs\Python\Python37\lib\ssl.py", line 929, in read
+    return self._sslobj.read(len, buffer)
+socket.timeout: The read operation timed out
+
+During handling of the above exception, another exception occurred:
+
+Traceback (most recent call last):
+  File "main.py", line 224, in worker
+    res = func()
+  File "C:\Users\User\Desktop\renderdemo\desktop_app\calls.py", line 343, in <lambda>
+    self.app.run_bg(lambda: api._http("GET", UPDATES), self._got, self._failed, msg="")
+  File "C:\Users\User\Desktop\renderdemo\desktop_app\api_client.py", line 184, in _http
+    headers, timeout or config.REQUEST_TIMEOUT)
+  File "C:\Users\User\Desktop\renderdemo\desktop_app\api_client.py", line 163, in _http_fast
+    raise NotSent("No internet connection (%s)" % e)
+api_client.NotSent: No internet connection (The read operation timed out)
+
+----------------------------------------------------------------------
+2026-12-16 12:56:53  loading data
+Traceback (most recent call last):
+  File "C:\Users\User\Desktop\renderdemo\desktop_app\api_client.py", line 152, in _http_fast
+    resp = conn.getresponse()
+  File "C:\Users\User\AppData\Local\Programs\Python\Python37\lib\http\client.py", line 1354, in getresponse
+    response.begin()
+  File "C:\Users\User\AppData\Local\Programs\Python\Python37\lib\http\client.py", line 306, in begin
+    version, status, reason = self._read_status()
+  File "C:\Users\User\AppData\Local\Programs\Python\Python37\lib\http\client.py", line 267, in _read_status
+    line = str(self.fp.readline(_MAXLINE + 1), "iso-8859-1")
+  File "C:\Users\User\AppData\Local\Programs\Python\Python37\lib\socket.py", line 589, in readinto
+    return self._sock.recv_into(b)
+  File "C:\Users\User\AppData\Local\Programs\Python\Python37\lib\ssl.py", line 1071, in recv_into
+    return self.read(nbytes, buffer)
+  File "C:\Users\User\AppData\Local\Programs\Python\Python37\lib\ssl.py", line 929, in read
+    return self._sslobj.read(len, buffer)
+socket.timeout: The read operation timed out
+
+During handling of the above exception, another exception occurred:
+
+Traceback (most recent call last):
+  File "main.py", line 224, in worker
+    res = func()
+  File "C:\Users\User\Desktop\renderdemo\desktop_app\calls.py", line 343, in <lambda>
+    self.app.run_bg(lambda: api._http("GET", UPDATES), self._got, self._failed, msg="")
+  File "C:\Users\User\Desktop\renderdemo\desktop_app\api_client.py", line 184, in _http
+    headers, timeout or config.REQUEST_TIMEOUT)
+  File "C:\Users\User\Desktop\renderdemo\desktop_app\api_client.py", line 163, in _http_fast
+    raise NotSent("No internet connection (%s)" % e)
+api_client.NotSent: No internet connection (The read operation timed out)
+
+----------------------------------------------------------------------

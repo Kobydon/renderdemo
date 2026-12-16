@@ -14509,3 +14509,7 @@ def print_job_report():
         print(f"Error in print_job_report: {str(e)}")
         db.session.rollback()
         return jsonify({"success": False, "error": str(e)}), 500
+
+
+# Production board (New -> In progress -> Printed -> Ready, due dates, Rush) - see production_board.py
+from application.guest_view import production_board  # noqa: E402,F401
