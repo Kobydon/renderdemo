@@ -28,7 +28,8 @@ from datetime import datetime, timedelta
 
 import flask_praetorian
 from flask import jsonify, request
-from sqlalchemy import or_
+from sqlalchemy import or_, text
+from sqlalchemy.orm import defer
 
 from application.database.user.user_db import HeldCart, User, db
 from application.guest_view.guest import guest
@@ -74,6 +75,65 @@ def _items(order):
         return items if isinstance(items, list) else []
     except (ValueError, TypeError):
         return []
+
+
+# Only the item fields the board shows. Orders keep their attached files (up to 200 MB) inside
+# items, so the board must never pull the whole column: on PostgreSQL the database picks these
+# fields out of the JSON and sends only them.
+_LIGHT_SQL = """
+SELECT h.id, (
+  SELECT json_agg(json_build_object(
+           'family', e->>'family', 'confirmed', e->'confirmed',
+           'name', COALESCE(e->>'name', e->>'item_name'), 'qty', COALESCE(e->'qty', e->'quantity'),
+           'description', left(e->>'description', 160), 'size', COALESCE(e->'size', e->'measurement')))
+  FROM json_array_elements(CASE WHEN {guard} json_typeof(h.items::json) = 'array'
+                                THEN h.items::json ELSE '[]'::json END) e
+  WHERE json_typeof(e) = 'object') AS light
+FROM {table} h WHERE h.id = ANY(:ids)
+"""
+
+
+def _slow_items(oid):
+    """One order, read in Python (only this order's files are in memory)."""
+    row = db.session.query(HeldCart.items).filter(HeldCart.id == oid).first()
+    return [_light(it) for it in _items(row) if isinstance(it, dict)] if row else []
+
+
+def _fast_items(ids):
+    # PostgreSQL 16+ can skip an order whose items is not valid JSON; older versions stop with an error.
+    guard = "pg_input_is_valid(h.items, 'json') AND" if (db.engine.dialect.server_version_info or (0,))[0] >= 16 else ""
+    sql = text(_LIGHT_SQL.format(table=HeldCart.__table__.name, guard=guard))
+    with db.engine.connect() as conn:   # own connection: an error here never touches the main session
+        rows = conn.execute(sql, {"ids": list(ids)}).fetchall()
+    out = {}
+    for oid, light in rows:
+        if isinstance(light, str):
+            light = json.loads(light)
+        out[oid] = light if isinstance(light, list) else []
+    return out
+
+
+def _pg_items(ids):
+    try:
+        return _fast_items(ids)
+    except Exception as e:              # an order with broken items: split the list to find it,
+        if len(ids) == 1:               # the others still go the fast way
+            print("production_board: order %s has unreadable items (%s)" % (ids[0], str(e).splitlines()[0]))
+            return {ids[0]: _slow_items(ids[0])}
+        mid = len(ids) // 2
+        out = _pg_items(ids[:mid])
+        out.update(_pg_items(ids[mid:]))
+        return out
+
+
+def _light_items(ids):
+    """{order id: [small item dicts]} for many orders, without loading their files."""
+    ids = list(ids)
+    if not ids:
+        return {}
+    if db.engine.dialect.name == "postgresql":
+        return _pg_items(ids)
+    return {oid: _slow_items(oid) for oid in ids}
 
 
 def _state(v):
@@ -178,13 +238,15 @@ def production_board():
                 days = 45
             since = datetime.utcnow() - timedelta(days=days)
         cond = [getattr(HeldCart, DEPTS[d][1]) == "yes" for d in depts]
-        orders = (HeldCart.query.filter(HeldCart.created_at >= since)
+        orders = (HeldCart.query.options(defer(HeldCart.items))      # never pull the attached files
+                  .filter(HeldCart.created_at >= since)
                   .filter(or_(*cond)).order_by(HeldCart.created_at.asc()).all())
+        light = _light_items([o.id for o in orders])
         metas = {(m.order_id, m.dept): m for m in ProductionJobMeta.query.filter(
             ProductionJobMeta.order_id.in_([o.id for o in orders] or [0])).all()}
         columns = {s: [] for s in STAGES}
         for o in orders:
-            items = _items(o)
+            items = light.get(o.id) or []
             for d in depts:
                 if getattr(o, DEPTS[d][1], None) != "yes":
                     continue

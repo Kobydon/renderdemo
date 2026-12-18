@@ -21,6 +21,7 @@ STAGES = [("new", "🆕  New", "#64748b"), ("in_progress", "🛠  In progress", 
 NEXT = {"new": "in_progress", "in_progress": "printed", "printed": "ready"}
 LABEL = {k: l.split("  ", 1)[1] for k, l, _ in STAGES}
 PATH = "/guest/production_board"
+PAGE = 40          # cards drawn per column at first; "Show more" draws the next 40
 DAYS = [("Today", "today"), ("Last 7 days", "7"), ("Last 14 days", "14"), ("Last 45 days", "45"),
         ("Last 90 days", "90")]
 
@@ -63,7 +64,8 @@ class ProductionBoardScreen(Screen):
         days.pack(side="left", padx=(12, 4))
         days.bind("<<ComboboxSelected>>", lambda e: self.refresh())
         self.search = tk.StringVar()
-        self.search.trace_add("write", lambda *a: self._draw())
+        self._search_job = None
+        self.search.trace_add("write", lambda *a: self._search_later())
         ttk.Label(bar, text="🔍").pack(side="left", padx=(8, 2))
         ttk.Entry(bar, textvariable=self.search, width=22).pack(side="left")
         self.late_lbl = tk.Label(bar, text="", fg="#b91c1c", font=("Segoe UI", 10, "bold"))
@@ -97,6 +99,17 @@ class ProductionBoardScreen(Screen):
         self.can_move = False
         self._drag = None
         self._job = None
+        self._shown = {}            # column -> how many cards are drawn
+        self._sig = None            # what is on screen now, to skip redrawing the same board
+
+    def _search_later(self):
+        """Redraw once typing pauses, not on every letter."""
+        try:
+            if self._search_job:
+                self.after_cancel(self._search_job)
+            self._search_job = self.after(300, lambda: self._draw(force=True))
+        except tk.TclError:
+            pass
 
     # ------------------------------------------------------------------ loading
     def on_show(self):
@@ -131,36 +144,45 @@ class ProductionBoardScreen(Screen):
         if self._dept_key():
             q["dept"] = self._dept_key()
         path = PATH + "?" + urllib.parse.urlencode(q)
+        if not quiet:
+            self._shown = {}
+            peek = getattr(self.api, "peek", None)
+            saved = peek(path) if peek else None     # show the copy saved on this computer at once
+            if isinstance(saved, dict) and "columns" in saved:
+                self._apply(saved)
 
         def ok(res):
             if not isinstance(res, dict) or "columns" not in res:
                 msg = res.get("error") if isinstance(res, dict) else None
                 messagebox.showinfo("Production Board", msg or "Could not load the board.")
                 return
-            self.data = res
-            self.can_move = bool(res.get("can_move"))
-            self.hint.config(text="Drag a card onto the next column, or press its → button.  📌 = Rush,  🕒 = set a "
-                                  "due date." if self.can_move else
-                                  "👀 View only: see what each department is working on and what is coming to "
-                                  "Dispatch. The departments move the cards.")
-            labels = [d["label"] for d in res.get("depts", [])]
-            if res.get("can_all"):
-                self.dept_box.configure(values=["All departments"] + labels)
-                if not self.dept_box.winfo_ismapped():
-                    self.dept_box.pack(side="left", padx=(12, 0))
-                cur = res.get("dept")
-                self.dept.set("All departments" if cur == "all" else
-                              next((d["label"] for d in res.get("depts", []) if d["key"] == cur), ""))
-            elif labels:
-                self.dept.set(labels[0])
-            late = int(res.get("late") or 0)
-            self.late_lbl.config(text="⚠ %d late" % late if late else "")
-            self._draw()
+            self._apply(res)
 
         def err(e):
             if not quiet:
                 messagebox.showerror("Production Board", "Could not load the board:\n%s" % e)
         self.bg(lambda: self.api.get(path), ok, msg="" if quiet else "Loading the board...", err=err)
+
+    def _apply(self, res):
+        self.data = res
+        self.can_move = bool(res.get("can_move"))
+        self.hint.config(text="Drag a card onto the next column, or press its → button.  📌 = Rush,  🕒 = set a "
+                              "due date." if self.can_move else
+                              "👀 View only: see what each department is working on and what is coming to "
+                              "Dispatch. The departments move the cards.")
+        labels = [d["label"] for d in res.get("depts", [])]
+        if res.get("can_all"):
+            self.dept_box.configure(values=["All departments"] + labels)
+            if not self.dept_box.winfo_ismapped():
+                self.dept_box.pack(side="left", padx=(12, 0))
+            cur = res.get("dept")
+            self.dept.set("All departments" if cur == "all" else
+                          next((d["label"] for d in res.get("depts", []) if d["key"] == cur), ""))
+        elif labels:
+            self.dept.set(labels[0])
+        late = int(res.get("late") or 0)
+        self.late_lbl.config(text="⚠ %d late" % late if late else "")
+        self._draw()
 
     # ------------------------------------------------------------------ drawing
     def _visible(self, key):
@@ -172,8 +194,13 @@ class ProductionBoardScreen(Screen):
                                                      c.get("waiter") or ""] +
                                                     [i.get("name") or "" for i in c.get("items") or []]).lower()]
 
-    def _draw(self):
+    def _draw(self, force=False):
         show_dept = self.data.get("dept") == "all"
+        sig = repr((self.data.get("columns"), show_dept, self.can_move, self.search.get(),
+                    sorted(self._shown.items()), datetime.datetime.utcnow().strftime("%Y%m%d%H%M")))
+        if sig == self._sig and not force:
+            return                                   # nothing changed: keep the cards on screen
+        self._sig = sig
         for key, label, colour in STAGES:
             col = self.cols[key]
             for w in col["inner"].winfo_children():
@@ -182,8 +209,17 @@ class ProductionBoardScreen(Screen):
             col["head"].config(text="%s   (%d)" % (label, len(cards)))
             if not cards:
                 tk.Label(col["inner"], text="No jobs here", bg="#e2e8f0", fg="#94a3b8").pack(pady=16)
-            for c in cards:
+            limit = self._shown.get(key, PAGE)
+            for c in cards[:limit]:
                 self._card(col["inner"], c, show_dept)
+            if len(cards) > limit:
+                ttk.Button(col["inner"], text="Show %d more  (%d not shown)" % (min(PAGE, len(cards) - limit),
+                                                                              len(cards) - limit),
+                           command=lambda k=key, n=limit: self._more(k, n)).pack(fill="x", pady=6)
+
+    def _more(self, key, shown):
+        self._shown[key] = shown + PAGE
+        self._draw(force=True)
 
     def _card(self, parent, c, show_dept):
         late, soon, rush = c.get("late"), c.get("due_soon"), c.get("rush")
