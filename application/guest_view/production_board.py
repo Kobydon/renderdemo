@@ -16,7 +16,10 @@ ONE new table (created by the existing db.create_all(); no existing columns chan
     production_job_meta   due date and Rush flag per order and department
 
 Routes (all under /guest):
-    GET  /production_board?dept=digital_printing&days=45      dept may be "all" for managers
+    GET  /production_board?dept=digital_printing&days=45      dept may be "all" for managers and givers;
+                                                              days may be "today" (or 0) for today's jobs only
+Givers can VIEW every department's board (to see what is coming to Dispatch) but cannot move cards
+or change due dates.
     POST /production_board/move   {order_id, dept, to: "in_progress" | "printed" | "ready"}
     PUT  /production_board/meta   {order_id, dept, due_at: "2026-12-20T15:00" | "", rush: true/false}
 """
@@ -39,6 +42,7 @@ DEPTS = {   # role / item family -> (label, contain_ column, working_on_ column)
 }
 MANAGERS = {"admin", "superadmin", "receptionist", "support", "auditor", "accountant"}
 CAN_MOVE_ALL = {"admin", "superadmin", "support"}
+GIVERS = {"givers", "giver"}                      # view only
 STAGES = ["new", "in_progress", "printed", "ready"]
 READY = {"ready for pickup", "ready", "in_delivery"}
 FILE_KEYS = ("file", "files", "file_data", "attachment", "attachments", "image", "images", "artwork", "data")
@@ -144,7 +148,7 @@ def _card(order, dept, mine, stage, meta):
 def _allowed_depts(role):
     if role in DEPTS:
         return [role]
-    if role in MANAGERS:
+    if role in MANAGERS or role in GIVERS:
         return list(DEPTS)
     return []
 
@@ -156,19 +160,23 @@ def production_board():
         user, role = _me()
         allowed = _allowed_depts(role)
         if not allowed:
-            return jsonify({"error": "The production board is for the printing departments and managers"}), 403
+            return jsonify({"error": "The production board is for the printing departments, givers and managers"}), 403
         want = (request.args.get("dept") or "").strip().lower()
-        if want == "all" and len(allowed) > 1:
-            depts = allowed
+        if (want == "all" and len(allowed) > 1) or (not want and role in GIVERS):
+            depts = allowed                     # givers start on "All departments"
         elif want in allowed:
             depts = [want]
         else:
             depts = allowed[:1]
-        try:
-            days = max(1, min(180, int(request.args.get("days", 45))))
-        except ValueError:
-            days = 45
-        since = datetime.utcnow() - timedelta(days=days)
+        raw_days = (request.args.get("days") or "45").strip().lower()
+        if raw_days in ("today", "0"):          # only orders created today
+            since = datetime.combine(datetime.utcnow().date(), datetime.min.time())
+        else:
+            try:
+                days = max(1, min(180, int(raw_days)))
+            except ValueError:
+                days = 45
+            since = datetime.utcnow() - timedelta(days=days)
         cond = [getattr(HeldCart, DEPTS[d][1]) == "yes" for d in depts]
         orders = (HeldCart.query.filter(HeldCart.created_at >= since)
                   .filter(or_(*cond)).order_by(HeldCart.created_at.asc()).all())

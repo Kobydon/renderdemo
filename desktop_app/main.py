@@ -104,7 +104,7 @@ def _role_menu(api):
                     p, a, "My Payments", "/guest/get_customer_payments", kind="payments")),
                 ("", "Track Order", "track", S.TrackOrderScreen)] + me
     if api.has_role(*config.GIVER_ROLES):
-        return dispatch + [("", "Track Order", "track", S.TrackOrderScreen)] + me
+        return dispatch + board + [("", "Track Order", "track", S.TrackOrderScreen)] + me     # board: view only
     mine = [("Production", t, k, _queue(t, i, d, p, k)) for roles, t, k, i, d, p in PRODUCTION
             if api.has_role(*roles)]
     if mine:

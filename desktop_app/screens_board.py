@@ -5,6 +5,7 @@ warnings for late jobs. Drag a card onto the next column (or press its -> button
     New -> In progress = Accept job      In progress -> Printed = Confirm job
     Printed -> Ready   = Ready for delivery (the customer gets the usual SMS)
 Departments see their own board; admin and support can pick a department or "All departments".
+Givers see every department (view only). "Today" shows only orders created today.
 Server: /guest/production_board (production_board.py). Moving a card needs the internet.
 Python 3.7, standard library only.
 """
@@ -20,6 +21,8 @@ STAGES = [("new", "🆕  New", "#64748b"), ("in_progress", "🛠  In progress", 
 NEXT = {"new": "in_progress", "in_progress": "printed", "printed": "ready"}
 LABEL = {k: l.split("  ", 1)[1] for k, l, _ in STAGES}
 PATH = "/guest/production_board"
+DAYS = [("Today", "today"), ("Last 7 days", "7"), ("Last 14 days", "14"), ("Last 45 days", "45"),
+        ("Last 90 days", "90")]
 
 
 def _span(mins):
@@ -56,7 +59,7 @@ class ProductionBoardScreen(Screen):
         self.dept_box.bind("<<ComboboxSelected>>", lambda e: self.refresh())
         self.days = tk.StringVar(value="Last 45 days")
         days = ttk.Combobox(bar, textvariable=self.days, state="readonly", width=13,
-                            values=["Last 7 days", "Last 14 days", "Last 45 days", "Last 90 days"])
+                            values=[label for label, _ in DAYS])
         days.pack(side="left", padx=(12, 4))
         days.bind("<<ComboboxSelected>>", lambda e: self.refresh())
         self.search = tk.StringVar()
@@ -124,8 +127,7 @@ class ProductionBoardScreen(Screen):
         return "all" if name == "All departments" else ""
 
     def refresh(self, quiet=False):
-        days = (self.days.get().split() or ["", "45"])[1]
-        q = {"days": days}
+        q = {"days": dict(DAYS).get(self.days.get(), "45")}
         if self._dept_key():
             q["dept"] = self._dept_key()
         path = PATH + "?" + urllib.parse.urlencode(q)
@@ -137,6 +139,10 @@ class ProductionBoardScreen(Screen):
                 return
             self.data = res
             self.can_move = bool(res.get("can_move"))
+            self.hint.config(text="Drag a card onto the next column, or press its → button.  📌 = Rush,  🕒 = set a "
+                                  "due date." if self.can_move else
+                                  "👀 View only: see what each department is working on and what is coming to "
+                                  "Dispatch. The departments move the cards.")
             labels = [d["label"] for d in res.get("depts", [])]
             if res.get("can_all"):
                 self.dept_box.configure(values=["All departments"] + labels)
