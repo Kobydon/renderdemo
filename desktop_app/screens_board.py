@@ -242,7 +242,7 @@ class ProductionBoardScreen(Screen):
                  anchor="w").pack(fill="x")
         for it in (c.get("items") or [])[:6]:
             txt = "• %s × %s" % (it.get("qty"), it.get("name"))
-            if it.get("size"):
+            if isinstance(it.get("size"), str) and it.get("size"):     # older servers sent the raw measurement
                 txt += "  ·  %s" % it.get("size")
             tk.Label(f, text=txt, bg=bg, anchor="w", justify="left", wraplength=220).pack(fill="x")
         due = due_text(c)

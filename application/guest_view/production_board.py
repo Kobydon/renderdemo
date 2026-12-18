@@ -85,7 +85,9 @@ SELECT h.id, (
   SELECT json_agg(json_build_object(
            'family', e->>'family', 'confirmed', e->'confirmed',
            'name', COALESCE(e->>'name', e->>'item_name'), 'qty', COALESCE(e->'qty', e->'quantity'),
-           'description', left(e->>'description', 160), 'size', COALESCE(e->'size', e->'measurement')))
+           'description', left(e->>'description', 160), 'size', e->'size', 'measurement', e->'measurement',
+           'measurementWidth', e->'measurementWidth', 'measurementHeight', e->'measurementHeight',
+           'measurementUnit', e->>'measurementUnit'))
   FROM json_array_elements(CASE WHEN {guard} json_typeof(h.items::json) = 'array'
                                 THEN h.items::json ELSE '[]'::json END) e
   WHERE json_typeof(e) = 'object') AS light
@@ -134,6 +136,31 @@ def _light_items(ids):
     if db.engine.dialect.name == "postgresql":
         return _pg_items(ids)
     return {oid: _slow_items(oid) for oid in ids}
+
+
+def _num(v):
+    try:
+        f = float(v)
+        return ("%d" % f) if f == int(f) else ("%g" % f)
+    except (TypeError, ValueError):
+        return str(v)
+
+
+def _size_text(it):
+    """Readable size, e.g. "24 × 36 inches". The measurement is saved as {width, height, unit, area},
+    which the pages would otherwise show as [object Object]."""
+    for m in (it.get("measurement"), it.get("size")):
+        if isinstance(m, dict):
+            w, h = m.get("width"), m.get("height")
+            if w and h:
+                return "%s × %s %s" % (_num(w), _num(h), m.get("unit") or it.get("measurementUnit") or "inches")
+    w, h = it.get("measurementWidth"), it.get("measurementHeight")
+    if w and h:
+        return "%s × %s %s" % (_num(w), _num(h), it.get("measurementUnit") or "inches")
+    s = it.get("size")
+    if isinstance(s, (str, int, float)) and not isinstance(s, bool) and str(s).strip():
+        return str(s).strip()[:60]
+    return ""
 
 
 def _state(v):
@@ -194,7 +221,7 @@ def _card(order, dept, mine, stage, meta):
         "items": [{"name": it.get("name") or it.get("item_name") or "Item",
                    "qty": it.get("qty") or it.get("quantity") or 1,
                    "description": (it.get("description") or "")[:160],
-                   "size": it.get("size") or it.get("measurement") or "",
+                   "size": _size_text(it),
                    "state": _state(it.get("confirmed"))} for it in (_light(i) for i in mine)],
         "note": (order.note or "")[:200],
         "balance": order.balance,
