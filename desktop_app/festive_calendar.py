@@ -2,7 +2,6 @@
 Which celebration to show on a given day (the website uses the same rules in festive-calendar.ts).
 
 Most important first:
-  6 Aug ............................ Happy Birthday to our developer
   1 Jan ............................ Happy New Year
   6 Mar ............................ Ghana Independence Day
   Eid al-Fitr (about 4 days) / Eid al-Adha (about 5 days)
@@ -18,9 +17,6 @@ so Eid is shown for a few days.
 Python 3.7, standard library only.
 """
 import datetime
-
-DEV_NAME = "Kevin"          # the developer's name on the 6 August birthday greeting
-DEV_BIRTHDAY = (8, 6)       # (month, day)
 
 
 def easter_sunday(year):
@@ -66,8 +62,6 @@ def theme_for(d=None):
     def t(theme, title, sub=""):
         return {"theme": theme, "title": title, "sub": sub}
 
-    if (m, day) == DEV_BIRTHDAY:
-        return t("birthday", "Happy Birthday, %s!" % DEV_NAME, "To our amazing developer \U0001F389")
     if (m, day) == (1, 1):
         return t("newyear", "Happy New Year %d!" % y, "Wishing you a prosperous year")
     if (m, day) == (3, 6):

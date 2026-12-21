@@ -1,16 +1,18 @@
 """
 Celebrations through the year for the desktop app (the website shows the same ones):
 Christmas (tree + Father Christmas), Easter, Ramadan, Eid, Ghana Month / Independence Day and the
-national days, Farmers' Day, New Year and the developer's birthday on 6 August.
+national days, Farmers' Day and New Year.
 Which one shows is decided by festive_calendar.theme_for(); the drawings are in festive_scenes.py.
 
 - Sign-in screen: a big animated card on the left with the greeting.
 - Main window: a small card at the bottom of the sidebar.
-Nothing shows on days without a celebration.
+Nothing shows on days without a celebration. The ✕ in its corner hides it on this computer until the
+celebration is over (remembered in festive_hidden.txt in the app's data folder).
 Python 3.7, standard library only.
 """
 import datetime
 import math
+import os
 import random
 import tkinter as tk
 
@@ -230,11 +232,66 @@ def today():
     return festive_calendar.theme_for(datetime.date.today())
 
 
+def _hide_file():
+    try:
+        from local_store import data_dir
+        return os.path.join(data_dir(), "festive_hidden.txt")
+    except Exception:
+        return None
+
+
+def _hide_key(t):
+    """The whole season (Easter's wording changes during it); Ghana days and the two Eids are months
+    apart, so those also carry the month. Same rule as the website."""
+    d = datetime.date.today()
+    key = "%s|%d" % (t["theme"], d.year)
+    return key + ("|%d" % d.month if t["theme"] in ("ghana", "eid") else "")
+
+
+def is_hidden(t):
+    path = _hide_file()
+    try:
+        with open(path, encoding="utf-8") as f:
+            return f.read().strip() == _hide_key(t)
+    except (OSError, TypeError):
+        return False
+
+
+def hide(t):
+    path = _hide_file()
+    try:
+        with open(path, "w", encoding="utf-8") as f:
+            f.write(_hide_key(t))
+    except (OSError, TypeError):
+        pass                    # could not save: hidden until the app is closed
+
+
+def _add_close(scene, t):
+    """A small ✕ in the card's top-right corner: hides it until the celebration is over."""
+    def close(e=None):
+        hide(t)
+        try:
+            scene.destroy()     # its animation stops by itself
+        except tk.TclError:
+            pass
+    x = tk.Label(scene, text="✕", bg="#0f172a", fg="white", cursor="hand2", font=("Segoe UI", 9, "bold"),
+                 padx=5, pady=0)
+    x.place(relx=1.0, x=-4, y=4, anchor="ne")
+    x.bind("<Button-1>", close)
+    x.bind("<Enter>", lambda e: x.config(bg="#dc2626"))
+    x.bind("<Leave>", lambda e: x.config(bg="#0f172a"))
+    return scene
+
+
 def login_scene(parent):
     """Big animated card for the sign-in screen (None on days with no celebration)."""
     t = today()
-    if not t:
+    if not t or is_hidden(t):
         return None
+    return _add_close(_login_scene(parent, t), t)
+
+
+def _login_scene(parent, t):
     if t["theme"] == "christmas":
         return christmas.ChristmasTree(parent, width=290, height=490, bg="#0f2b4a", size=300, tree_y=30,
                                        greeting=True, snow=45, sky=("#0b1f38", "#1d4e7e"), santa=(8, 282, 478, 120))
@@ -245,8 +302,12 @@ def login_scene(parent):
 def sidebar_scene(parent, bg):
     """Small animated card for the bottom of the sidebar (None on days with no celebration)."""
     t = today()
-    if not t:
+    if not t or is_hidden(t):
         return None
+    return _add_close(_sidebar_scene(parent, bg, t), t)
+
+
+def _sidebar_scene(parent, bg, t):
     if t["theme"] == "christmas":
         return christmas.ChristmasTree(parent, width=232, height=130, bg=bg, size=110, tree_x=2, snow=14,
                                        santa=(86, 230, 124, 62))

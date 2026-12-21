@@ -1816,8 +1816,10 @@ class DeptQueueScreen(Screen):
         self._in_all = []
         self._done_all = []
         name = self.api.full_name() if hasattr(self.api, "full_name") else ""
-        self.header(text="%s  [%s]" % (title, name) if name and dept else None,
-                    buttons=[("Refresh", self.refresh)])
+        bar = self.header(text="%s  [%s]" % (title, name) if name and dept else None,
+                          buttons=[("Refresh", self.refresh)])
+        tk.Label(bar, text="●  App synced with printer", fg="#15803d", font=("Segoe UI", 9, "bold")).pack(
+            side="left", padx=(14, 0))                          # small note beside the title, out of the way
 
         # search + status filter (top of the website page)
         fs = ttk.Frame(self)

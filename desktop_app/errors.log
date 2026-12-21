@@ -916,3 +916,390 @@ Traceback (most recent call last):
 _tkinter.TclError: invalid command name ".!frame2.!shell2.!frame2.!frame4.!frame2.!chatscreen.!frame.!frame.!radiobutton"
 
 ----------------------------------------------------------------------
+2026-12-18 21:28:08  loading data
+Traceback (most recent call last):
+  File "C:\Users\User\Desktop\renderdemo\desktop_app\api_client.py", line 152, in _http_fast
+    resp = conn.getresponse()
+  File "C:\Users\User\AppData\Local\Programs\Python\Python37\lib\http\client.py", line 1354, in getresponse
+    response.begin()
+  File "C:\Users\User\AppData\Local\Programs\Python\Python37\lib\http\client.py", line 306, in begin
+    version, status, reason = self._read_status()
+  File "C:\Users\User\AppData\Local\Programs\Python\Python37\lib\http\client.py", line 267, in _read_status
+    line = str(self.fp.readline(_MAXLINE + 1), "iso-8859-1")
+  File "C:\Users\User\AppData\Local\Programs\Python\Python37\lib\socket.py", line 589, in readinto
+    return self._sock.recv_into(b)
+  File "C:\Users\User\AppData\Local\Programs\Python\Python37\lib\ssl.py", line 1071, in recv_into
+    return self.read(nbytes, buffer)
+  File "C:\Users\User\AppData\Local\Programs\Python\Python37\lib\ssl.py", line 929, in read
+    return self._sslobj.read(len, buffer)
+ConnectionResetError: [WinError 10054] An existing connection was forcibly closed by the remote host
+
+During handling of the above exception, another exception occurred:
+
+Traceback (most recent call last):
+  File "main.py", line 226, in worker
+    res = func()
+  File "C:\Users\User\Desktop\renderdemo\desktop_app\calls.py", line 343, in <lambda>
+    self.app.run_bg(lambda: api._http("GET", UPDATES), self._got, self._failed, msg="")
+  File "C:\Users\User\Desktop\renderdemo\desktop_app\api_client.py", line 184, in _http
+    headers, timeout or config.REQUEST_TIMEOUT)
+  File "C:\Users\User\Desktop\renderdemo\desktop_app\api_client.py", line 163, in _http_fast
+    raise NotSent("No internet connection (%s)" % e)
+api_client.NotSent: No internet connection ([WinError 10054] An existing connection was forcibly closed by the remote host)
+
+----------------------------------------------------------------------
+2026-12-19 06:08:45  loading data
+Traceback (most recent call last):
+  File "C:\Users\User\Desktop\renderdemo\desktop_app\api_client.py", line 151, in _http_fast
+    conn.request(method, url_path, body=body, headers=headers)
+  File "C:\Users\User\AppData\Local\Programs\Python\Python37\lib\http\client.py", line 1262, in request
+    self._send_request(method, url, body, headers, encode_chunked)
+  File "C:\Users\User\AppData\Local\Programs\Python\Python37\lib\http\client.py", line 1308, in _send_request
+    self.endheaders(body, encode_chunked=encode_chunked)
+  File "C:\Users\User\AppData\Local\Programs\Python\Python37\lib\http\client.py", line 1257, in endheaders
+    self._send_output(message_body, encode_chunked=encode_chunked)
+  File "C:\Users\User\AppData\Local\Programs\Python\Python37\lib\http\client.py", line 1028, in _send_output
+    self.send(msg)
+  File "C:\Users\User\AppData\Local\Programs\Python\Python37\lib\http\client.py", line 968, in send
+    self.connect()
+  File "C:\Users\User\AppData\Local\Programs\Python\Python37\lib\http\client.py", line 1432, in connect
+    server_hostname=server_hostname)
+  File "C:\Users\User\AppData\Local\Programs\Python\Python37\lib\ssl.py", line 423, in wrap_socket
+    session=session
+  File "C:\Users\User\AppData\Local\Programs\Python\Python37\lib\ssl.py", line 870, in _create
+    self.do_handshake()
+  File "C:\Users\User\AppData\Local\Programs\Python\Python37\lib\ssl.py", line 1139, in do_handshake
+    self._sslobj.do_handshake()
+socket.timeout: _ssl.c:1074: The handshake operation timed out
+
+During handling of the above exception, another exception occurred:
+
+Traceback (most recent call last):
+  File "main.py", line 226, in worker
+    res = func()
+  File "C:\Users\User\Desktop\renderdemo\desktop_app\calls.py", line 343, in <lambda>
+    self.app.run_bg(lambda: api._http("GET", UPDATES), self._got, self._failed, msg="")
+  File "C:\Users\User\Desktop\renderdemo\desktop_app\api_client.py", line 184, in _http
+    headers, timeout or config.REQUEST_TIMEOUT)
+  File "C:\Users\User\Desktop\renderdemo\desktop_app\api_client.py", line 163, in _http_fast
+    raise NotSent("No internet connection (%s)" % e)
+api_client.NotSent: No internet connection (_ssl.c:1074: The handshake operation timed out)
+
+----------------------------------------------------------------------
+2026-12-19 08:42:55  loading data
+Traceback (most recent call last):
+  File "C:\Users\User\Desktop\renderdemo\desktop_app\api_client.py", line 152, in _http_fast
+    resp = conn.getresponse()
+  File "C:\Users\User\AppData\Local\Programs\Python\Python37\lib\http\client.py", line 1354, in getresponse
+    response.begin()
+  File "C:\Users\User\AppData\Local\Programs\Python\Python37\lib\http\client.py", line 306, in begin
+    version, status, reason = self._read_status()
+  File "C:\Users\User\AppData\Local\Programs\Python\Python37\lib\http\client.py", line 267, in _read_status
+    line = str(self.fp.readline(_MAXLINE + 1), "iso-8859-1")
+  File "C:\Users\User\AppData\Local\Programs\Python\Python37\lib\socket.py", line 589, in readinto
+    return self._sock.recv_into(b)
+  File "C:\Users\User\AppData\Local\Programs\Python\Python37\lib\ssl.py", line 1071, in recv_into
+    return self.read(nbytes, buffer)
+  File "C:\Users\User\AppData\Local\Programs\Python\Python37\lib\ssl.py", line 929, in read
+    return self._sslobj.read(len, buffer)
+ConnectionResetError: [WinError 10054] An existing connection was forcibly closed by the remote host
+
+During handling of the above exception, another exception occurred:
+
+Traceback (most recent call last):
+  File "main.py", line 226, in worker
+    res = func()
+  File "C:\Users\User\Desktop\renderdemo\desktop_app\calls.py", line 343, in <lambda>
+    self.app.run_bg(lambda: api._http("GET", UPDATES), self._got, self._failed, msg="")
+  File "C:\Users\User\Desktop\renderdemo\desktop_app\api_client.py", line 184, in _http
+    headers, timeout or config.REQUEST_TIMEOUT)
+  File "C:\Users\User\Desktop\renderdemo\desktop_app\api_client.py", line 163, in _http_fast
+    raise NotSent("No internet connection (%s)" % e)
+api_client.NotSent: No internet connection ([WinError 10054] An existing connection was forcibly closed by the remote host)
+
+----------------------------------------------------------------------
+2026-12-19 09:09:02  loading data
+Traceback (most recent call last):
+  File "C:\Users\User\Desktop\renderdemo\desktop_app\api_client.py", line 152, in _http_fast
+    resp = conn.getresponse()
+  File "C:\Users\User\AppData\Local\Programs\Python\Python37\lib\http\client.py", line 1354, in getresponse
+    response.begin()
+  File "C:\Users\User\AppData\Local\Programs\Python\Python37\lib\http\client.py", line 306, in begin
+    version, status, reason = self._read_status()
+  File "C:\Users\User\AppData\Local\Programs\Python\Python37\lib\http\client.py", line 267, in _read_status
+    line = str(self.fp.readline(_MAXLINE + 1), "iso-8859-1")
+  File "C:\Users\User\AppData\Local\Programs\Python\Python37\lib\socket.py", line 589, in readinto
+    return self._sock.recv_into(b)
+  File "C:\Users\User\AppData\Local\Programs\Python\Python37\lib\ssl.py", line 1071, in recv_into
+    return self.read(nbytes, buffer)
+  File "C:\Users\User\AppData\Local\Programs\Python\Python37\lib\ssl.py", line 929, in read
+    return self._sslobj.read(len, buffer)
+ConnectionResetError: [WinError 10054] An existing connection was forcibly closed by the remote host
+
+During handling of the above exception, another exception occurred:
+
+Traceback (most recent call last):
+  File "main.py", line 226, in worker
+    res = func()
+  File "C:\Users\User\Desktop\renderdemo\desktop_app\calls.py", line 343, in <lambda>
+    self.app.run_bg(lambda: api._http("GET", UPDATES), self._got, self._failed, msg="")
+  File "C:\Users\User\Desktop\renderdemo\desktop_app\api_client.py", line 184, in _http
+    headers, timeout or config.REQUEST_TIMEOUT)
+  File "C:\Users\User\Desktop\renderdemo\desktop_app\api_client.py", line 163, in _http_fast
+    raise NotSent("No internet connection (%s)" % e)
+api_client.NotSent: No internet connection ([WinError 10054] An existing connection was forcibly closed by the remote host)
+
+----------------------------------------------------------------------
+2026-12-19 20:06:18  loading data
+Traceback (most recent call last):
+  File "C:\Users\User\Desktop\renderdemo\desktop_app\api_client.py", line 152, in _http_fast
+    resp = conn.getresponse()
+  File "C:\Users\User\AppData\Local\Programs\Python\Python37\lib\http\client.py", line 1354, in getresponse
+    response.begin()
+  File "C:\Users\User\AppData\Local\Programs\Python\Python37\lib\http\client.py", line 306, in begin
+    version, status, reason = self._read_status()
+  File "C:\Users\User\AppData\Local\Programs\Python\Python37\lib\http\client.py", line 275, in _read_status
+    raise RemoteDisconnected("Remote end closed connection without"
+http.client.RemoteDisconnected: Remote end closed connection without response
+
+During handling of the above exception, another exception occurred:
+
+Traceback (most recent call last):
+  File "main.py", line 226, in worker
+    res = func()
+  File "C:\Users\User\Desktop\renderdemo\desktop_app\calls.py", line 343, in <lambda>
+    self.app.run_bg(lambda: api._http("GET", UPDATES), self._got, self._failed, msg="")
+  File "C:\Users\User\Desktop\renderdemo\desktop_app\api_client.py", line 184, in _http
+    headers, timeout or config.REQUEST_TIMEOUT)
+  File "C:\Users\User\Desktop\renderdemo\desktop_app\api_client.py", line 163, in _http_fast
+    raise NotSent("No internet connection (%s)" % e)
+api_client.NotSent: No internet connection (Remote end closed connection without response)
+
+----------------------------------------------------------------------
+2026-12-19 20:09:37  loading data
+Traceback (most recent call last):
+  File "C:\Users\User\Desktop\renderdemo\desktop_app\api_client.py", line 151, in _http_fast
+    conn.request(method, url_path, body=body, headers=headers)
+  File "C:\Users\User\AppData\Local\Programs\Python\Python37\lib\http\client.py", line 1262, in request
+    self._send_request(method, url, body, headers, encode_chunked)
+  File "C:\Users\User\AppData\Local\Programs\Python\Python37\lib\http\client.py", line 1308, in _send_request
+    self.endheaders(body, encode_chunked=encode_chunked)
+  File "C:\Users\User\AppData\Local\Programs\Python\Python37\lib\http\client.py", line 1257, in endheaders
+    self._send_output(message_body, encode_chunked=encode_chunked)
+  File "C:\Users\User\AppData\Local\Programs\Python\Python37\lib\http\client.py", line 1028, in _send_output
+    self.send(msg)
+  File "C:\Users\User\AppData\Local\Programs\Python\Python37\lib\http\client.py", line 968, in send
+    self.connect()
+  File "C:\Users\User\AppData\Local\Programs\Python\Python37\lib\http\client.py", line 1432, in connect
+    server_hostname=server_hostname)
+  File "C:\Users\User\AppData\Local\Programs\Python\Python37\lib\ssl.py", line 423, in wrap_socket
+    session=session
+  File "C:\Users\User\AppData\Local\Programs\Python\Python37\lib\ssl.py", line 870, in _create
+    self.do_handshake()
+  File "C:\Users\User\AppData\Local\Programs\Python\Python37\lib\ssl.py", line 1139, in do_handshake
+    self._sslobj.do_handshake()
+socket.timeout: _ssl.c:1074: The handshake operation timed out
+
+During handling of the above exception, another exception occurred:
+
+Traceback (most recent call last):
+  File "main.py", line 226, in worker
+    res = func()
+  File "C:\Users\User\Desktop\renderdemo\desktop_app\calls.py", line 343, in <lambda>
+    self.app.run_bg(lambda: api._http("GET", UPDATES), self._got, self._failed, msg="")
+  File "C:\Users\User\Desktop\renderdemo\desktop_app\api_client.py", line 184, in _http
+    headers, timeout or config.REQUEST_TIMEOUT)
+  File "C:\Users\User\Desktop\renderdemo\desktop_app\api_client.py", line 163, in _http_fast
+    raise NotSent("No internet connection (%s)" % e)
+api_client.NotSent: No internet connection (_ssl.c:1074: The handshake operation timed out)
+
+----------------------------------------------------------------------
+2026-12-19 20:16:41  loading data
+Traceback (most recent call last):
+  File "C:\Users\User\Desktop\renderdemo\desktop_app\api_client.py", line 151, in _http_fast
+    conn.request(method, url_path, body=body, headers=headers)
+  File "C:\Users\User\AppData\Local\Programs\Python\Python37\lib\http\client.py", line 1262, in request
+    self._send_request(method, url, body, headers, encode_chunked)
+  File "C:\Users\User\AppData\Local\Programs\Python\Python37\lib\http\client.py", line 1308, in _send_request
+    self.endheaders(body, encode_chunked=encode_chunked)
+  File "C:\Users\User\AppData\Local\Programs\Python\Python37\lib\http\client.py", line 1257, in endheaders
+    self._send_output(message_body, encode_chunked=encode_chunked)
+  File "C:\Users\User\AppData\Local\Programs\Python\Python37\lib\http\client.py", line 1028, in _send_output
+    self.send(msg)
+  File "C:\Users\User\AppData\Local\Programs\Python\Python37\lib\http\client.py", line 968, in send
+    self.connect()
+  File "C:\Users\User\AppData\Local\Programs\Python\Python37\lib\http\client.py", line 1432, in connect
+    server_hostname=server_hostname)
+  File "C:\Users\User\AppData\Local\Programs\Python\Python37\lib\ssl.py", line 423, in wrap_socket
+    session=session
+  File "C:\Users\User\AppData\Local\Programs\Python\Python37\lib\ssl.py", line 870, in _create
+    self.do_handshake()
+  File "C:\Users\User\AppData\Local\Programs\Python\Python37\lib\ssl.py", line 1139, in do_handshake
+    self._sslobj.do_handshake()
+ConnectionResetError: [WinError 10054] An existing connection was forcibly closed by the remote host
+
+During handling of the above exception, another exception occurred:
+
+Traceback (most recent call last):
+  File "main.py", line 226, in worker
+    res = func()
+  File "C:\Users\User\Desktop\renderdemo\desktop_app\calls.py", line 343, in <lambda>
+    self.app.run_bg(lambda: api._http("GET", UPDATES), self._got, self._failed, msg="")
+  File "C:\Users\User\Desktop\renderdemo\desktop_app\api_client.py", line 184, in _http
+    headers, timeout or config.REQUEST_TIMEOUT)
+  File "C:\Users\User\Desktop\renderdemo\desktop_app\api_client.py", line 163, in _http_fast
+    raise NotSent("No internet connection (%s)" % e)
+api_client.NotSent: No internet connection ([WinError 10054] An existing connection was forcibly closed by the remote host)
+
+----------------------------------------------------------------------
+2026-12-19 20:19:19  loading data
+Traceback (most recent call last):
+  File "C:\Users\User\Desktop\renderdemo\desktop_app\api_client.py", line 151, in _http_fast
+    conn.request(method, url_path, body=body, headers=headers)
+  File "C:\Users\User\AppData\Local\Programs\Python\Python37\lib\http\client.py", line 1262, in request
+    self._send_request(method, url, body, headers, encode_chunked)
+  File "C:\Users\User\AppData\Local\Programs\Python\Python37\lib\http\client.py", line 1308, in _send_request
+    self.endheaders(body, encode_chunked=encode_chunked)
+  File "C:\Users\User\AppData\Local\Programs\Python\Python37\lib\http\client.py", line 1257, in endheaders
+    self._send_output(message_body, encode_chunked=encode_chunked)
+  File "C:\Users\User\AppData\Local\Programs\Python\Python37\lib\http\client.py", line 1028, in _send_output
+    self.send(msg)
+  File "C:\Users\User\AppData\Local\Programs\Python\Python37\lib\http\client.py", line 968, in send
+    self.connect()
+  File "C:\Users\User\AppData\Local\Programs\Python\Python37\lib\http\client.py", line 1424, in connect
+    super().connect()
+  File "C:\Users\User\AppData\Local\Programs\Python\Python37\lib\http\client.py", line 940, in connect
+    (self.host,self.port), self.timeout, self.source_address)
+  File "C:\Users\User\AppData\Local\Programs\Python\Python37\lib\socket.py", line 728, in create_connection
+    raise err
+  File "C:\Users\User\AppData\Local\Programs\Python\Python37\lib\socket.py", line 716, in create_connection
+    sock.connect(sa)
+OSError: [WinError 10065] A socket operation was attempted to an unreachable host
+
+During handling of the above exception, another exception occurred:
+
+Traceback (most recent call last):
+  File "main.py", line 226, in worker
+    res = func()
+  File "C:\Users\User\Desktop\renderdemo\desktop_app\calls.py", line 343, in <lambda>
+    self.app.run_bg(lambda: api._http("GET", UPDATES), self._got, self._failed, msg="")
+  File "C:\Users\User\Desktop\renderdemo\desktop_app\api_client.py", line 184, in _http
+    headers, timeout or config.REQUEST_TIMEOUT)
+  File "C:\Users\User\Desktop\renderdemo\desktop_app\api_client.py", line 163, in _http_fast
+    raise NotSent("No internet connection (%s)" % e)
+api_client.NotSent: No internet connection ([WinError 10065] A socket operation was attempted to an unreachable host)
+
+----------------------------------------------------------------------
+2026-12-19 22:22:48  loading data
+Traceback (most recent call last):
+  File "C:\Users\User\Desktop\renderdemo\desktop_app\api_client.py", line 152, in _http_fast
+    resp = conn.getresponse()
+  File "C:\Users\User\AppData\Local\Programs\Python\Python37\lib\http\client.py", line 1354, in getresponse
+    response.begin()
+  File "C:\Users\User\AppData\Local\Programs\Python\Python37\lib\http\client.py", line 306, in begin
+    version, status, reason = self._read_status()
+  File "C:\Users\User\AppData\Local\Programs\Python\Python37\lib\http\client.py", line 267, in _read_status
+    line = str(self.fp.readline(_MAXLINE + 1), "iso-8859-1")
+  File "C:\Users\User\AppData\Local\Programs\Python\Python37\lib\socket.py", line 589, in readinto
+    return self._sock.recv_into(b)
+  File "C:\Users\User\AppData\Local\Programs\Python\Python37\lib\ssl.py", line 1071, in recv_into
+    return self.read(nbytes, buffer)
+  File "C:\Users\User\AppData\Local\Programs\Python\Python37\lib\ssl.py", line 929, in read
+    return self._sslobj.read(len, buffer)
+ConnectionResetError: [WinError 10054] An existing connection was forcibly closed by the remote host
+
+During handling of the above exception, another exception occurred:
+
+Traceback (most recent call last):
+  File "main.py", line 226, in worker
+    res = func()
+  File "C:\Users\User\Desktop\renderdemo\desktop_app\calls.py", line 343, in <lambda>
+    self.app.run_bg(lambda: api._http("GET", UPDATES), self._got, self._failed, msg="")
+  File "C:\Users\User\Desktop\renderdemo\desktop_app\api_client.py", line 184, in _http
+    headers, timeout or config.REQUEST_TIMEOUT)
+  File "C:\Users\User\Desktop\renderdemo\desktop_app\api_client.py", line 163, in _http_fast
+    raise NotSent("No internet connection (%s)" % e)
+api_client.NotSent: No internet connection ([WinError 10054] An existing connection was forcibly closed by the remote host)
+
+----------------------------------------------------------------------
+2026-12-21 18:00:35  loading data
+Traceback (most recent call last):
+  File "main.py", line 226, in worker
+    res = func()
+  File "C:\Users\User\Desktop\renderdemo\desktop_app\calls.py", line 343, in <lambda>
+    self.app.run_bg(lambda: api._http("GET", UPDATES), self._got, self._failed, msg="")
+  File "C:\Users\User\Desktop\renderdemo\desktop_app\api_client.py", line 189, in _http
+    raise AuthError(msg or "Not authorized", status)
+api_client.AuthError: ExpiredAccessError
+
+----------------------------------------------------------------------
+2026-12-21 18:02:21  loading data
+Traceback (most recent call last):
+  File "main.py", line 226, in worker
+    res = func()
+  File "C:\Users\User\Desktop\renderdemo\desktop_app\screens_chat.py", line 1398, in fetch
+    people = api.get(CHAT + "/users/online")
+  File "C:\Users\User\Desktop\renderdemo\desktop_app\api_client.py", line 321, in get
+    return self.call("GET", path, **kw)
+  File "C:\Users\User\Desktop\renderdemo\desktop_app\api_client.py", line 252, in call
+    res = self._http(method, path, data, auth, timeout)
+  File "C:\Users\User\Desktop\renderdemo\desktop_app\api_client.py", line 189, in _http
+    raise AuthError(msg or "Not authorized", status)
+api_client.AuthError: ExpiredAccessError
+
+----------------------------------------------------------------------
+2026-12-21 18:02:23  loading data
+Traceback (most recent call last):
+  File "main.py", line 226, in worker
+    res = func()
+  File "C:\Users\User\Desktop\renderdemo\desktop_app\screens_chat.py", line 1398, in fetch
+    people = api.get(CHAT + "/users/online")
+  File "C:\Users\User\Desktop\renderdemo\desktop_app\api_client.py", line 321, in get
+    return self.call("GET", path, **kw)
+  File "C:\Users\User\Desktop\renderdemo\desktop_app\api_client.py", line 252, in call
+    res = self._http(method, path, data, auth, timeout)
+  File "C:\Users\User\Desktop\renderdemo\desktop_app\api_client.py", line 189, in _http
+    raise AuthError(msg or "Not authorized", status)
+api_client.AuthError: ExpiredAccessError
+
+----------------------------------------------------------------------
+2026-12-21 18:02:36  loading data
+Traceback (most recent call last):
+  File "main.py", line 226, in worker
+    res = func()
+  File "C:\Users\User\Desktop\renderdemo\desktop_app\screens_chat.py", line 1398, in fetch
+    people = api.get(CHAT + "/users/online")
+  File "C:\Users\User\Desktop\renderdemo\desktop_app\api_client.py", line 321, in get
+    return self.call("GET", path, **kw)
+  File "C:\Users\User\Desktop\renderdemo\desktop_app\api_client.py", line 252, in call
+    res = self._http(method, path, data, auth, timeout)
+  File "C:\Users\User\Desktop\renderdemo\desktop_app\api_client.py", line 189, in _http
+    raise AuthError(msg or "Not authorized", status)
+api_client.AuthError: ExpiredAccessError
+
+----------------------------------------------------------------------
+2026-12-21 18:02:36  button / window event
+Traceback (most recent call last):
+  File "C:\Users\User\AppData\Local\Programs\Python\Python37\lib\tkinter\__init__.py", line 1705, in __call__
+    return self.func(*args)
+  File "C:\Users\User\AppData\Local\Programs\Python\Python37\lib\tkinter\__init__.py", line 749, in callit
+    func(*args)
+  File "main.py", line 247, in _poll_queue
+    self.handle_error(err, on_err)
+  File "main.py", line 273, in handle_error
+    self.ask_relogin()
+  File "main.py", line 369, in ask_relogin
+    "%s to continue syncing:" % self.api.username(), show="•", parent=self)
+  File "C:\Users\User\AppData\Local\Programs\Python\Python37\lib\tkinter\simpledialog.py", line 392, in askstring
+    d = _QueryString(title, prompt, **kw)
+  File "C:\Users\User\AppData\Local\Programs\Python\Python37\lib\tkinter\simpledialog.py", line 370, in __init__
+    _QueryDialog.__init__(self, *args, **kw)
+  File "C:\Users\User\AppData\Local\Programs\Python\Python37\lib\tkinter\simpledialog.py", line 271, in __init__
+    Dialog.__init__(self, parent, title)
+  File "C:\Users\User\AppData\Local\Programs\Python\Python37\lib\tkinter\simpledialog.py", line 167, in __init__
+    self.wait_visibility()
+  File "C:\Users\User\AppData\Local\Programs\Python\Python37\lib\tkinter\__init__.py", line 650, in wait_visibility
+    self.tk.call('tkwait', 'visibility', window._w)
+_tkinter.TclError: window ".!_querystring4" was deleted before its visibility changed
+
+----------------------------------------------------------------------

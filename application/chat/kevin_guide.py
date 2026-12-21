@@ -245,9 +245,12 @@ TOPICS = [
          answer="Run the AssempaFie Graphics setup file on the Windows computer and open the app from the Start menu "
                 "or desktop icon. Ask your admin for the latest setup file when there is an update."),
     dict(id="decorations", who="all", title="Holiday decorations",
-         keys=["christmas", "tree", "santa", "easter", "eid", "ramadan", "decoration", "birthday", "ghana month"],
+         keys=["christmas", "tree", "santa", "easter", "eid", "ramadan", "decoration", "ghana month",
+               "hide decoration", "remove decoration", "remove the tree", "hide the tree"],
          answer="The app shows a small celebration on special days (Christmas, Easter, Ramadan and Eid, Ghana Month "
-                "and national days, Farmers' Day, New Year). It changes by itself and does not affect your work."),
+                "and national days, Farmers' Day, New Year). It changes by itself and does not affect your work. "
+                "To remove it, press the small ✕ on it: it stays hidden on that computer or phone until the "
+                "celebration ends."),
 ]
 
 GREETINGS = {"hi", "hello", "hey", "hy", "good morning", "good afternoon", "good evening", "morning", "yo",
