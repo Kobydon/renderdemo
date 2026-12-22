@@ -4141,3 +4141,118 @@ Traceback (most recent call last):
 api_client.NotSent: No internet connection ([WinError 10054] An existing connection was forcibly closed by the remote host)
 
 ----------------------------------------------------------------------
+2026-12-22 16:31:19  loading data
+Traceback (most recent call last):
+  File "C:\Users\User\Desktop\renderdemo\desktop_app\api_client.py", line 151, in _http_fast
+    conn.request(method, url_path, body=body, headers=headers)
+    ~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\User\AppData\Local\Programs\Python\Python313\Lib\http\client.py", line 1386, in request
+    self._send_request(method, url, body, headers, encode_chunked)
+    ~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\User\AppData\Local\Programs\Python\Python313\Lib\http\client.py", line 1432, in _send_request
+    self.endheaders(body, encode_chunked=encode_chunked)
+    ~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\User\AppData\Local\Programs\Python\Python313\Lib\http\client.py", line 1381, in endheaders
+    self._send_output(message_body, encode_chunked=encode_chunked)
+    ~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\User\AppData\Local\Programs\Python\Python313\Lib\http\client.py", line 1141, in _send_output
+    self.send(msg)
+    ~~~~~~~~~^^^^^
+  File "C:\Users\User\AppData\Local\Programs\Python\Python313\Lib\http\client.py", line 1085, in send
+    self.connect()
+    ~~~~~~~~~~~~^^
+  File "C:\Users\User\AppData\Local\Programs\Python\Python313\Lib\http\client.py", line 1527, in connect
+    self.sock = self._context.wrap_socket(self.sock,
+                ~~~~~~~~~~~~~~~~~~~~~~~~~^^^^^^^^^^^
+                                          server_hostname=server_hostname)
+                                          ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\User\AppData\Local\Programs\Python\Python313\Lib\ssl.py", line 469, in wrap_socket
+    return self.sslsocket_class._create(
+           ~~~~~~~~~~~~~~~~~~~~~~~~~~~~^
+        sock=sock,
+        ^^^^^^^^^^
+    ...<5 lines>...
+        session=session
+        ^^^^^^^^^^^^^^^
+    )
+    ^
+  File "C:\Users\User\AppData\Local\Programs\Python\Python313\Lib\ssl.py", line 1087, in _create
+    self.do_handshake()
+    ~~~~~~~~~~~~~~~~~^^
+  File "C:\Users\User\AppData\Local\Programs\Python\Python313\Lib\ssl.py", line 1383, in do_handshake
+    self._sslobj.do_handshake()
+    ~~~~~~~~~~~~~~~~~~~~~~~~~^^
+ConnectionResetError: [WinError 10054] An existing connection was forcibly closed by the remote host
+
+During handling of the above exception, another exception occurred:
+
+Traceback (most recent call last):
+  File "C:\Users\User\Desktop\renderdemo\desktop_app\main.py", line 225, in worker
+    res = func()
+  File "C:\Users\User\Desktop\renderdemo\desktop_app\calls.py", line 343, in <lambda>
+    self.app.run_bg(lambda: api._http("GET", UPDATES), self._got, self._failed, msg="")
+                            ~~~~~~~~~^^^^^^^^^^^^^^^^
+  File "C:\Users\User\Desktop\renderdemo\desktop_app\api_client.py", line 183, in _http
+    status, text = self._http_fast(method, path if path.startswith("/") else "/" + path, body,
+                   ~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+                                   headers, timeout or config.REQUEST_TIMEOUT)
+                                   ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\User\Desktop\renderdemo\desktop_app\api_client.py", line 163, in _http_fast
+    raise NotSent("No internet connection (%s)" % e)
+api_client.NotSent: No internet connection ([WinError 10054] An existing connection was forcibly closed by the remote host)
+
+----------------------------------------------------------------------
+2026-12-22 16:32:22  loading data
+Traceback (most recent call last):
+  File "C:\Users\User\Desktop\renderdemo\desktop_app\api_client.py", line 153, in _http_fast
+    raw = resp.read()
+  File "C:\Users\User\AppData\Local\Programs\Python\Python313\Lib\http\client.py", line 488, in read
+    return self._read_chunked(amt)
+           ~~~~~~~~~~~~~~~~~~^^^^^
+  File "C:\Users\User\AppData\Local\Programs\Python\Python313\Lib\http\client.py", line 627, in _read_chunked
+    value.append(self._safe_read(chunk_left))
+                 ~~~~~~~~~~~~~~~^^^^^^^^^^^^
+  File "C:\Users\User\AppData\Local\Programs\Python\Python313\Lib\http\client.py", line 667, in _safe_read
+    data = self.fp.read(cursize)
+  File "C:\Users\User\AppData\Local\Programs\Python\Python313\Lib\socket.py", line 723, in readinto
+    return self._sock.recv_into(b)
+           ~~~~~~~~~~~~~~~~~~~~^^^
+  File "C:\Users\User\AppData\Local\Programs\Python\Python313\Lib\ssl.py", line 1315, in recv_into
+    return self.read(nbytes, buffer)
+           ~~~~~~~~~^^^^^^^^^^^^^^^^
+  File "C:\Users\User\AppData\Local\Programs\Python\Python313\Lib\ssl.py", line 1149, in read
+    return self._sslobj.read(len, buffer)
+           ~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^
+TimeoutError: The read operation timed out
+
+During handling of the above exception, another exception occurred:
+
+Traceback (most recent call last):
+  File "C:\Users\User\Desktop\renderdemo\desktop_app\api_client.py", line 252, in call
+    res = self._http(method, path, data, auth, timeout)
+  File "C:\Users\User\Desktop\renderdemo\desktop_app\api_client.py", line 183, in _http
+    status, text = self._http_fast(method, path if path.startswith("/") else "/" + path, body,
+                   ~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+                                   headers, timeout or config.REQUEST_TIMEOUT)
+                                   ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\User\Desktop\renderdemo\desktop_app\api_client.py", line 163, in _http_fast
+    raise NotSent("No internet connection (%s)" % e)
+api_client.NotSent: No internet connection (The read operation timed out)
+
+During handling of the above exception, another exception occurred:
+
+Traceback (most recent call last):
+  File "C:\Users\User\Desktop\renderdemo\desktop_app\main.py", line 225, in worker
+    res = func()
+  File "C:\Users\User\Desktop\renderdemo\desktop_app\screens_sales.py", line 2286, in <lambda>
+    self.bg(lambda: api.get(self.processed), ok, msg="", err=err)
+                    ~~~~~~~^^^^^^^^^^^^^^^^
+  File "C:\Users\User\Desktop\renderdemo\desktop_app\api_client.py", line 321, in get
+    return self.call("GET", path, **kw)
+           ~~~~~~~~~^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\User\Desktop\renderdemo\desktop_app\api_client.py", line 259, in call
+    raise ApiError("You are offline and this information has not been saved on this "
+                   "computer yet. Open it once while online.")
+api_client.ApiError: You are offline and this information has not been saved on this computer yet. Open it once while online.
+
+----------------------------------------------------------------------

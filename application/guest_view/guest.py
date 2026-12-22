@@ -7876,6 +7876,19 @@ def _order_items(order):
     return light if light is not None else json.loads(order.items)
 
 
+def _items_column():
+    """The items column for the givers lists, or nothing when ?light=1 (read by the database instead)."""
+    return [] if _light_wanted() else [HeldCart.items]
+
+
+def _giver_items(order, light_items):
+    if light_items is None:
+        return json.loads(order.items) if order.items else []
+    if order.id not in light_items:
+        raise TypeError("items could not be read")      # skipped, as an unreadable order always was
+    return light_items[order.id]
+
+
 @guest.route('/order_item_files/<int:order_id>', methods=['GET'])
 @flask_praetorian.auth_required
 def order_item_files(order_id):
@@ -8985,7 +8998,7 @@ def get_helding_orders_givers():
     held_orders = HeldCart.query.with_entities(
         HeldCart.id,
         HeldCart.order_number,
-        HeldCart.items,
+        *_items_column(),            # left out for ?light=1 (files never leave the database)
         HeldCart.total,
         HeldCart.balance,
         HeldCart.note,
@@ -9007,11 +9020,12 @@ def get_helding_orders_givers():
     ).filter(
         HeldCart.delivery_status.in_(["pending", "Cutting", "in_delivery"])
     ).order_by(HeldCart.created_at.desc()).limit(6000).all()  # ✅ Limit results
+    light_items = _light_items_by_order([o.id for o in held_orders]) if _light_wanted() else None
 
     orders_list = []
     for order in held_orders:
         try:
-            items = json.loads(order.items) if order.items else []
+            items = _giver_items(order, light_items)
             orders_list.append({
                 "id": order.id,
                 "order_number": order.order_number,
@@ -9038,7 +9052,7 @@ def get_helding_orders_givers():
         except (json.JSONDecodeError, TypeError) as e:
             print(f"Error decoding JSON for order {order.id}: {e}")
 
-    return jsonify(orders_list), 200
+    return jsonify(_light_orders(orders_list)), 200   # ?light=1: files sent on demand
 
 @guest.route('/get_helding_orders_givers_processed', methods=['GET'])
 @flask_praetorian.auth_required
@@ -9053,7 +9067,7 @@ def get_helding_orders_givers_processed():
     held_orders = HeldCart.query.with_entities(
         HeldCart.id,
         HeldCart.order_number,
-        HeldCart.items,
+        *_items_column(),            # left out for ?light=1 (files never leave the database)
         HeldCart.total,
         HeldCart.note,
         HeldCart.waiter,
@@ -9074,11 +9088,12 @@ def get_helding_orders_givers_processed():
     ).filter(
         HeldCart.delivery_status.in_(['delivered', 'in_delivery'])
     ).order_by(HeldCart.created_at.desc()).limit(2000).all()  # ✅ Limit results
+    light_items = _light_items_by_order([o.id for o in held_orders]) if _light_wanted() else None
 
     orders_list = []
     for order in held_orders:
         try:
-            items = json.loads(order.items) if order.items else []
+            items = _giver_items(order, light_items)
             orders_list.append({
                 "id": order.id,
                 "order_number": order.order_number,
@@ -9104,7 +9119,7 @@ def get_helding_orders_givers_processed():
         except (json.JSONDecodeError, TypeError) as e:
             print(f"Error decoding JSON for order {order.id}: {e}")
 
-    return jsonify(orders_list), 200
+    return jsonify(_light_orders(orders_list)), 200   # ?light=1: files sent on demand
 @guest.route('/get_helding_orders_dtf_processed', methods=['GET'])
 @flask_praetorian.auth_required
 def get_helding_orders_dtf_processed():

@@ -1787,7 +1787,7 @@ def _num_size(num):
 
 def _light_path(path):
     """Job lists without the file contents (much faster); files come when opened / saved."""
-    if not path or "givers" in path or "light=1" in path:
+    if not path or "light=1" in path:          # (the givers lists support it too now)
         return path
     return path + ("&" if "?" in path else "?") + "light=1"
 
@@ -2059,10 +2059,11 @@ class DeptQueueScreen(Screen):
 
     def _put(self, key, data):
         data = [self._decorate(key, o) for o in rows(data)]
-        try:        # keep every order's files on this computer (background, skips files already saved)
-            attach_store.save_orders_in_background(data)
-        except Exception:
-            pass
+        if key == "in":     # keep the files of jobs still to print on this computer (background)
+            try:            # processed jobs' files download when opened
+                attach_store.save_orders_in_background(data)
+            except Exception:
+                pass
         if key == "in":
             data.sort(key=lambda o: 0 if o.get("vip") else 1)    # VIP orders first, like the website
             self._in_all = data

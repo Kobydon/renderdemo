@@ -78,5 +78,8 @@ ATTACH_TYPES = {
     ".cdr": "application/vnd.corel-draw", ".indd": "application/x-indesign", ".pub": "application/x-mspublisher",
 }
 # Where the printing computers keep every order's files (opened from here)
+# Files bigger than this are not saved in the background (they download when opened), so the
+# app never stalls on a huge file while staff work.
+AUTO_SAVE_MAX_BYTES = 30 * 1024 * 1024
 JOB_FILES_FOLDER = "AssempaFie Jobs"   # inside the user's Documents folder
 DEPARTMENT_LABELS = ["Digital Printing", "Large Format", "Finishing Department", "Labels", "DTF"]

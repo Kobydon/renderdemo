@@ -4,8 +4,10 @@ straight away (also offline):
 
     Documents\\AssempaFie Jobs\\<order number> - <customer>\\<item> - <file name>
 
-Files are written in a background thread whenever the job queues load or sync.
-A file that is already there (same size) is not written again.
+Files of INCOMING jobs are written in a background thread whenever the queues load. A file that is
+already there (same size) is not written again, an order already saved is not queued again, and
+files bigger than config.AUTO_SAVE_MAX_BYTES are left to download when opened. The worker pauses
+between files: unpacking a big file holds Python up, and the window must keep responding.
 """
 import base64
 import os
@@ -13,6 +15,7 @@ import queue
 import re
 import sys
 import threading
+import time
 
 import config
 
@@ -23,6 +26,8 @@ _lock = threading.Lock()
 _listeners = []          # called (on the worker thread) after each order is saved
 _api = None              # set by the job screens: used to fetch files the light lists leave out
 _fetched = {}            # (order id, item key, item name) -> that item's files (with data)
+_saved = set()           # order signatures already saved (not queued again)
+_queued = set()          # order signatures waiting in the queue
 
 
 def set_api(api):
@@ -43,7 +48,7 @@ def _fetch(f):
         files = (res or {}).get("attachments") if isinstance(res, dict) else None
         if not isinstance(files, list):
             return None
-        if len(_fetched) > 50:
+        if len(_fetched) > 3:            # these hold whole files: keep only the latest few
             _fetched.clear()
         _fetched[k] = files
     try:
@@ -107,15 +112,22 @@ def _decode(f):
         return None
 
 
-def save_file(order, item, index, f):
-    """Write one file (if it is not there yet). Returns its path, or None for web links."""
-    path = file_path(order, item, index, f)
+def _size_of(f):
     try:
-        want = int(f.get("size") or 0)
+        return int(f.get("size") or 0)
     except (ValueError, TypeError):
-        want = 0
+        return 0
+
+
+def save_file(order, item, index, f, background=False):
+    """Write one file (if it is not there yet). Returns its path, or None for web links.
+    In the background, files bigger than AUTO_SAVE_MAX_BYTES are skipped (None)."""
+    path = file_path(order, item, index, f)
+    want = _size_of(f)
     if os.path.exists(path) and (not want or os.path.getsize(path) == want):
         return path
+    if background and want > getattr(config, "AUTO_SAVE_MAX_BYTES", 30 * 1024 * 1024):
+        return None
     data = _decode(f)
     if data is None:
         return None
@@ -127,18 +139,31 @@ def save_file(order, item, index, f):
     return path
 
 
-def save_order(order):
-    """Write every file of one order. Returns the number of files it has."""
+def save_order(order, background=False):
+    """Write every file of one order. Returns the number of files written or already there."""
     from screens_sales import parse_items
     n = 0
     for it in parse_items(order.get("items")):
         for i, f in enumerate(_files_of(it)):
             try:
-                if save_file(order, it, i, f):
+                had = os.path.exists(file_path(order, it, i, f))
+                if save_file(order, it, i, f, background):
                     n += 1
+                if background and not had:
+                    time.sleep(0.25)        # let the window catch up after unpacking a file
             except (IOError, OSError) as e:
                 _log("could not save %s: %s" % (f.get("name"), e))
     return n
+
+
+def _signature(order):
+    """Same order with the same files = same signature (a new file makes a new one)."""
+    from screens_sales import parse_items
+    names = []
+    for it in parse_items(order.get("items")):
+        for f in _files_of(it):
+            names.append("%s:%s" % (f.get("name"), f.get("size")))
+    return "%s|%s" % (order.get("id"), ";".join(names))
 
 
 def _log(msg):
@@ -153,29 +178,43 @@ def _run():
     while True:
         orders = _jobs.get()
         for o in orders:
+            sig = o.pop("_afg_sig", None)
             try:
-                if save_order(o):
+                if save_order(o, background=True):
                     for cb in list(_listeners):
                         try:
                             cb(o)
                         except Exception:
                             pass
+                with _lock:
+                    _saved.add(sig)
             except Exception as e:          # never stop the worker
                 _log("order %s: %s" % (o.get("order_number") or o.get("id"), e))
+            finally:
+                with _lock:
+                    _queued.discard(sig)
 
 
 def save_orders_in_background(orders):
     """Queue orders whose files should be on this computer (non-blocking)."""
     global _worker
     from screens_sales import parse_items
-    have = [o for o in orders or [] if any(_files_of(it) for it in parse_items(o.get("items")))]
-    if not have:
-        return 0
+    have = []
     with _lock:
+        for o in orders or []:
+            if not any(_files_of(it) for it in parse_items(o.get("items"))):
+                continue
+            sig = _signature(o)
+            if sig in _saved or sig in _queued:          # already saved, or waiting: skip
+                continue
+            _queued.add(sig)
+            have.append(dict(o, _afg_sig=sig))
+        if not have:
+            return 0
         if _worker is None or not _worker.is_alive():
             _worker = threading.Thread(target=_run, daemon=True, name="job-files")
             _worker.start()
-    _jobs.put([dict(o) for o in have])
+    _jobs.put(have)
     return len(have)
 
 
