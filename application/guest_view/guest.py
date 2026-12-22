@@ -7749,6 +7749,17 @@ def _item_file_list(item):
 
 
 def _light_item(item, order_id):
+    if "_afg_files" in item:                  # already light (taken from the database without files)
+        item = dict(item)
+        files = item.pop("_afg_files") or []
+        key = str(item.get("cart_item_id") or "")
+        stubs = [dict(f, order_id=order_id, item_key=key, index=i,
+                      item_name=item.get("name") or item.get("item_name") or "")
+                 for i, f in enumerate(files) if isinstance(f, dict)]
+        if stubs:
+            item["attachments"] = stubs
+            item["attachment"] = stubs[0]
+        return item
     files = _item_file_list(item)
     if not files:
         return item
@@ -7775,6 +7786,94 @@ def _light_orders(orders_list):
         o["items"] = [_light_item(it, o.get("id")) if isinstance(it, dict) else it for it in (o.get("items") or [])]
         out.append(o)
     return out
+
+
+# --- fast light lists -------------------------------------------------------------------
+# On PostgreSQL the light job lists never pull the attached files out of the database: the
+# database itself takes each item without its file contents (keeping the file names, sizes and a
+# has_data flag), so the server does not read and unpack every order's files in Python.
+# Orders without ?light=1, or on another database, are read exactly as before.
+_LIGHT_ITEMS_SQL = """
+SELECT h.id, (
+  SELECT jsonb_agg(CASE WHEN jsonb_typeof(e) = 'object' AND f.files IS NOT NULL
+                        THEN (e - 'attachments' - 'attachment') || jsonb_build_object('_afg_files', f.files)
+                        ELSE e END ORDER BY i)
+  FROM jsonb_array_elements(CASE WHEN {guard} jsonb_typeof(h.items::jsonb) = 'array'
+                                 THEN h.items::jsonb ELSE '[]'::jsonb END) WITH ORDINALITY AS s(e, i)
+  LEFT JOIN LATERAL (
+    SELECT jsonb_agg((a - 'data' - 'base64') || jsonb_build_object('has_data',
+             COALESCE(a->>'data', '') <> '' OR COALESCE(a->>'base64', '') <> '') ORDER BY n) AS files
+    FROM jsonb_array_elements(CASE
+           WHEN jsonb_typeof(e->'attachments') = 'array' AND EXISTS (
+                  SELECT 1 FROM jsonb_array_elements(e->'attachments') x
+                  WHERE jsonb_typeof(x) = 'object' AND (COALESCE(x->>'data', '') <> ''
+                        OR COALESCE(x->>'base64', '') <> '' OR COALESCE(x->>'url', '') <> ''))
+             THEN e->'attachments'
+           WHEN jsonb_typeof(e->'attachment') = 'object' AND (COALESCE(e->'attachment'->>'data', '') <> ''
+                OR COALESCE(e->'attachment'->>'base64', '') <> '' OR COALESCE(e->'attachment'->>'url', '') <> '')
+             THEN jsonb_build_array(e->'attachment')
+           ELSE '[]'::jsonb END) WITH ORDINALITY AS t(a, n)
+    WHERE jsonb_typeof(a) = 'object'
+    HAVING count(*) > 0) f ON true
+) AS light
+FROM {table} h WHERE h.id = ANY(:ids)
+"""
+
+
+def _light_wanted():
+    return request.args.get("light") == "1" and db.engine.dialect.name == "postgresql"
+
+
+def _fast_light_items(ids):
+    from sqlalchemy import text as _sql_text
+    ver = (db.engine.dialect.server_version_info or (0,))[0]
+    guard = "pg_input_is_valid(h.items, 'json') AND" if ver >= 16 else ""
+    sql = _sql_text(_LIGHT_ITEMS_SQL.format(table=HeldCart.__table__.name, guard=guard))
+    with db.engine.connect() as conn:        # own connection: an error never touches the main session
+        rows = conn.execute(sql, {"ids": list(ids)}).fetchall()
+    out = {}
+    for oid, light in rows:
+        if isinstance(light, str):
+            light = json.loads(light)
+        out[oid] = light if isinstance(light, list) else []
+    return out
+
+
+def _light_items_by_order(ids):
+    """{order id: items without file contents}. An order whose items cannot be read this way is
+    left out (it is then read the old way); the others stay on the fast way."""
+    ids = list(ids)
+    if not ids:
+        return {}
+    try:
+        return _fast_light_items(ids)
+    except Exception as e:
+        if len(ids) == 1:
+            print("light lists: order %s read the slow way (%s)" % (ids[0], str(e).splitlines()[0]))
+            return {}
+        mid = len(ids) // 2
+        out = _light_items_by_order(ids[:mid])
+        out.update(_light_items_by_order(ids[mid:]))
+        return out
+
+
+def _dept_orders(query):
+    """query.all() for the department job lists, without the attached files when ?light=1."""
+    if not _light_wanted():
+        return query.all()
+    from sqlalchemy.orm import defer as _defer
+    orders = query.options(_defer(HeldCart.items)).all()
+    light = _light_items_by_order([o.id for o in orders])
+    for o in orders:
+        if o.id in light:
+            o._afg_light_items = light[o.id]
+    return orders
+
+
+def _order_items(order):
+    """The order's items: the light copy when the list fetched one, else read as before."""
+    light = getattr(order, "_afg_light_items", None)
+    return light if light is not None else json.loads(order.items)
 
 
 @guest.route('/order_item_files/<int:order_id>', methods=['GET'])
@@ -7815,17 +7914,17 @@ def get_helding_orders():
         return jsonify({"error": "User not found"}), 404
 
     # Query for held orders that contain food and have unconfirmed food
-    held_orders = HeldCart.query.filter_by(
+    held_orders = _dept_orders(HeldCart.query.filter_by(
         
         contain_digital_printing="yes",  # Only orders with food
          # Only unconfirmed food orders
-    ).all()
+    ))
 
     orders_list = []
 
     for order in held_orders:
         try:
-            items = json.loads(order.items)  # Convert JSON string to list
+            items = _order_items(order)  # Convert JSON string to list
             pass  # print(f"Order {order.id} items:", items)  # Debugging   (switched off: printed whole orders incl. files - very slow)
 
             # Filter items by "food" family and unconfirmed status
@@ -7877,17 +7976,17 @@ def get_helding_ordersa():
         return jsonify({"error": "User not found"}), 404
 
     # Query for held orders that contain food and have unconfirmed food
-    held_orders = HeldCart.query.filter_by(
+    held_orders = _dept_orders(HeldCart.query.filter_by(
         
         contain_digital_printing="yes",  # Only orders with food
          # Only unconfirmed food orders
-    ).all()
+    ))
 
     orders_list = []
 
     for order in held_orders:
         try:
-            items = json.loads(order.items)  # Convert JSON string to list
+            items = _order_items(order)  # Convert JSON string to list
             pass  # print(f"Order {order.id} items:", items)  # Debugging   (switched off: printed whole orders incl. files - very slow)
 
             # Filter items by "food" family and unconfirmed status
@@ -7940,19 +8039,19 @@ def get_helding_orders_drinks():
         return jsonify({"error": "User not found"}), 404
 
     # Adjusting the query to get only held orders containing drinks and with unconfirmed drinks
-    held_orders = HeldCart.query.filter_by(
+    held_orders = _dept_orders(HeldCart.query.filter_by(
     
     ).filter(
         HeldCart.contain_large_format == "yes",  # Orders with drinks
       # Unconfirmed drinks
-    ).all()
+    ))
 
     orders_list = []
 
     for order in held_orders:
         try:
             pass  # print(f"Raw items JSON for order {order.id}:", order.items)  # Debug   (switched off: printed whole orders incl. files - very slow)
-            items = json.loads(order.items)
+            items = _order_items(order)
 
             # Filter items to include only drinks
             filtered_items = [item for item in items if item.get("family") == "large_format" and item.get("confirmed") == False]
@@ -8005,19 +8104,19 @@ def get_helding_orders_processed_drinks():
         return jsonify({"error": "User not found"}), 404
 
     # Adjusting the query to get only held orders containing drinks and with unconfirmed drinks
-    held_orders = HeldCart.query.filter_by(
+    held_orders = _dept_orders(HeldCart.query.filter_by(
     
     ).filter(
         HeldCart.contain_large_format == "yes",  # Orders with drinks
       # Unconfirmed drinks
-    ).all()
+    ))
 
     orders_list = []
 
     for order in held_orders:
         try:
             pass  # print(f"Raw items JSON for order {order.id}:", order.items)  # Debug   (switched off: printed whole orders incl. files - very slow)
-            items = json.loads(order.items)
+            items = _order_items(order)
 
             # Filter items to include only drinks
             filtered_items = [item for item in items if item.get("family") == "large_format" and item.get("confirmed") == True or item.get("confirmed") in [
@@ -8071,19 +8170,19 @@ def get_helding_orders_dtf_uv():
         return jsonify({"error": "User not found"}), 404
 
     # Adjusting the query to get only held orders containing drinks and with unconfirmed drinks
-    held_orders = HeldCart.query.filter_by(
+    held_orders = _dept_orders(HeldCart.query.filter_by(
     
     ).filter(
         HeldCart.contain_uvdtf == "yes",  # Orders with drinks
       # Unconfirmed drinks
-    ).all()
+    ))
 
     orders_list = []
 
     for order in held_orders:
         try:
             pass  # print(f"Raw items JSON for order {order.id}:", order.items)  # Debug   (switched off: printed whole orders incl. files - very slow)
-            items = json.loads(order.items)
+            items = _order_items(order)
 
             # Filter items to include only drinks
             filtered_items = [item for item in items if item.get("family") == "uvdtf" and item.get("confirmed") == False]
@@ -8139,19 +8238,19 @@ def get_helding_orders_uvdtf_processed():
         return jsonify({"error": "User not found"}), 404
 
     # Adjusting the query to get only held orders containing drinks and with unconfirmed drinks
-    held_orders = HeldCart.query.filter_by(
+    held_orders = _dept_orders(HeldCart.query.filter_by(
     
     ).filter(
         HeldCart.contain_uvdtf == "yes",  # Orders with uvdtf
       # Unconfirmed uvdtf
-    ).all()
+    ))
 
     orders_list = []
 
     for order in held_orders:
         try:
             pass  # print(f"Raw items JSON for order {order.id}:", order.items)  # Debug   (switched off: printed whole orders incl. files - very slow)
-            items = json.loads(order.items)
+            items = _order_items(order)
 
             # Filter items to include only uvdtf
             filtered_items = [item for item in items if item.get("family") == "uvdtf" and item.get("confirmed") == True or item.get("confirmed") in [
@@ -8204,19 +8303,19 @@ def get_helding_orders_label():
         return jsonify({"error": "User not found"}), 404
 
     # Adjusting the query to get only held orders containing drinks and with unconfirmed drinks
-    held_orders = HeldCart.query.filter_by(
+    held_orders = _dept_orders(HeldCart.query.filter_by(
     
     ).filter(
         HeldCart.contain_label == "yes",  # Orders with drinks
       # Unconfirmed drinks
-    ).all()
+    ))
 
     orders_list = []
 
     for order in held_orders:
         try:
             pass  # print(f"Raw items JSON for order {order.id}:", order.items)  # Debug   (switched off: printed whole orders incl. files - very slow)
-            items = json.loads(order.items)
+            items = _order_items(order)
 
             # Filter items to include only drinks
             filtered_items = [item for item in items if item.get("family") == "label" and item.get("confirmed") == False]
@@ -8267,19 +8366,19 @@ def get_helding_orders_label_processed():
         return jsonify({"error": "User not found"}), 404
 
     # Adjusting the query to get only held orders containing drinks and with unconfirmed drinks
-    held_orders = HeldCart.query.filter_by(
+    held_orders = _dept_orders(HeldCart.query.filter_by(
     
     ).filter(
         HeldCart.contain_label == "yes",  # Orders with drinks
       # Unconfirmed drinks
-    ).all()
+    ))
 
     orders_list = []
 
     for order in held_orders:
         try:
             pass  # print(f"Raw items JSON for order {order.id}:", order.items)  # Debug   (switched off: printed whole orders incl. files - very slow)
-            items = json.loads(order.items)
+            items = _order_items(order)
 
             # Filter items to include only drinks
             filtered_items = [item for item in items if item.get("family") == "label" and item.get("confirmed") == True or item.get("confirmed") in [
@@ -8329,19 +8428,19 @@ def get_helding_orders_dtf():
         return jsonify({"error": "User not found"}), 404
 
     # Adjusting the query to get only held orders containing drinks and with unconfirmed drinks
-    held_orders = HeldCart.query.filter_by(
+    held_orders = _dept_orders(HeldCart.query.filter_by(
     
     ).filter(
         HeldCart.contain_dtf == "yes",  # Orders with drinks
       # Unconfirmed drinks
-    ).all()
+    ))
 
     orders_list = []
 
     for order in held_orders:
         try:
             pass  # print(f"Raw items JSON for order {order.id}:", order.items)  # Debug   (switched off: printed whole orders incl. files - very slow)
-            items = json.loads(order.items)
+            items = _order_items(order)
 
             # Filter items to include only drinks
             filtered_items = [item for item in items if item.get("family") == "dtf" and item.get("confirmed") == False]
@@ -9016,19 +9115,19 @@ def get_helding_orders_dtf_processed():
         return jsonify({"error": "User not found"}), 404
 
     # Adjusting the query to get only held orders containing drinks and with unconfirmed drinks
-    held_orders = HeldCart.query.filter_by(
+    held_orders = _dept_orders(HeldCart.query.filter_by(
     
     ).filter(
         HeldCart.contain_dtf == "yes",  # Orders with drinks
       # Unconfirmed drinks
-    ).all()
+    ))
 
     orders_list = []
 
     for order in held_orders:
         try:
             pass  # print(f"Raw items JSON for order {order.id}:", order.items)  # Debug   (switched off: printed whole orders incl. files - very slow)
-            items = json.loads(order.items)
+            items = _order_items(order)
 
             # Filter items to include only drinks
             filtered_items = [item for item in items if item.get("family") == "dtf" and item.get("confirmed") == True or item.get("confirmed") in [

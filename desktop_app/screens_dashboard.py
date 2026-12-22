@@ -3,6 +3,7 @@ Admin dashboard - same as the website's pages/dashboard (dashboard.component.ts 
 
 * Held-cart-report driven: Date From / To, Attendant, Department (Category), Status, Generate,
   Clear and Excel.  Department is filtered on this PC by item.category, like the website.
+* Item: pick or type an item to see its own sales (quantity, value, orders, collected, balance).
 * Stat cards: Total Sales (orders), Collected (% collected), Balance (Outstanding),
   SMS Bundle Remaining (of size, % used).
 * SMS Bundle Status: size / remaining / used, usage bar, Top Up, Redeem, Refresh, Quick Redeem.
@@ -19,7 +20,7 @@ from api_client import rows
 from ui import Screen, TableView, FormDialog, F, to_float, money, cell, DateEntry, parse_when
 from screens_sales import parse_items
 from screens_salesreport import (order_categories, matches_department, category_label, item_category,
-                                 line_total, total_items, n2, fmt_date, _norm_name)
+                                 line_total, total_items, n2, fmt_date, _norm_name, ItemFilter)
 
 # Department options on the website dashboard (they map to item.category)
 DASH_DEPARTMENTS = [("all", "All Departments"), ("dtf", "DTF"), ("digital_printing", "Digital Printing"),
@@ -114,6 +115,7 @@ class DashboardScreen(Screen):
                            values=[l for v, l in DASH_DEPARTMENTS])
         dcb.pack()
         dcb.bind("<<ComboboxSelected>>", lambda e: self.apply_filters())
+        self.item_filter = ItemFilter(r, fl, self.apply_filters, width=22)  # Item box + "Sales for <item>" line
         box = ttk.Frame(r)
         box.pack(side="left", padx=(0, 10))
         ttk.Label(box, text="Status").pack(anchor="w")
@@ -318,6 +320,7 @@ class DashboardScreen(Screen):
             self._process_monthly()
             self._today_totals()
             self._update_attendants()
+            self.item_filter.set_options(self.report)
             self.apply_filters()
             self._meta()
             self.app.set_status("Report generated! %d orders found" % len(self.filtered))
@@ -350,6 +353,7 @@ class DashboardScreen(Screen):
         dept = _value_of(self.dept.get(), DASH_DEPARTMENTS)
         if dept and dept != "all":
             data = [o for o in data if matches_department(o, dept)]
+        data = self.item_filter.apply(data)
         self.filtered = data
         if dept and dept != "all":
             self.dept_hint.config(text="Filtering by category: %s" % category_label(dept))
@@ -368,6 +372,7 @@ class DashboardScreen(Screen):
         self.waiter.set("All Attendants")
         self.dept.set(DASH_DEPARTMENTS[0][1])
         self.status.set(DASH_STATUS[0][1])
+        self.item_filter.clear()
         today = datetime.date.today().isoformat()
         self.date_from.set(today)
         self.date_to.set(today)

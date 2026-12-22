@@ -4,7 +4,8 @@ Admin Sales Report - desktop version of held-cart-report.component (ts + html).
 Same behaviour as the website:
 * Quick range: Daily / Weekly (last 7 days) / Monthly (1st -> today) / Yearly (1 Jan -> today)
 * Server filters: date from / to, attendant, status (department is always sent empty)
-* Department (category) filter, search and attendant "View orders" are applied on this PC
+* Department (category) filter, Item filter, search and attendant "View orders" are applied on this PC
+* Item filter: pick or type an item to see its own sales (quantity, value, orders, collected, balance)
 * Stats, attendant performance and category breakdown are computed from the filtered orders
 * Export: Excel (Sales Report, Summary, Categories sheets), Print, PDF
 """
@@ -87,6 +88,135 @@ def line_total(it):
 
 def total_items(o):
     return sum(to_float(i.get("qty")) for i in parse_items(o.get("items")))
+
+
+# ---------------------------------------------------------------- item filter (report + dashboard)
+ALL_ITEMS = "All Items"
+
+
+def item_name(it):
+    return " ".join(cell((it or {}).get("name") or (it or {}).get("item_name")).split())
+
+
+def item_key(name):
+    return " ".join(str(name or "").split()).lower()
+
+
+def item_names(orders):
+    """Every item sold in these orders, A to Z (the first spelling seen is shown)."""
+    seen = {}
+    for o in orders:
+        for it in parse_items(o.get("items")):
+            n = item_name(it)
+            if n and item_key(n) not in seen:
+                seen[item_key(n)] = n
+    return sorted(seen.values(), key=lambda s: s.lower())
+
+
+def filter_by_item(orders, name):
+    """(orders that contain the item, its sales) - its collected / balance are shared by line value,
+    like the category breakdown. (orders, None) when no item is picked."""
+    if not name:
+        return orders, None
+    key = item_key(name)
+    stat = {"name": name, "orders": 0, "quantity": 0.0, "revenue": 0.0, "collected": 0.0, "balance": 0.0}
+    kept = []
+    for o in orders:
+        its = parse_items(o.get("items"))
+        mine = [i for i in its if item_key(item_name(i)) == key]
+        if not mine:
+            continue
+        kept.append(o)
+        sum_lines = sum(line_total(i) for i in its)
+        oc, ob = to_float(o.get("collected")), to_float(o.get("balance"))
+        stat["orders"] += 1
+        for it in mine:
+            lt = line_total(it)
+            share = lt / sum_lines if sum_lines > 0 else 1.0 / len(its)
+            stat["quantity"] += to_float(it.get("qty"))
+            stat["revenue"] += lt
+            stat["collected"] += oc * share
+            stat["balance"] += ob * share
+    return kept, stat
+
+
+class ItemFilter(object):
+    """The "Item" box (type or pick) and the "Sales for <item>" line, used by the Sales report and
+    the Dashboard. on_change() is called when the chosen item changes."""
+
+    def __init__(self, filter_row, panel_parent, on_change, width=26):
+        self.on_change = on_change
+        self.selected = ""
+        self.options = []
+        box = ttk.Frame(filter_row)
+        box.pack(side="left", padx=(0, 10))
+        ttk.Label(box, text="Item").pack(anchor="w")
+        self.var = tk.StringVar(value=ALL_ITEMS)
+        self.cb = ttk.Combobox(box, textvariable=self.var, width=width, values=[ALL_ITEMS])
+        self.cb.pack()
+        self.cb.bind("<<ComboboxSelected>>", lambda e: self._resolve())
+        self.cb.bind("<Return>", lambda e: self._resolve())
+        self.cb.bind("<KeyRelease>", self._narrow)
+        self.panel = tk.Frame(panel_parent, bg="#eef2ff", padx=10, pady=6)
+        self.text = tk.Label(self.panel, text="", bg="#eef2ff", fg="#1e293b", font=("Segoe UI", 10),
+                             justify="left", anchor="w")
+        self.text.pack(side="left", fill="x", expand=True)
+        ttk.Button(self.panel, text="Show all items", command=self.clear_and_apply).pack(side="right")
+
+    def set_options(self, orders):
+        self.options = item_names(orders)
+        self.cb.config(values=[ALL_ITEMS] + self.options)
+        if self.selected and item_key(self.selected) not in {item_key(n) for n in self.options}:
+            self.clear()                     # not sold in the new period
+
+    def _narrow(self, e):
+        if e.keysym in ("Return", "Up", "Down", "Escape", "Tab"):
+            return
+        t = item_key(self.var.get())
+        self.cb.config(values=[ALL_ITEMS] + [n for n in self.options if t in n.lower()])
+
+    def _resolve(self):
+        t = item_key(self.var.get())
+        if not t or t == item_key(ALL_ITEMS):
+            pick = ""
+        else:
+            exact = [n for n in self.options if item_key(n) == t]
+            near = [n for n in self.options if t in n.lower()]
+            pick = exact[0] if exact else (near[0] if len(near) == 1 else None)
+            if pick is None:                  # several (or no) items match: let them choose
+                self.cb.config(values=[ALL_ITEMS] + near)
+                if near:
+                    self.cb.event_generate("<Down>")
+                return
+        self.var.set(pick or ALL_ITEMS)
+        self.cb.config(values=[ALL_ITEMS] + self.options)
+        if pick != self.selected:
+            self.selected = pick
+            self.on_change()
+
+    def clear(self):
+        self.selected = ""
+        self.var.set(ALL_ITEMS)
+        self.cb.config(values=[ALL_ITEMS] + self.options)
+
+    def clear_and_apply(self):
+        self.clear()
+        self.on_change()
+
+    def apply(self, orders):
+        """Filter the orders and show / hide the item's sales line."""
+        kept, s = filter_by_item(orders, self.selected)
+        if s:
+            self.text.config(text="Sales for  %s:    Quantity sold %g    \u00b7    Sales value %s    \u00b7    "
+                                  "Orders %d    \u00b7    Collected %s    \u00b7    Balance %s\n"
+                                  "The cards below count the whole orders that include this item."
+                                  % (s["name"], s["quantity"], money(s["revenue"]), s["orders"],
+                                     money(s["collected"]), money(s["balance"])))
+            self.panel.pack(fill="x", pady=(6, 0))
+        else:
+            self.panel.pack_forget()
+        self.stat = s
+        return kept
 
 
 def fmt_date(s, with_time=True):
@@ -177,6 +307,7 @@ class SalesReportScreen(Screen):
                            values=[l for v, l in DEPARTMENTS])
         dcb.pack()
         dcb.bind("<<ComboboxSelected>>", lambda e: self.apply_filters())
+        self.item_filter = ItemFilter(r1, fl, self.apply_filters)       # Item box + "Sales for <item>" line
         box = ttk.Frame(r1)
         box.pack(side="left", padx=(0, 10))
         ttk.Label(box, text="Status").pack(anchor="w")
@@ -379,6 +510,7 @@ class SalesReportScreen(Screen):
             self.summary = res.get("summary") or {}
             self.selected_attendant = self._attendant_choice()
             self._update_attendants()
+            self.item_filter.set_options(self.report)
             self.apply_filters()
             self.app.set_status("Report generated successfully! %d orders found" % self.stats.get("orders", 0))
         self.bg(lambda: self.api.post("/guest/held_cart_report", payload), ok, msg="Generating report...")
@@ -403,6 +535,7 @@ class SalesReportScreen(Screen):
         dept = self._value(self.dept, DEPARTMENTS)
         if dept and dept != "all":
             data = [o for o in data if matches_department(o, dept)]
+        data = self.item_filter.apply(data)
         self.filtered = data
         self.dept_hint.config(text=("Filtering by category: %s" % category_label(dept))
                               if dept and dept != "all" else "")
@@ -415,6 +548,8 @@ class SalesReportScreen(Screen):
         self.dept.set(DEPARTMENTS[0][1])
         self.status.set(STATUS[0][1])
         self.waiter.set("All Attendants")
+        self.item_filter.clear()
+        self.item_filter.panel.pack_forget()
         today = datetime.date.today().isoformat()
         self.date_from.set(today)
         self.date_to.set(today)

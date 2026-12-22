@@ -152,9 +152,8 @@ class App(tk.Tk):
         except tk.TclError:
             pass
         self.api = ApiClient()
-        self.report_callback_exception = lambda *a: (log_error("button / window event", a[1]),
-                                                     messagebox.showerror("Error", "%s\n\nDetails were saved "
-                                                                          "to errors.log" % a[1]))
+        self._err_last, self._err_at, self._err_open = "", 0.0, False
+        self.report_callback_exception = self._report_error
         self._queue = queue.Queue()
         self._busy = 0
         self._asking_login = False
@@ -445,6 +444,23 @@ class App(tk.Tk):
         def err(e):
             messagebox.showerror("Log in as user", "Could not log in as %s:\n%s" % (name, e))
         self.run_bg(lambda: self.api.impersonate(row.get("id")), ok, err, msg="Logging in as %s..." % name)
+
+    def _report_error(self, exc, val, tb):
+        """An unexpected error in a button or window event: saved to errors.log and shown once.
+        The same error again within 30 seconds (or while its box is open) is not shown or logged
+        again, so one fault can never open dozens of boxes."""
+        msg = str(val)
+        now = time.time()
+        if self._err_open or (msg == self._err_last and now - self._err_at < 30):
+            return
+        self._err_last, self._err_at = msg, now
+        log_error("button / window event", val)
+        self._err_open = True
+        try:
+            messagebox.showerror("Error", "%s\n\nDetails were saved to errors.log" % msg)
+        finally:
+            self._err_open = False
+            self._err_at = time.time()
 
     def end_impersonation(self):
         if not self._admin_session:

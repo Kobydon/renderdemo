@@ -1826,7 +1826,8 @@ class DeptQueueScreen(Screen):
         fs.pack(fill="x", pady=(0, 4))
         ttk.Label(fs, text="Search by order #, attendant, customer, or item").pack(side="left")
         self.search = tk.StringVar()
-        self.search.trace_add("write", lambda *a: self._apply_filters())
+        self._search_job = None
+        self.search.trace_add("write", lambda *a: self._search_later())
         ttk.Entry(fs, textvariable=self.search, width=30).pack(side="left", padx=4)
         self.status_var = tk.StringVar(value=STATUS_OPTIONS[0][1])
         sc = ttk.Combobox(fs, textvariable=self.status_var, values=[l for _v, l in STATUS_OPTIONS],
@@ -2167,7 +2168,18 @@ class DeptQueueScreen(Screen):
     def _filter_done(self):
         self._render("done", force=True)
 
+    def _search_later(self):
+        """Filter once typing pauses (300 ms), not on every letter: redrawing both job lists on
+        each key press froze the screen when many jobs were loaded."""
+        try:
+            if self._search_job:
+                self.after_cancel(self._search_job)
+            self._search_job = self.after(300, self._apply_filters)
+        except tk.TclError:
+            pass                    # the screen is closing
+
     def _apply_filters(self):
+        self._search_job = None
         self._render("in", force=True)
         self._render("done", force=True)
 

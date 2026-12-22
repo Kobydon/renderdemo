@@ -315,17 +315,36 @@ class ScrollFrame(ttk.Frame):
         self.canvas.configure(yscrollcommand=vs.set)
         self.canvas.pack(side="left", fill="both", expand=True)
         vs.pack(side="right", fill="y")
-        self.inner.bind("<Enter>", lambda e: self._bind_wheel(True))
-        self.inner.bind("<Leave>", lambda e: self._bind_wheel(False))
+        ScrollFrame._install_wheel(self)
 
-    def _bind_wheel(self, on):
-        if on:
-            self.canvas.bind_all("<MouseWheel>", self._wheel)
-        else:
-            self.canvas.unbind_all("<MouseWheel>")
+    # The mouse wheel scrolls the ScrollFrame that is under the pointer at that moment.
+    # (It used to be switched on when the pointer entered a frame and off when it left; a screen
+    # closed with the pointer still on it never "left", so every wheel turn afterwards tried to
+    # scroll a frame that no longer existed and showed an error box.)
+    _wheel_installed = False
 
-    def _wheel(self, e):
-        self.canvas.yview_scroll(int(-1 * (e.delta / 120)), "units")
+    @classmethod
+    def _install_wheel(cls, widget):
+        if not cls._wheel_installed:
+            widget.bind_all("<MouseWheel>", cls._on_wheel, add="+")
+            cls._wheel_installed = True
+
+    @staticmethod
+    def _on_wheel(e):
+        try:
+            w = e.widget.winfo_containing(e.x_root, e.y_root)
+        except (tk.TclError, KeyError, AttributeError):
+            return
+        while w is not None and not isinstance(w, ScrollFrame):
+            w = getattr(w, "master", None)
+        if w is None:
+            return
+        try:
+            if w.canvas.winfo_exists():
+                step = int(-1 * (e.delta / 120)) or (-1 if e.delta > 0 else 1)
+                w.canvas.yview_scroll(step, "units")
+        except tk.TclError:
+            pass                    # the frame is closing
 
 
 # ======================================================================

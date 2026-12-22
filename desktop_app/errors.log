@@ -1303,3 +1303,2841 @@ Traceback (most recent call last):
 _tkinter.TclError: window ".!_querystring4" was deleted before its visibility changed
 
 ----------------------------------------------------------------------
+2026-12-21 21:14:13  button / window event
+Traceback (most recent call last):
+  File "C:\Users\User\AppData\Local\Programs\Python\Python37\lib\tkinter\__init__.py", line 1705, in __call__
+    return self.func(*args)
+  File "C:\Users\User\Desktop\renderdemo\desktop_app\ui.py", line 328, in _wheel
+    self.canvas.yview_scroll(int(-1 * (e.delta / 120)), "units")
+  File "C:\Users\User\AppData\Local\Programs\Python\Python37\lib\tkinter\__init__.py", line 1751, in yview_scroll
+    self.tk.call(self._w, 'yview', 'scroll', number, what)
+_tkinter.TclError: invalid command name ".!frame2.!shell.!frame2.!frame.!trackorderscreen.!scrollframe.!canvas"
+
+----------------------------------------------------------------------
+2026-12-21 21:14:13  button / window event
+Traceback (most recent call last):
+  File "C:\Users\User\AppData\Local\Programs\Python\Python37\lib\tkinter\__init__.py", line 1705, in __call__
+    return self.func(*args)
+  File "C:\Users\User\Desktop\renderdemo\desktop_app\ui.py", line 328, in _wheel
+    self.canvas.yview_scroll(int(-1 * (e.delta / 120)), "units")
+  File "C:\Users\User\AppData\Local\Programs\Python\Python37\lib\tkinter\__init__.py", line 1751, in yview_scroll
+    self.tk.call(self._w, 'yview', 'scroll', number, what)
+_tkinter.TclError: invalid command name ".!frame2.!shell.!frame2.!frame.!trackorderscreen.!scrollframe.!canvas"
+
+During handling of the above exception, another exception occurred:
+
+Traceback (most recent call last):
+  File "C:\Users\User\AppData\Local\Programs\Python\Python37\lib\tkinter\__init__.py", line 1705, in __call__
+    return self.func(*args)
+  File "C:\Users\User\Desktop\renderdemo\desktop_app\ui.py", line 328, in _wheel
+    self.canvas.yview_scroll(int(-1 * (e.delta / 120)), "units")
+  File "C:\Users\User\AppData\Local\Programs\Python\Python37\lib\tkinter\__init__.py", line 1751, in yview_scroll
+    self.tk.call(self._w, 'yview', 'scroll', number, what)
+_tkinter.TclError: invalid command name ".!frame2.!shell.!frame2.!frame.!trackorderscreen.!scrollframe.!canvas"
+
+----------------------------------------------------------------------
+2026-12-21 21:14:13  button / window event
+Traceback (most recent call last):
+  File "C:\Users\User\AppData\Local\Programs\Python\Python37\lib\tkinter\__init__.py", line 1705, in __call__
+    return self.func(*args)
+  File "C:\Users\User\Desktop\renderdemo\desktop_app\ui.py", line 328, in _wheel
+    self.canvas.yview_scroll(int(-1 * (e.delta / 120)), "units")
+  File "C:\Users\User\AppData\Local\Programs\Python\Python37\lib\tkinter\__init__.py", line 1751, in yview_scroll
+    self.tk.call(self._w, 'yview', 'scroll', number, what)
+_tkinter.TclError: invalid command name ".!frame2.!shell.!frame2.!frame.!trackorderscreen.!scrollframe.!canvas"
+
+During handling of the above exception, another exception occurred:
+
+Traceback (most recent call last):
+  File "C:\Users\User\AppData\Local\Programs\Python\Python37\lib\tkinter\__init__.py", line 1705, in __call__
+    return self.func(*args)
+  File "C:\Users\User\Desktop\renderdemo\desktop_app\ui.py", line 328, in _wheel
+    self.canvas.yview_scroll(int(-1 * (e.delta / 120)), "units")
+  File "C:\Users\User\AppData\Local\Programs\Python\Python37\lib\tkinter\__init__.py", line 1751, in yview_scroll
+    self.tk.call(self._w, 'yview', 'scroll', number, what)
+_tkinter.TclError: invalid command name ".!frame2.!shell.!frame2.!frame.!trackorderscreen.!scrollframe.!canvas"
+
+During handling of the above exception, another exception occurred:
+
+Traceback (most recent call last):
+  File "C:\Users\User\AppData\Local\Programs\Python\Python37\lib\tkinter\__init__.py", line 1705, in __call__
+    return self.func(*args)
+  File "C:\Users\User\Desktop\renderdemo\desktop_app\ui.py", line 328, in _wheel
+    self.canvas.yview_scroll(int(-1 * (e.delta / 120)), "units")
+  File "C:\Users\User\AppData\Local\Programs\Python\Python37\lib\tkinter\__init__.py", line 1751, in yview_scroll
+    self.tk.call(self._w, 'yview', 'scroll', number, what)
+_tkinter.TclError: invalid command name ".!frame2.!shell.!frame2.!frame.!trackorderscreen.!scrollframe.!canvas"
+
+----------------------------------------------------------------------
+2026-12-21 21:14:13  button / window event
+Traceback (most recent call last):
+  File "C:\Users\User\AppData\Local\Programs\Python\Python37\lib\tkinter\__init__.py", line 1705, in __call__
+    return self.func(*args)
+  File "C:\Users\User\Desktop\renderdemo\desktop_app\ui.py", line 328, in _wheel
+    self.canvas.yview_scroll(int(-1 * (e.delta / 120)), "units")
+  File "C:\Users\User\AppData\Local\Programs\Python\Python37\lib\tkinter\__init__.py", line 1751, in yview_scroll
+    self.tk.call(self._w, 'yview', 'scroll', number, what)
+_tkinter.TclError: invalid command name ".!frame2.!shell.!frame2.!frame.!trackorderscreen.!scrollframe.!canvas"
+
+During handling of the above exception, another exception occurred:
+
+Traceback (most recent call last):
+  File "C:\Users\User\AppData\Local\Programs\Python\Python37\lib\tkinter\__init__.py", line 1705, in __call__
+    return self.func(*args)
+  File "C:\Users\User\Desktop\renderdemo\desktop_app\ui.py", line 328, in _wheel
+    self.canvas.yview_scroll(int(-1 * (e.delta / 120)), "units")
+  File "C:\Users\User\AppData\Local\Programs\Python\Python37\lib\tkinter\__init__.py", line 1751, in yview_scroll
+    self.tk.call(self._w, 'yview', 'scroll', number, what)
+_tkinter.TclError: invalid command name ".!frame2.!shell.!frame2.!frame.!trackorderscreen.!scrollframe.!canvas"
+
+During handling of the above exception, another exception occurred:
+
+Traceback (most recent call last):
+  File "C:\Users\User\AppData\Local\Programs\Python\Python37\lib\tkinter\__init__.py", line 1705, in __call__
+    return self.func(*args)
+  File "C:\Users\User\Desktop\renderdemo\desktop_app\ui.py", line 328, in _wheel
+    self.canvas.yview_scroll(int(-1 * (e.delta / 120)), "units")
+  File "C:\Users\User\AppData\Local\Programs\Python\Python37\lib\tkinter\__init__.py", line 1751, in yview_scroll
+    self.tk.call(self._w, 'yview', 'scroll', number, what)
+_tkinter.TclError: invalid command name ".!frame2.!shell.!frame2.!frame.!trackorderscreen.!scrollframe.!canvas"
+
+During handling of the above exception, another exception occurred:
+
+Traceback (most recent call last):
+  File "C:\Users\User\AppData\Local\Programs\Python\Python37\lib\tkinter\__init__.py", line 1705, in __call__
+    return self.func(*args)
+  File "C:\Users\User\Desktop\renderdemo\desktop_app\ui.py", line 328, in _wheel
+    self.canvas.yview_scroll(int(-1 * (e.delta / 120)), "units")
+  File "C:\Users\User\AppData\Local\Programs\Python\Python37\lib\tkinter\__init__.py", line 1751, in yview_scroll
+    self.tk.call(self._w, 'yview', 'scroll', number, what)
+_tkinter.TclError: invalid command name ".!frame2.!shell.!frame2.!frame.!trackorderscreen.!scrollframe.!canvas"
+
+----------------------------------------------------------------------
+2026-12-21 21:14:13  button / window event
+Traceback (most recent call last):
+  File "C:\Users\User\AppData\Local\Programs\Python\Python37\lib\tkinter\__init__.py", line 1705, in __call__
+    return self.func(*args)
+  File "C:\Users\User\Desktop\renderdemo\desktop_app\ui.py", line 328, in _wheel
+    self.canvas.yview_scroll(int(-1 * (e.delta / 120)), "units")
+  File "C:\Users\User\AppData\Local\Programs\Python\Python37\lib\tkinter\__init__.py", line 1751, in yview_scroll
+    self.tk.call(self._w, 'yview', 'scroll', number, what)
+_tkinter.TclError: invalid command name ".!frame2.!shell.!frame2.!frame.!trackorderscreen.!scrollframe.!canvas"
+
+During handling of the above exception, another exception occurred:
+
+Traceback (most recent call last):
+  File "C:\Users\User\AppData\Local\Programs\Python\Python37\lib\tkinter\__init__.py", line 1705, in __call__
+    return self.func(*args)
+  File "C:\Users\User\Desktop\renderdemo\desktop_app\ui.py", line 328, in _wheel
+    self.canvas.yview_scroll(int(-1 * (e.delta / 120)), "units")
+  File "C:\Users\User\AppData\Local\Programs\Python\Python37\lib\tkinter\__init__.py", line 1751, in yview_scroll
+    self.tk.call(self._w, 'yview', 'scroll', number, what)
+_tkinter.TclError: invalid command name ".!frame2.!shell.!frame2.!frame.!trackorderscreen.!scrollframe.!canvas"
+
+During handling of the above exception, another exception occurred:
+
+Traceback (most recent call last):
+  File "C:\Users\User\AppData\Local\Programs\Python\Python37\lib\tkinter\__init__.py", line 1705, in __call__
+    return self.func(*args)
+  File "C:\Users\User\Desktop\renderdemo\desktop_app\ui.py", line 328, in _wheel
+    self.canvas.yview_scroll(int(-1 * (e.delta / 120)), "units")
+  File "C:\Users\User\AppData\Local\Programs\Python\Python37\lib\tkinter\__init__.py", line 1751, in yview_scroll
+    self.tk.call(self._w, 'yview', 'scroll', number, what)
+_tkinter.TclError: invalid command name ".!frame2.!shell.!frame2.!frame.!trackorderscreen.!scrollframe.!canvas"
+
+During handling of the above exception, another exception occurred:
+
+Traceback (most recent call last):
+  File "C:\Users\User\AppData\Local\Programs\Python\Python37\lib\tkinter\__init__.py", line 1705, in __call__
+    return self.func(*args)
+  File "C:\Users\User\Desktop\renderdemo\desktop_app\ui.py", line 328, in _wheel
+    self.canvas.yview_scroll(int(-1 * (e.delta / 120)), "units")
+  File "C:\Users\User\AppData\Local\Programs\Python\Python37\lib\tkinter\__init__.py", line 1751, in yview_scroll
+    self.tk.call(self._w, 'yview', 'scroll', number, what)
+_tkinter.TclError: invalid command name ".!frame2.!shell.!frame2.!frame.!trackorderscreen.!scrollframe.!canvas"
+
+During handling of the above exception, another exception occurred:
+
+Traceback (most recent call last):
+  File "C:\Users\User\AppData\Local\Programs\Python\Python37\lib\tkinter\__init__.py", line 1705, in __call__
+    return self.func(*args)
+  File "C:\Users\User\Desktop\renderdemo\desktop_app\ui.py", line 328, in _wheel
+    self.canvas.yview_scroll(int(-1 * (e.delta / 120)), "units")
+  File "C:\Users\User\AppData\Local\Programs\Python\Python37\lib\tkinter\__init__.py", line 1751, in yview_scroll
+    self.tk.call(self._w, 'yview', 'scroll', number, what)
+_tkinter.TclError: invalid command name ".!frame2.!shell.!frame2.!frame.!trackorderscreen.!scrollframe.!canvas"
+
+----------------------------------------------------------------------
+2026-12-21 21:14:13  button / window event
+Traceback (most recent call last):
+  File "C:\Users\User\AppData\Local\Programs\Python\Python37\lib\tkinter\__init__.py", line 1705, in __call__
+    return self.func(*args)
+  File "C:\Users\User\Desktop\renderdemo\desktop_app\ui.py", line 328, in _wheel
+    self.canvas.yview_scroll(int(-1 * (e.delta / 120)), "units")
+  File "C:\Users\User\AppData\Local\Programs\Python\Python37\lib\tkinter\__init__.py", line 1751, in yview_scroll
+    self.tk.call(self._w, 'yview', 'scroll', number, what)
+_tkinter.TclError: invalid command name ".!frame2.!shell.!frame2.!frame.!trackorderscreen.!scrollframe.!canvas"
+
+During handling of the above exception, another exception occurred:
+
+Traceback (most recent call last):
+  File "C:\Users\User\AppData\Local\Programs\Python\Python37\lib\tkinter\__init__.py", line 1705, in __call__
+    return self.func(*args)
+  File "C:\Users\User\Desktop\renderdemo\desktop_app\ui.py", line 328, in _wheel
+    self.canvas.yview_scroll(int(-1 * (e.delta / 120)), "units")
+  File "C:\Users\User\AppData\Local\Programs\Python\Python37\lib\tkinter\__init__.py", line 1751, in yview_scroll
+    self.tk.call(self._w, 'yview', 'scroll', number, what)
+_tkinter.TclError: invalid command name ".!frame2.!shell.!frame2.!frame.!trackorderscreen.!scrollframe.!canvas"
+
+During handling of the above exception, another exception occurred:
+
+Traceback (most recent call last):
+  File "C:\Users\User\AppData\Local\Programs\Python\Python37\lib\tkinter\__init__.py", line 1705, in __call__
+    return self.func(*args)
+  File "C:\Users\User\Desktop\renderdemo\desktop_app\ui.py", line 328, in _wheel
+    self.canvas.yview_scroll(int(-1 * (e.delta / 120)), "units")
+  File "C:\Users\User\AppData\Local\Programs\Python\Python37\lib\tkinter\__init__.py", line 1751, in yview_scroll
+    self.tk.call(self._w, 'yview', 'scroll', number, what)
+_tkinter.TclError: invalid command name ".!frame2.!shell.!frame2.!frame.!trackorderscreen.!scrollframe.!canvas"
+
+During handling of the above exception, another exception occurred:
+
+Traceback (most recent call last):
+  File "C:\Users\User\AppData\Local\Programs\Python\Python37\lib\tkinter\__init__.py", line 1705, in __call__
+    return self.func(*args)
+  File "C:\Users\User\Desktop\renderdemo\desktop_app\ui.py", line 328, in _wheel
+    self.canvas.yview_scroll(int(-1 * (e.delta / 120)), "units")
+  File "C:\Users\User\AppData\Local\Programs\Python\Python37\lib\tkinter\__init__.py", line 1751, in yview_scroll
+    self.tk.call(self._w, 'yview', 'scroll', number, what)
+_tkinter.TclError: invalid command name ".!frame2.!shell.!frame2.!frame.!trackorderscreen.!scrollframe.!canvas"
+
+During handling of the above exception, another exception occurred:
+
+Traceback (most recent call last):
+  File "C:\Users\User\AppData\Local\Programs\Python\Python37\lib\tkinter\__init__.py", line 1705, in __call__
+    return self.func(*args)
+  File "C:\Users\User\Desktop\renderdemo\desktop_app\ui.py", line 328, in _wheel
+    self.canvas.yview_scroll(int(-1 * (e.delta / 120)), "units")
+  File "C:\Users\User\AppData\Local\Programs\Python\Python37\lib\tkinter\__init__.py", line 1751, in yview_scroll
+    self.tk.call(self._w, 'yview', 'scroll', number, what)
+_tkinter.TclError: invalid command name ".!frame2.!shell.!frame2.!frame.!trackorderscreen.!scrollframe.!canvas"
+
+During handling of the above exception, another exception occurred:
+
+Traceback (most recent call last):
+  File "C:\Users\User\AppData\Local\Programs\Python\Python37\lib\tkinter\__init__.py", line 1705, in __call__
+    return self.func(*args)
+  File "C:\Users\User\Desktop\renderdemo\desktop_app\ui.py", line 328, in _wheel
+    self.canvas.yview_scroll(int(-1 * (e.delta / 120)), "units")
+  File "C:\Users\User\AppData\Local\Programs\Python\Python37\lib\tkinter\__init__.py", line 1751, in yview_scroll
+    self.tk.call(self._w, 'yview', 'scroll', number, what)
+_tkinter.TclError: invalid command name ".!frame2.!shell.!frame2.!frame.!trackorderscreen.!scrollframe.!canvas"
+
+----------------------------------------------------------------------
+2026-12-21 21:14:13  button / window event
+Traceback (most recent call last):
+  File "C:\Users\User\AppData\Local\Programs\Python\Python37\lib\tkinter\__init__.py", line 1705, in __call__
+    return self.func(*args)
+  File "C:\Users\User\Desktop\renderdemo\desktop_app\ui.py", line 328, in _wheel
+    self.canvas.yview_scroll(int(-1 * (e.delta / 120)), "units")
+  File "C:\Users\User\AppData\Local\Programs\Python\Python37\lib\tkinter\__init__.py", line 1751, in yview_scroll
+    self.tk.call(self._w, 'yview', 'scroll', number, what)
+_tkinter.TclError: invalid command name ".!frame2.!shell.!frame2.!frame.!trackorderscreen.!scrollframe.!canvas"
+
+During handling of the above exception, another exception occurred:
+
+Traceback (most recent call last):
+  File "C:\Users\User\AppData\Local\Programs\Python\Python37\lib\tkinter\__init__.py", line 1705, in __call__
+    return self.func(*args)
+  File "C:\Users\User\Desktop\renderdemo\desktop_app\ui.py", line 328, in _wheel
+    self.canvas.yview_scroll(int(-1 * (e.delta / 120)), "units")
+  File "C:\Users\User\AppData\Local\Programs\Python\Python37\lib\tkinter\__init__.py", line 1751, in yview_scroll
+    self.tk.call(self._w, 'yview', 'scroll', number, what)
+_tkinter.TclError: invalid command name ".!frame2.!shell.!frame2.!frame.!trackorderscreen.!scrollframe.!canvas"
+
+During handling of the above exception, another exception occurred:
+
+Traceback (most recent call last):
+  File "C:\Users\User\AppData\Local\Programs\Python\Python37\lib\tkinter\__init__.py", line 1705, in __call__
+    return self.func(*args)
+  File "C:\Users\User\Desktop\renderdemo\desktop_app\ui.py", line 328, in _wheel
+    self.canvas.yview_scroll(int(-1 * (e.delta / 120)), "units")
+  File "C:\Users\User\AppData\Local\Programs\Python\Python37\lib\tkinter\__init__.py", line 1751, in yview_scroll
+    self.tk.call(self._w, 'yview', 'scroll', number, what)
+_tkinter.TclError: invalid command name ".!frame2.!shell.!frame2.!frame.!trackorderscreen.!scrollframe.!canvas"
+
+During handling of the above exception, another exception occurred:
+
+Traceback (most recent call last):
+  File "C:\Users\User\AppData\Local\Programs\Python\Python37\lib\tkinter\__init__.py", line 1705, in __call__
+    return self.func(*args)
+  File "C:\Users\User\Desktop\renderdemo\desktop_app\ui.py", line 328, in _wheel
+    self.canvas.yview_scroll(int(-1 * (e.delta / 120)), "units")
+  File "C:\Users\User\AppData\Local\Programs\Python\Python37\lib\tkinter\__init__.py", line 1751, in yview_scroll
+    self.tk.call(self._w, 'yview', 'scroll', number, what)
+_tkinter.TclError: invalid command name ".!frame2.!shell.!frame2.!frame.!trackorderscreen.!scrollframe.!canvas"
+
+During handling of the above exception, another exception occurred:
+
+Traceback (most recent call last):
+  File "C:\Users\User\AppData\Local\Programs\Python\Python37\lib\tkinter\__init__.py", line 1705, in __call__
+    return self.func(*args)
+  File "C:\Users\User\Desktop\renderdemo\desktop_app\ui.py", line 328, in _wheel
+    self.canvas.yview_scroll(int(-1 * (e.delta / 120)), "units")
+  File "C:\Users\User\AppData\Local\Programs\Python\Python37\lib\tkinter\__init__.py", line 1751, in yview_scroll
+    self.tk.call(self._w, 'yview', 'scroll', number, what)
+_tkinter.TclError: invalid command name ".!frame2.!shell.!frame2.!frame.!trackorderscreen.!scrollframe.!canvas"
+
+During handling of the above exception, another exception occurred:
+
+Traceback (most recent call last):
+  File "C:\Users\User\AppData\Local\Programs\Python\Python37\lib\tkinter\__init__.py", line 1705, in __call__
+    return self.func(*args)
+  File "C:\Users\User\Desktop\renderdemo\desktop_app\ui.py", line 328, in _wheel
+    self.canvas.yview_scroll(int(-1 * (e.delta / 120)), "units")
+  File "C:\Users\User\AppData\Local\Programs\Python\Python37\lib\tkinter\__init__.py", line 1751, in yview_scroll
+    self.tk.call(self._w, 'yview', 'scroll', number, what)
+_tkinter.TclError: invalid command name ".!frame2.!shell.!frame2.!frame.!trackorderscreen.!scrollframe.!canvas"
+
+During handling of the above exception, another exception occurred:
+
+Traceback (most recent call last):
+  File "C:\Users\User\AppData\Local\Programs\Python\Python37\lib\tkinter\__init__.py", line 1705, in __call__
+    return self.func(*args)
+  File "C:\Users\User\Desktop\renderdemo\desktop_app\ui.py", line 328, in _wheel
+    self.canvas.yview_scroll(int(-1 * (e.delta / 120)), "units")
+  File "C:\Users\User\AppData\Local\Programs\Python\Python37\lib\tkinter\__init__.py", line 1751, in yview_scroll
+    self.tk.call(self._w, 'yview', 'scroll', number, what)
+_tkinter.TclError: invalid command name ".!frame2.!shell.!frame2.!frame.!trackorderscreen.!scrollframe.!canvas"
+
+----------------------------------------------------------------------
+2026-12-21 21:14:13  button / window event
+Traceback (most recent call last):
+  File "C:\Users\User\AppData\Local\Programs\Python\Python37\lib\tkinter\__init__.py", line 1705, in __call__
+    return self.func(*args)
+  File "C:\Users\User\Desktop\renderdemo\desktop_app\ui.py", line 328, in _wheel
+    self.canvas.yview_scroll(int(-1 * (e.delta / 120)), "units")
+  File "C:\Users\User\AppData\Local\Programs\Python\Python37\lib\tkinter\__init__.py", line 1751, in yview_scroll
+    self.tk.call(self._w, 'yview', 'scroll', number, what)
+_tkinter.TclError: invalid command name ".!frame2.!shell.!frame2.!frame.!trackorderscreen.!scrollframe.!canvas"
+
+During handling of the above exception, another exception occurred:
+
+Traceback (most recent call last):
+  File "C:\Users\User\AppData\Local\Programs\Python\Python37\lib\tkinter\__init__.py", line 1705, in __call__
+    return self.func(*args)
+  File "C:\Users\User\Desktop\renderdemo\desktop_app\ui.py", line 328, in _wheel
+    self.canvas.yview_scroll(int(-1 * (e.delta / 120)), "units")
+  File "C:\Users\User\AppData\Local\Programs\Python\Python37\lib\tkinter\__init__.py", line 1751, in yview_scroll
+    self.tk.call(self._w, 'yview', 'scroll', number, what)
+_tkinter.TclError: invalid command name ".!frame2.!shell.!frame2.!frame.!trackorderscreen.!scrollframe.!canvas"
+
+During handling of the above exception, another exception occurred:
+
+Traceback (most recent call last):
+  File "C:\Users\User\AppData\Local\Programs\Python\Python37\lib\tkinter\__init__.py", line 1705, in __call__
+    return self.func(*args)
+  File "C:\Users\User\Desktop\renderdemo\desktop_app\ui.py", line 328, in _wheel
+    self.canvas.yview_scroll(int(-1 * (e.delta / 120)), "units")
+  File "C:\Users\User\AppData\Local\Programs\Python\Python37\lib\tkinter\__init__.py", line 1751, in yview_scroll
+    self.tk.call(self._w, 'yview', 'scroll', number, what)
+_tkinter.TclError: invalid command name ".!frame2.!shell.!frame2.!frame.!trackorderscreen.!scrollframe.!canvas"
+
+During handling of the above exception, another exception occurred:
+
+Traceback (most recent call last):
+  File "C:\Users\User\AppData\Local\Programs\Python\Python37\lib\tkinter\__init__.py", line 1705, in __call__
+    return self.func(*args)
+  File "C:\Users\User\Desktop\renderdemo\desktop_app\ui.py", line 328, in _wheel
+    self.canvas.yview_scroll(int(-1 * (e.delta / 120)), "units")
+  File "C:\Users\User\AppData\Local\Programs\Python\Python37\lib\tkinter\__init__.py", line 1751, in yview_scroll
+    self.tk.call(self._w, 'yview', 'scroll', number, what)
+_tkinter.TclError: invalid command name ".!frame2.!shell.!frame2.!frame.!trackorderscreen.!scrollframe.!canvas"
+
+During handling of the above exception, another exception occurred:
+
+Traceback (most recent call last):
+  File "C:\Users\User\AppData\Local\Programs\Python\Python37\lib\tkinter\__init__.py", line 1705, in __call__
+    return self.func(*args)
+  File "C:\Users\User\Desktop\renderdemo\desktop_app\ui.py", line 328, in _wheel
+    self.canvas.yview_scroll(int(-1 * (e.delta / 120)), "units")
+  File "C:\Users\User\AppData\Local\Programs\Python\Python37\lib\tkinter\__init__.py", line 1751, in yview_scroll
+    self.tk.call(self._w, 'yview', 'scroll', number, what)
+_tkinter.TclError: invalid command name ".!frame2.!shell.!frame2.!frame.!trackorderscreen.!scrollframe.!canvas"
+
+During handling of the above exception, another exception occurred:
+
+Traceback (most recent call last):
+  File "C:\Users\User\AppData\Local\Programs\Python\Python37\lib\tkinter\__init__.py", line 1705, in __call__
+    return self.func(*args)
+  File "C:\Users\User\Desktop\renderdemo\desktop_app\ui.py", line 328, in _wheel
+    self.canvas.yview_scroll(int(-1 * (e.delta / 120)), "units")
+  File "C:\Users\User\AppData\Local\Programs\Python\Python37\lib\tkinter\__init__.py", line 1751, in yview_scroll
+    self.tk.call(self._w, 'yview', 'scroll', number, what)
+_tkinter.TclError: invalid command name ".!frame2.!shell.!frame2.!frame.!trackorderscreen.!scrollframe.!canvas"
+
+During handling of the above exception, another exception occurred:
+
+Traceback (most recent call last):
+  File "C:\Users\User\AppData\Local\Programs\Python\Python37\lib\tkinter\__init__.py", line 1705, in __call__
+    return self.func(*args)
+  File "C:\Users\User\Desktop\renderdemo\desktop_app\ui.py", line 328, in _wheel
+    self.canvas.yview_scroll(int(-1 * (e.delta / 120)), "units")
+  File "C:\Users\User\AppData\Local\Programs\Python\Python37\lib\tkinter\__init__.py", line 1751, in yview_scroll
+    self.tk.call(self._w, 'yview', 'scroll', number, what)
+_tkinter.TclError: invalid command name ".!frame2.!shell.!frame2.!frame.!trackorderscreen.!scrollframe.!canvas"
+
+During handling of the above exception, another exception occurred:
+
+Traceback (most recent call last):
+  File "C:\Users\User\AppData\Local\Programs\Python\Python37\lib\tkinter\__init__.py", line 1705, in __call__
+    return self.func(*args)
+  File "C:\Users\User\Desktop\renderdemo\desktop_app\ui.py", line 328, in _wheel
+    self.canvas.yview_scroll(int(-1 * (e.delta / 120)), "units")
+  File "C:\Users\User\AppData\Local\Programs\Python\Python37\lib\tkinter\__init__.py", line 1751, in yview_scroll
+    self.tk.call(self._w, 'yview', 'scroll', number, what)
+_tkinter.TclError: invalid command name ".!frame2.!shell.!frame2.!frame.!trackorderscreen.!scrollframe.!canvas"
+
+----------------------------------------------------------------------
+2026-12-21 21:14:13  button / window event
+Traceback (most recent call last):
+  File "C:\Users\User\AppData\Local\Programs\Python\Python37\lib\tkinter\__init__.py", line 1705, in __call__
+    return self.func(*args)
+  File "C:\Users\User\Desktop\renderdemo\desktop_app\ui.py", line 328, in _wheel
+    self.canvas.yview_scroll(int(-1 * (e.delta / 120)), "units")
+  File "C:\Users\User\AppData\Local\Programs\Python\Python37\lib\tkinter\__init__.py", line 1751, in yview_scroll
+    self.tk.call(self._w, 'yview', 'scroll', number, what)
+_tkinter.TclError: invalid command name ".!frame2.!shell.!frame2.!frame.!trackorderscreen.!scrollframe.!canvas"
+
+During handling of the above exception, another exception occurred:
+
+Traceback (most recent call last):
+  File "C:\Users\User\AppData\Local\Programs\Python\Python37\lib\tkinter\__init__.py", line 1705, in __call__
+    return self.func(*args)
+  File "C:\Users\User\Desktop\renderdemo\desktop_app\ui.py", line 328, in _wheel
+    self.canvas.yview_scroll(int(-1 * (e.delta / 120)), "units")
+  File "C:\Users\User\AppData\Local\Programs\Python\Python37\lib\tkinter\__init__.py", line 1751, in yview_scroll
+    self.tk.call(self._w, 'yview', 'scroll', number, what)
+_tkinter.TclError: invalid command name ".!frame2.!shell.!frame2.!frame.!trackorderscreen.!scrollframe.!canvas"
+
+During handling of the above exception, another exception occurred:
+
+Traceback (most recent call last):
+  File "C:\Users\User\AppData\Local\Programs\Python\Python37\lib\tkinter\__init__.py", line 1705, in __call__
+    return self.func(*args)
+  File "C:\Users\User\Desktop\renderdemo\desktop_app\ui.py", line 328, in _wheel
+    self.canvas.yview_scroll(int(-1 * (e.delta / 120)), "units")
+  File "C:\Users\User\AppData\Local\Programs\Python\Python37\lib\tkinter\__init__.py", line 1751, in yview_scroll
+    self.tk.call(self._w, 'yview', 'scroll', number, what)
+_tkinter.TclError: invalid command name ".!frame2.!shell.!frame2.!frame.!trackorderscreen.!scrollframe.!canvas"
+
+During handling of the above exception, another exception occurred:
+
+Traceback (most recent call last):
+  File "C:\Users\User\AppData\Local\Programs\Python\Python37\lib\tkinter\__init__.py", line 1705, in __call__
+    return self.func(*args)
+  File "C:\Users\User\Desktop\renderdemo\desktop_app\ui.py", line 328, in _wheel
+    self.canvas.yview_scroll(int(-1 * (e.delta / 120)), "units")
+  File "C:\Users\User\AppData\Local\Programs\Python\Python37\lib\tkinter\__init__.py", line 1751, in yview_scroll
+    self.tk.call(self._w, 'yview', 'scroll', number, what)
+_tkinter.TclError: invalid command name ".!frame2.!shell.!frame2.!frame.!trackorderscreen.!scrollframe.!canvas"
+
+During handling of the above exception, another exception occurred:
+
+Traceback (most recent call last):
+  File "C:\Users\User\AppData\Local\Programs\Python\Python37\lib\tkinter\__init__.py", line 1705, in __call__
+    return self.func(*args)
+  File "C:\Users\User\Desktop\renderdemo\desktop_app\ui.py", line 328, in _wheel
+    self.canvas.yview_scroll(int(-1 * (e.delta / 120)), "units")
+  File "C:\Users\User\AppData\Local\Programs\Python\Python37\lib\tkinter\__init__.py", line 1751, in yview_scroll
+    self.tk.call(self._w, 'yview', 'scroll', number, what)
+_tkinter.TclError: invalid command name ".!frame2.!shell.!frame2.!frame.!trackorderscreen.!scrollframe.!canvas"
+
+During handling of the above exception, another exception occurred:
+
+Traceback (most recent call last):
+  File "C:\Users\User\AppData\Local\Programs\Python\Python37\lib\tkinter\__init__.py", line 1705, in __call__
+    return self.func(*args)
+  File "C:\Users\User\Desktop\renderdemo\desktop_app\ui.py", line 328, in _wheel
+    self.canvas.yview_scroll(int(-1 * (e.delta / 120)), "units")
+  File "C:\Users\User\AppData\Local\Programs\Python\Python37\lib\tkinter\__init__.py", line 1751, in yview_scroll
+    self.tk.call(self._w, 'yview', 'scroll', number, what)
+_tkinter.TclError: invalid command name ".!frame2.!shell.!frame2.!frame.!trackorderscreen.!scrollframe.!canvas"
+
+During handling of the above exception, another exception occurred:
+
+Traceback (most recent call last):
+  File "C:\Users\User\AppData\Local\Programs\Python\Python37\lib\tkinter\__init__.py", line 1705, in __call__
+    return self.func(*args)
+  File "C:\Users\User\Desktop\renderdemo\desktop_app\ui.py", line 328, in _wheel
+    self.canvas.yview_scroll(int(-1 * (e.delta / 120)), "units")
+  File "C:\Users\User\AppData\Local\Programs\Python\Python37\lib\tkinter\__init__.py", line 1751, in yview_scroll
+    self.tk.call(self._w, 'yview', 'scroll', number, what)
+_tkinter.TclError: invalid command name ".!frame2.!shell.!frame2.!frame.!trackorderscreen.!scrollframe.!canvas"
+
+During handling of the above exception, another exception occurred:
+
+Traceback (most recent call last):
+  File "C:\Users\User\AppData\Local\Programs\Python\Python37\lib\tkinter\__init__.py", line 1705, in __call__
+    return self.func(*args)
+  File "C:\Users\User\Desktop\renderdemo\desktop_app\ui.py", line 328, in _wheel
+    self.canvas.yview_scroll(int(-1 * (e.delta / 120)), "units")
+  File "C:\Users\User\AppData\Local\Programs\Python\Python37\lib\tkinter\__init__.py", line 1751, in yview_scroll
+    self.tk.call(self._w, 'yview', 'scroll', number, what)
+_tkinter.TclError: invalid command name ".!frame2.!shell.!frame2.!frame.!trackorderscreen.!scrollframe.!canvas"
+
+During handling of the above exception, another exception occurred:
+
+Traceback (most recent call last):
+  File "C:\Users\User\AppData\Local\Programs\Python\Python37\lib\tkinter\__init__.py", line 1705, in __call__
+    return self.func(*args)
+  File "C:\Users\User\Desktop\renderdemo\desktop_app\ui.py", line 328, in _wheel
+    self.canvas.yview_scroll(int(-1 * (e.delta / 120)), "units")
+  File "C:\Users\User\AppData\Local\Programs\Python\Python37\lib\tkinter\__init__.py", line 1751, in yview_scroll
+    self.tk.call(self._w, 'yview', 'scroll', number, what)
+_tkinter.TclError: invalid command name ".!frame2.!shell.!frame2.!frame.!trackorderscreen.!scrollframe.!canvas"
+
+----------------------------------------------------------------------
+2026-12-21 21:14:13  button / window event
+Traceback (most recent call last):
+  File "C:\Users\User\AppData\Local\Programs\Python\Python37\lib\tkinter\__init__.py", line 1705, in __call__
+    return self.func(*args)
+  File "C:\Users\User\Desktop\renderdemo\desktop_app\ui.py", line 328, in _wheel
+    self.canvas.yview_scroll(int(-1 * (e.delta / 120)), "units")
+  File "C:\Users\User\AppData\Local\Programs\Python\Python37\lib\tkinter\__init__.py", line 1751, in yview_scroll
+    self.tk.call(self._w, 'yview', 'scroll', number, what)
+_tkinter.TclError: invalid command name ".!frame2.!shell.!frame2.!frame.!trackorderscreen.!scrollframe.!canvas"
+
+During handling of the above exception, another exception occurred:
+
+Traceback (most recent call last):
+  File "C:\Users\User\AppData\Local\Programs\Python\Python37\lib\tkinter\__init__.py", line 1705, in __call__
+    return self.func(*args)
+  File "C:\Users\User\Desktop\renderdemo\desktop_app\ui.py", line 328, in _wheel
+    self.canvas.yview_scroll(int(-1 * (e.delta / 120)), "units")
+  File "C:\Users\User\AppData\Local\Programs\Python\Python37\lib\tkinter\__init__.py", line 1751, in yview_scroll
+    self.tk.call(self._w, 'yview', 'scroll', number, what)
+_tkinter.TclError: invalid command name ".!frame2.!shell.!frame2.!frame.!trackorderscreen.!scrollframe.!canvas"
+
+During handling of the above exception, another exception occurred:
+
+Traceback (most recent call last):
+  File "C:\Users\User\AppData\Local\Programs\Python\Python37\lib\tkinter\__init__.py", line 1705, in __call__
+    return self.func(*args)
+  File "C:\Users\User\Desktop\renderdemo\desktop_app\ui.py", line 328, in _wheel
+    self.canvas.yview_scroll(int(-1 * (e.delta / 120)), "units")
+  File "C:\Users\User\AppData\Local\Programs\Python\Python37\lib\tkinter\__init__.py", line 1751, in yview_scroll
+    self.tk.call(self._w, 'yview', 'scroll', number, what)
+_tkinter.TclError: invalid command name ".!frame2.!shell.!frame2.!frame.!trackorderscreen.!scrollframe.!canvas"
+
+During handling of the above exception, another exception occurred:
+
+Traceback (most recent call last):
+  File "C:\Users\User\AppData\Local\Programs\Python\Python37\lib\tkinter\__init__.py", line 1705, in __call__
+    return self.func(*args)
+  File "C:\Users\User\Desktop\renderdemo\desktop_app\ui.py", line 328, in _wheel
+    self.canvas.yview_scroll(int(-1 * (e.delta / 120)), "units")
+  File "C:\Users\User\AppData\Local\Programs\Python\Python37\lib\tkinter\__init__.py", line 1751, in yview_scroll
+    self.tk.call(self._w, 'yview', 'scroll', number, what)
+_tkinter.TclError: invalid command name ".!frame2.!shell.!frame2.!frame.!trackorderscreen.!scrollframe.!canvas"
+
+During handling of the above exception, another exception occurred:
+
+Traceback (most recent call last):
+  File "C:\Users\User\AppData\Local\Programs\Python\Python37\lib\tkinter\__init__.py", line 1705, in __call__
+    return self.func(*args)
+  File "C:\Users\User\Desktop\renderdemo\desktop_app\ui.py", line 328, in _wheel
+    self.canvas.yview_scroll(int(-1 * (e.delta / 120)), "units")
+  File "C:\Users\User\AppData\Local\Programs\Python\Python37\lib\tkinter\__init__.py", line 1751, in yview_scroll
+    self.tk.call(self._w, 'yview', 'scroll', number, what)
+_tkinter.TclError: invalid command name ".!frame2.!shell.!frame2.!frame.!trackorderscreen.!scrollframe.!canvas"
+
+During handling of the above exception, another exception occurred:
+
+Traceback (most recent call last):
+  File "C:\Users\User\AppData\Local\Programs\Python\Python37\lib\tkinter\__init__.py", line 1705, in __call__
+    return self.func(*args)
+  File "C:\Users\User\Desktop\renderdemo\desktop_app\ui.py", line 328, in _wheel
+    self.canvas.yview_scroll(int(-1 * (e.delta / 120)), "units")
+  File "C:\Users\User\AppData\Local\Programs\Python\Python37\lib\tkinter\__init__.py", line 1751, in yview_scroll
+    self.tk.call(self._w, 'yview', 'scroll', number, what)
+_tkinter.TclError: invalid command name ".!frame2.!shell.!frame2.!frame.!trackorderscreen.!scrollframe.!canvas"
+
+During handling of the above exception, another exception occurred:
+
+Traceback (most recent call last):
+  File "C:\Users\User\AppData\Local\Programs\Python\Python37\lib\tkinter\__init__.py", line 1705, in __call__
+    return self.func(*args)
+  File "C:\Users\User\Desktop\renderdemo\desktop_app\ui.py", line 328, in _wheel
+    self.canvas.yview_scroll(int(-1 * (e.delta / 120)), "units")
+  File "C:\Users\User\AppData\Local\Programs\Python\Python37\lib\tkinter\__init__.py", line 1751, in yview_scroll
+    self.tk.call(self._w, 'yview', 'scroll', number, what)
+_tkinter.TclError: invalid command name ".!frame2.!shell.!frame2.!frame.!trackorderscreen.!scrollframe.!canvas"
+
+During handling of the above exception, another exception occurred:
+
+Traceback (most recent call last):
+  File "C:\Users\User\AppData\Local\Programs\Python\Python37\lib\tkinter\__init__.py", line 1705, in __call__
+    return self.func(*args)
+  File "C:\Users\User\Desktop\renderdemo\desktop_app\ui.py", line 328, in _wheel
+    self.canvas.yview_scroll(int(-1 * (e.delta / 120)), "units")
+  File "C:\Users\User\AppData\Local\Programs\Python\Python37\lib\tkinter\__init__.py", line 1751, in yview_scroll
+    self.tk.call(self._w, 'yview', 'scroll', number, what)
+_tkinter.TclError: invalid command name ".!frame2.!shell.!frame2.!frame.!trackorderscreen.!scrollframe.!canvas"
+
+During handling of the above exception, another exception occurred:
+
+Traceback (most recent call last):
+  File "C:\Users\User\AppData\Local\Programs\Python\Python37\lib\tkinter\__init__.py", line 1705, in __call__
+    return self.func(*args)
+  File "C:\Users\User\Desktop\renderdemo\desktop_app\ui.py", line 328, in _wheel
+    self.canvas.yview_scroll(int(-1 * (e.delta / 120)), "units")
+  File "C:\Users\User\AppData\Local\Programs\Python\Python37\lib\tkinter\__init__.py", line 1751, in yview_scroll
+    self.tk.call(self._w, 'yview', 'scroll', number, what)
+_tkinter.TclError: invalid command name ".!frame2.!shell.!frame2.!frame.!trackorderscreen.!scrollframe.!canvas"
+
+During handling of the above exception, another exception occurred:
+
+Traceback (most recent call last):
+  File "C:\Users\User\AppData\Local\Programs\Python\Python37\lib\tkinter\__init__.py", line 1705, in __call__
+    return self.func(*args)
+  File "C:\Users\User\Desktop\renderdemo\desktop_app\ui.py", line 328, in _wheel
+    self.canvas.yview_scroll(int(-1 * (e.delta / 120)), "units")
+  File "C:\Users\User\AppData\Local\Programs\Python\Python37\lib\tkinter\__init__.py", line 1751, in yview_scroll
+    self.tk.call(self._w, 'yview', 'scroll', number, what)
+_tkinter.TclError: invalid command name ".!frame2.!shell.!frame2.!frame.!trackorderscreen.!scrollframe.!canvas"
+
+----------------------------------------------------------------------
+2026-12-21 21:14:13  button / window event
+Traceback (most recent call last):
+  File "C:\Users\User\AppData\Local\Programs\Python\Python37\lib\tkinter\__init__.py", line 1705, in __call__
+    return self.func(*args)
+  File "C:\Users\User\Desktop\renderdemo\desktop_app\ui.py", line 328, in _wheel
+    self.canvas.yview_scroll(int(-1 * (e.delta / 120)), "units")
+  File "C:\Users\User\AppData\Local\Programs\Python\Python37\lib\tkinter\__init__.py", line 1751, in yview_scroll
+    self.tk.call(self._w, 'yview', 'scroll', number, what)
+_tkinter.TclError: invalid command name ".!frame2.!shell.!frame2.!frame.!trackorderscreen.!scrollframe.!canvas"
+
+During handling of the above exception, another exception occurred:
+
+Traceback (most recent call last):
+  File "C:\Users\User\AppData\Local\Programs\Python\Python37\lib\tkinter\__init__.py", line 1705, in __call__
+    return self.func(*args)
+  File "C:\Users\User\Desktop\renderdemo\desktop_app\ui.py", line 328, in _wheel
+    self.canvas.yview_scroll(int(-1 * (e.delta / 120)), "units")
+  File "C:\Users\User\AppData\Local\Programs\Python\Python37\lib\tkinter\__init__.py", line 1751, in yview_scroll
+    self.tk.call(self._w, 'yview', 'scroll', number, what)
+_tkinter.TclError: invalid command name ".!frame2.!shell.!frame2.!frame.!trackorderscreen.!scrollframe.!canvas"
+
+During handling of the above exception, another exception occurred:
+
+Traceback (most recent call last):
+  File "C:\Users\User\AppData\Local\Programs\Python\Python37\lib\tkinter\__init__.py", line 1705, in __call__
+    return self.func(*args)
+  File "C:\Users\User\Desktop\renderdemo\desktop_app\ui.py", line 328, in _wheel
+    self.canvas.yview_scroll(int(-1 * (e.delta / 120)), "units")
+  File "C:\Users\User\AppData\Local\Programs\Python\Python37\lib\tkinter\__init__.py", line 1751, in yview_scroll
+    self.tk.call(self._w, 'yview', 'scroll', number, what)
+_tkinter.TclError: invalid command name ".!frame2.!shell.!frame2.!frame.!trackorderscreen.!scrollframe.!canvas"
+
+During handling of the above exception, another exception occurred:
+
+Traceback (most recent call last):
+  File "C:\Users\User\AppData\Local\Programs\Python\Python37\lib\tkinter\__init__.py", line 1705, in __call__
+    return self.func(*args)
+  File "C:\Users\User\Desktop\renderdemo\desktop_app\ui.py", line 328, in _wheel
+    self.canvas.yview_scroll(int(-1 * (e.delta / 120)), "units")
+  File "C:\Users\User\AppData\Local\Programs\Python\Python37\lib\tkinter\__init__.py", line 1751, in yview_scroll
+    self.tk.call(self._w, 'yview', 'scroll', number, what)
+_tkinter.TclError: invalid command name ".!frame2.!shell.!frame2.!frame.!trackorderscreen.!scrollframe.!canvas"
+
+During handling of the above exception, another exception occurred:
+
+Traceback (most recent call last):
+  File "C:\Users\User\AppData\Local\Programs\Python\Python37\lib\tkinter\__init__.py", line 1705, in __call__
+    return self.func(*args)
+  File "C:\Users\User\Desktop\renderdemo\desktop_app\ui.py", line 328, in _wheel
+    self.canvas.yview_scroll(int(-1 * (e.delta / 120)), "units")
+  File "C:\Users\User\AppData\Local\Programs\Python\Python37\lib\tkinter\__init__.py", line 1751, in yview_scroll
+    self.tk.call(self._w, 'yview', 'scroll', number, what)
+_tkinter.TclError: invalid command name ".!frame2.!shell.!frame2.!frame.!trackorderscreen.!scrollframe.!canvas"
+
+During handling of the above exception, another exception occurred:
+
+Traceback (most recent call last):
+  File "C:\Users\User\AppData\Local\Programs\Python\Python37\lib\tkinter\__init__.py", line 1705, in __call__
+    return self.func(*args)
+  File "C:\Users\User\Desktop\renderdemo\desktop_app\ui.py", line 328, in _wheel
+    self.canvas.yview_scroll(int(-1 * (e.delta / 120)), "units")
+  File "C:\Users\User\AppData\Local\Programs\Python\Python37\lib\tkinter\__init__.py", line 1751, in yview_scroll
+    self.tk.call(self._w, 'yview', 'scroll', number, what)
+_tkinter.TclError: invalid command name ".!frame2.!shell.!frame2.!frame.!trackorderscreen.!scrollframe.!canvas"
+
+During handling of the above exception, another exception occurred:
+
+Traceback (most recent call last):
+  File "C:\Users\User\AppData\Local\Programs\Python\Python37\lib\tkinter\__init__.py", line 1705, in __call__
+    return self.func(*args)
+  File "C:\Users\User\Desktop\renderdemo\desktop_app\ui.py", line 328, in _wheel
+    self.canvas.yview_scroll(int(-1 * (e.delta / 120)), "units")
+  File "C:\Users\User\AppData\Local\Programs\Python\Python37\lib\tkinter\__init__.py", line 1751, in yview_scroll
+    self.tk.call(self._w, 'yview', 'scroll', number, what)
+_tkinter.TclError: invalid command name ".!frame2.!shell.!frame2.!frame.!trackorderscreen.!scrollframe.!canvas"
+
+During handling of the above exception, another exception occurred:
+
+Traceback (most recent call last):
+  File "C:\Users\User\AppData\Local\Programs\Python\Python37\lib\tkinter\__init__.py", line 1705, in __call__
+    return self.func(*args)
+  File "C:\Users\User\Desktop\renderdemo\desktop_app\ui.py", line 328, in _wheel
+    self.canvas.yview_scroll(int(-1 * (e.delta / 120)), "units")
+  File "C:\Users\User\AppData\Local\Programs\Python\Python37\lib\tkinter\__init__.py", line 1751, in yview_scroll
+    self.tk.call(self._w, 'yview', 'scroll', number, what)
+_tkinter.TclError: invalid command name ".!frame2.!shell.!frame2.!frame.!trackorderscreen.!scrollframe.!canvas"
+
+During handling of the above exception, another exception occurred:
+
+Traceback (most recent call last):
+  File "C:\Users\User\AppData\Local\Programs\Python\Python37\lib\tkinter\__init__.py", line 1705, in __call__
+    return self.func(*args)
+  File "C:\Users\User\Desktop\renderdemo\desktop_app\ui.py", line 328, in _wheel
+    self.canvas.yview_scroll(int(-1 * (e.delta / 120)), "units")
+  File "C:\Users\User\AppData\Local\Programs\Python\Python37\lib\tkinter\__init__.py", line 1751, in yview_scroll
+    self.tk.call(self._w, 'yview', 'scroll', number, what)
+_tkinter.TclError: invalid command name ".!frame2.!shell.!frame2.!frame.!trackorderscreen.!scrollframe.!canvas"
+
+During handling of the above exception, another exception occurred:
+
+Traceback (most recent call last):
+  File "C:\Users\User\AppData\Local\Programs\Python\Python37\lib\tkinter\__init__.py", line 1705, in __call__
+    return self.func(*args)
+  File "C:\Users\User\Desktop\renderdemo\desktop_app\ui.py", line 328, in _wheel
+    self.canvas.yview_scroll(int(-1 * (e.delta / 120)), "units")
+  File "C:\Users\User\AppData\Local\Programs\Python\Python37\lib\tkinter\__init__.py", line 1751, in yview_scroll
+    self.tk.call(self._w, 'yview', 'scroll', number, what)
+_tkinter.TclError: invalid command name ".!frame2.!shell.!frame2.!frame.!trackorderscreen.!scrollframe.!canvas"
+
+During handling of the above exception, another exception occurred:
+
+Traceback (most recent call last):
+  File "C:\Users\User\AppData\Local\Programs\Python\Python37\lib\tkinter\__init__.py", line 1705, in __call__
+    return self.func(*args)
+  File "C:\Users\User\Desktop\renderdemo\desktop_app\ui.py", line 328, in _wheel
+    self.canvas.yview_scroll(int(-1 * (e.delta / 120)), "units")
+  File "C:\Users\User\AppData\Local\Programs\Python\Python37\lib\tkinter\__init__.py", line 1751, in yview_scroll
+    self.tk.call(self._w, 'yview', 'scroll', number, what)
+_tkinter.TclError: invalid command name ".!frame2.!shell.!frame2.!frame.!trackorderscreen.!scrollframe.!canvas"
+
+----------------------------------------------------------------------
+2026-12-21 21:14:13  button / window event
+Traceback (most recent call last):
+  File "C:\Users\User\AppData\Local\Programs\Python\Python37\lib\tkinter\__init__.py", line 1705, in __call__
+    return self.func(*args)
+  File "C:\Users\User\Desktop\renderdemo\desktop_app\ui.py", line 328, in _wheel
+    self.canvas.yview_scroll(int(-1 * (e.delta / 120)), "units")
+  File "C:\Users\User\AppData\Local\Programs\Python\Python37\lib\tkinter\__init__.py", line 1751, in yview_scroll
+    self.tk.call(self._w, 'yview', 'scroll', number, what)
+_tkinter.TclError: invalid command name ".!frame2.!shell.!frame2.!frame.!trackorderscreen.!scrollframe.!canvas"
+
+During handling of the above exception, another exception occurred:
+
+Traceback (most recent call last):
+  File "C:\Users\User\AppData\Local\Programs\Python\Python37\lib\tkinter\__init__.py", line 1705, in __call__
+    return self.func(*args)
+  File "C:\Users\User\Desktop\renderdemo\desktop_app\ui.py", line 328, in _wheel
+    self.canvas.yview_scroll(int(-1 * (e.delta / 120)), "units")
+  File "C:\Users\User\AppData\Local\Programs\Python\Python37\lib\tkinter\__init__.py", line 1751, in yview_scroll
+    self.tk.call(self._w, 'yview', 'scroll', number, what)
+_tkinter.TclError: invalid command name ".!frame2.!shell.!frame2.!frame.!trackorderscreen.!scrollframe.!canvas"
+
+During handling of the above exception, another exception occurred:
+
+Traceback (most recent call last):
+  File "C:\Users\User\AppData\Local\Programs\Python\Python37\lib\tkinter\__init__.py", line 1705, in __call__
+    return self.func(*args)
+  File "C:\Users\User\Desktop\renderdemo\desktop_app\ui.py", line 328, in _wheel
+    self.canvas.yview_scroll(int(-1 * (e.delta / 120)), "units")
+  File "C:\Users\User\AppData\Local\Programs\Python\Python37\lib\tkinter\__init__.py", line 1751, in yview_scroll
+    self.tk.call(self._w, 'yview', 'scroll', number, what)
+_tkinter.TclError: invalid command name ".!frame2.!shell.!frame2.!frame.!trackorderscreen.!scrollframe.!canvas"
+
+During handling of the above exception, another exception occurred:
+
+Traceback (most recent call last):
+  File "C:\Users\User\AppData\Local\Programs\Python\Python37\lib\tkinter\__init__.py", line 1705, in __call__
+    return self.func(*args)
+  File "C:\Users\User\Desktop\renderdemo\desktop_app\ui.py", line 328, in _wheel
+    self.canvas.yview_scroll(int(-1 * (e.delta / 120)), "units")
+  File "C:\Users\User\AppData\Local\Programs\Python\Python37\lib\tkinter\__init__.py", line 1751, in yview_scroll
+    self.tk.call(self._w, 'yview', 'scroll', number, what)
+_tkinter.TclError: invalid command name ".!frame2.!shell.!frame2.!frame.!trackorderscreen.!scrollframe.!canvas"
+
+During handling of the above exception, another exception occurred:
+
+Traceback (most recent call last):
+  File "C:\Users\User\AppData\Local\Programs\Python\Python37\lib\tkinter\__init__.py", line 1705, in __call__
+    return self.func(*args)
+  File "C:\Users\User\Desktop\renderdemo\desktop_app\ui.py", line 328, in _wheel
+    self.canvas.yview_scroll(int(-1 * (e.delta / 120)), "units")
+  File "C:\Users\User\AppData\Local\Programs\Python\Python37\lib\tkinter\__init__.py", line 1751, in yview_scroll
+    self.tk.call(self._w, 'yview', 'scroll', number, what)
+_tkinter.TclError: invalid command name ".!frame2.!shell.!frame2.!frame.!trackorderscreen.!scrollframe.!canvas"
+
+During handling of the above exception, another exception occurred:
+
+Traceback (most recent call last):
+  File "C:\Users\User\AppData\Local\Programs\Python\Python37\lib\tkinter\__init__.py", line 1705, in __call__
+    return self.func(*args)
+  File "C:\Users\User\Desktop\renderdemo\desktop_app\ui.py", line 328, in _wheel
+    self.canvas.yview_scroll(int(-1 * (e.delta / 120)), "units")
+  File "C:\Users\User\AppData\Local\Programs\Python\Python37\lib\tkinter\__init__.py", line 1751, in yview_scroll
+    self.tk.call(self._w, 'yview', 'scroll', number, what)
+_tkinter.TclError: invalid command name ".!frame2.!shell.!frame2.!frame.!trackorderscreen.!scrollframe.!canvas"
+
+During handling of the above exception, another exception occurred:
+
+Traceback (most recent call last):
+  File "C:\Users\User\AppData\Local\Programs\Python\Python37\lib\tkinter\__init__.py", line 1705, in __call__
+    return self.func(*args)
+  File "C:\Users\User\Desktop\renderdemo\desktop_app\ui.py", line 328, in _wheel
+    self.canvas.yview_scroll(int(-1 * (e.delta / 120)), "units")
+  File "C:\Users\User\AppData\Local\Programs\Python\Python37\lib\tkinter\__init__.py", line 1751, in yview_scroll
+    self.tk.call(self._w, 'yview', 'scroll', number, what)
+_tkinter.TclError: invalid command name ".!frame2.!shell.!frame2.!frame.!trackorderscreen.!scrollframe.!canvas"
+
+During handling of the above exception, another exception occurred:
+
+Traceback (most recent call last):
+  File "C:\Users\User\AppData\Local\Programs\Python\Python37\lib\tkinter\__init__.py", line 1705, in __call__
+    return self.func(*args)
+  File "C:\Users\User\Desktop\renderdemo\desktop_app\ui.py", line 328, in _wheel
+    self.canvas.yview_scroll(int(-1 * (e.delta / 120)), "units")
+  File "C:\Users\User\AppData\Local\Programs\Python\Python37\lib\tkinter\__init__.py", line 1751, in yview_scroll
+    self.tk.call(self._w, 'yview', 'scroll', number, what)
+_tkinter.TclError: invalid command name ".!frame2.!shell.!frame2.!frame.!trackorderscreen.!scrollframe.!canvas"
+
+During handling of the above exception, another exception occurred:
+
+Traceback (most recent call last):
+  File "C:\Users\User\AppData\Local\Programs\Python\Python37\lib\tkinter\__init__.py", line 1705, in __call__
+    return self.func(*args)
+  File "C:\Users\User\Desktop\renderdemo\desktop_app\ui.py", line 328, in _wheel
+    self.canvas.yview_scroll(int(-1 * (e.delta / 120)), "units")
+  File "C:\Users\User\AppData\Local\Programs\Python\Python37\lib\tkinter\__init__.py", line 1751, in yview_scroll
+    self.tk.call(self._w, 'yview', 'scroll', number, what)
+_tkinter.TclError: invalid command name ".!frame2.!shell.!frame2.!frame.!trackorderscreen.!scrollframe.!canvas"
+
+During handling of the above exception, another exception occurred:
+
+Traceback (most recent call last):
+  File "C:\Users\User\AppData\Local\Programs\Python\Python37\lib\tkinter\__init__.py", line 1705, in __call__
+    return self.func(*args)
+  File "C:\Users\User\Desktop\renderdemo\desktop_app\ui.py", line 328, in _wheel
+    self.canvas.yview_scroll(int(-1 * (e.delta / 120)), "units")
+  File "C:\Users\User\AppData\Local\Programs\Python\Python37\lib\tkinter\__init__.py", line 1751, in yview_scroll
+    self.tk.call(self._w, 'yview', 'scroll', number, what)
+_tkinter.TclError: invalid command name ".!frame2.!shell.!frame2.!frame.!trackorderscreen.!scrollframe.!canvas"
+
+During handling of the above exception, another exception occurred:
+
+Traceback (most recent call last):
+  File "C:\Users\User\AppData\Local\Programs\Python\Python37\lib\tkinter\__init__.py", line 1705, in __call__
+    return self.func(*args)
+  File "C:\Users\User\Desktop\renderdemo\desktop_app\ui.py", line 328, in _wheel
+    self.canvas.yview_scroll(int(-1 * (e.delta / 120)), "units")
+  File "C:\Users\User\AppData\Local\Programs\Python\Python37\lib\tkinter\__init__.py", line 1751, in yview_scroll
+    self.tk.call(self._w, 'yview', 'scroll', number, what)
+_tkinter.TclError: invalid command name ".!frame2.!shell.!frame2.!frame.!trackorderscreen.!scrollframe.!canvas"
+
+During handling of the above exception, another exception occurred:
+
+Traceback (most recent call last):
+  File "C:\Users\User\AppData\Local\Programs\Python\Python37\lib\tkinter\__init__.py", line 1705, in __call__
+    return self.func(*args)
+  File "C:\Users\User\Desktop\renderdemo\desktop_app\ui.py", line 328, in _wheel
+    self.canvas.yview_scroll(int(-1 * (e.delta / 120)), "units")
+  File "C:\Users\User\AppData\Local\Programs\Python\Python37\lib\tkinter\__init__.py", line 1751, in yview_scroll
+    self.tk.call(self._w, 'yview', 'scroll', number, what)
+_tkinter.TclError: invalid command name ".!frame2.!shell.!frame2.!frame.!trackorderscreen.!scrollframe.!canvas"
+
+----------------------------------------------------------------------
+2026-12-21 21:14:13  button / window event
+Traceback (most recent call last):
+  File "C:\Users\User\AppData\Local\Programs\Python\Python37\lib\tkinter\__init__.py", line 1705, in __call__
+    return self.func(*args)
+  File "C:\Users\User\Desktop\renderdemo\desktop_app\ui.py", line 328, in _wheel
+    self.canvas.yview_scroll(int(-1 * (e.delta / 120)), "units")
+  File "C:\Users\User\AppData\Local\Programs\Python\Python37\lib\tkinter\__init__.py", line 1751, in yview_scroll
+    self.tk.call(self._w, 'yview', 'scroll', number, what)
+_tkinter.TclError: invalid command name ".!frame2.!shell.!frame2.!frame.!trackorderscreen.!scrollframe.!canvas"
+
+During handling of the above exception, another exception occurred:
+
+Traceback (most recent call last):
+  File "C:\Users\User\AppData\Local\Programs\Python\Python37\lib\tkinter\__init__.py", line 1705, in __call__
+    return self.func(*args)
+  File "C:\Users\User\Desktop\renderdemo\desktop_app\ui.py", line 328, in _wheel
+    self.canvas.yview_scroll(int(-1 * (e.delta / 120)), "units")
+  File "C:\Users\User\AppData\Local\Programs\Python\Python37\lib\tkinter\__init__.py", line 1751, in yview_scroll
+    self.tk.call(self._w, 'yview', 'scroll', number, what)
+_tkinter.TclError: invalid command name ".!frame2.!shell.!frame2.!frame.!trackorderscreen.!scrollframe.!canvas"
+
+During handling of the above exception, another exception occurred:
+
+Traceback (most recent call last):
+  File "C:\Users\User\AppData\Local\Programs\Python\Python37\lib\tkinter\__init__.py", line 1705, in __call__
+    return self.func(*args)
+  File "C:\Users\User\Desktop\renderdemo\desktop_app\ui.py", line 328, in _wheel
+    self.canvas.yview_scroll(int(-1 * (e.delta / 120)), "units")
+  File "C:\Users\User\AppData\Local\Programs\Python\Python37\lib\tkinter\__init__.py", line 1751, in yview_scroll
+    self.tk.call(self._w, 'yview', 'scroll', number, what)
+_tkinter.TclError: invalid command name ".!frame2.!shell.!frame2.!frame.!trackorderscreen.!scrollframe.!canvas"
+
+During handling of the above exception, another exception occurred:
+
+Traceback (most recent call last):
+  File "C:\Users\User\AppData\Local\Programs\Python\Python37\lib\tkinter\__init__.py", line 1705, in __call__
+    return self.func(*args)
+  File "C:\Users\User\Desktop\renderdemo\desktop_app\ui.py", line 328, in _wheel
+    self.canvas.yview_scroll(int(-1 * (e.delta / 120)), "units")
+  File "C:\Users\User\AppData\Local\Programs\Python\Python37\lib\tkinter\__init__.py", line 1751, in yview_scroll
+    self.tk.call(self._w, 'yview', 'scroll', number, what)
+_tkinter.TclError: invalid command name ".!frame2.!shell.!frame2.!frame.!trackorderscreen.!scrollframe.!canvas"
+
+During handling of the above exception, another exception occurred:
+
+Traceback (most recent call last):
+  File "C:\Users\User\AppData\Local\Programs\Python\Python37\lib\tkinter\__init__.py", line 1705, in __call__
+    return self.func(*args)
+  File "C:\Users\User\Desktop\renderdemo\desktop_app\ui.py", line 328, in _wheel
+    self.canvas.yview_scroll(int(-1 * (e.delta / 120)), "units")
+  File "C:\Users\User\AppData\Local\Programs\Python\Python37\lib\tkinter\__init__.py", line 1751, in yview_scroll
+    self.tk.call(self._w, 'yview', 'scroll', number, what)
+_tkinter.TclError: invalid command name ".!frame2.!shell.!frame2.!frame.!trackorderscreen.!scrollframe.!canvas"
+
+During handling of the above exception, another exception occurred:
+
+Traceback (most recent call last):
+  File "C:\Users\User\AppData\Local\Programs\Python\Python37\lib\tkinter\__init__.py", line 1705, in __call__
+    return self.func(*args)
+  File "C:\Users\User\Desktop\renderdemo\desktop_app\ui.py", line 328, in _wheel
+    self.canvas.yview_scroll(int(-1 * (e.delta / 120)), "units")
+  File "C:\Users\User\AppData\Local\Programs\Python\Python37\lib\tkinter\__init__.py", line 1751, in yview_scroll
+    self.tk.call(self._w, 'yview', 'scroll', number, what)
+_tkinter.TclError: invalid command name ".!frame2.!shell.!frame2.!frame.!trackorderscreen.!scrollframe.!canvas"
+
+During handling of the above exception, another exception occurred:
+
+Traceback (most recent call last):
+  File "C:\Users\User\AppData\Local\Programs\Python\Python37\lib\tkinter\__init__.py", line 1705, in __call__
+    return self.func(*args)
+  File "C:\Users\User\Desktop\renderdemo\desktop_app\ui.py", line 328, in _wheel
+    self.canvas.yview_scroll(int(-1 * (e.delta / 120)), "units")
+  File "C:\Users\User\AppData\Local\Programs\Python\Python37\lib\tkinter\__init__.py", line 1751, in yview_scroll
+    self.tk.call(self._w, 'yview', 'scroll', number, what)
+_tkinter.TclError: invalid command name ".!frame2.!shell.!frame2.!frame.!trackorderscreen.!scrollframe.!canvas"
+
+During handling of the above exception, another exception occurred:
+
+Traceback (most recent call last):
+  File "C:\Users\User\AppData\Local\Programs\Python\Python37\lib\tkinter\__init__.py", line 1705, in __call__
+    return self.func(*args)
+  File "C:\Users\User\Desktop\renderdemo\desktop_app\ui.py", line 328, in _wheel
+    self.canvas.yview_scroll(int(-1 * (e.delta / 120)), "units")
+  File "C:\Users\User\AppData\Local\Programs\Python\Python37\lib\tkinter\__init__.py", line 1751, in yview_scroll
+    self.tk.call(self._w, 'yview', 'scroll', number, what)
+_tkinter.TclError: invalid command name ".!frame2.!shell.!frame2.!frame.!trackorderscreen.!scrollframe.!canvas"
+
+During handling of the above exception, another exception occurred:
+
+Traceback (most recent call last):
+  File "C:\Users\User\AppData\Local\Programs\Python\Python37\lib\tkinter\__init__.py", line 1705, in __call__
+    return self.func(*args)
+  File "C:\Users\User\Desktop\renderdemo\desktop_app\ui.py", line 328, in _wheel
+    self.canvas.yview_scroll(int(-1 * (e.delta / 120)), "units")
+  File "C:\Users\User\AppData\Local\Programs\Python\Python37\lib\tkinter\__init__.py", line 1751, in yview_scroll
+    self.tk.call(self._w, 'yview', 'scroll', number, what)
+_tkinter.TclError: invalid command name ".!frame2.!shell.!frame2.!frame.!trackorderscreen.!scrollframe.!canvas"
+
+During handling of the above exception, another exception occurred:
+
+Traceback (most recent call last):
+  File "C:\Users\User\AppData\Local\Programs\Python\Python37\lib\tkinter\__init__.py", line 1705, in __call__
+    return self.func(*args)
+  File "C:\Users\User\Desktop\renderdemo\desktop_app\ui.py", line 328, in _wheel
+    self.canvas.yview_scroll(int(-1 * (e.delta / 120)), "units")
+  File "C:\Users\User\AppData\Local\Programs\Python\Python37\lib\tkinter\__init__.py", line 1751, in yview_scroll
+    self.tk.call(self._w, 'yview', 'scroll', number, what)
+_tkinter.TclError: invalid command name ".!frame2.!shell.!frame2.!frame.!trackorderscreen.!scrollframe.!canvas"
+
+During handling of the above exception, another exception occurred:
+
+Traceback (most recent call last):
+  File "C:\Users\User\AppData\Local\Programs\Python\Python37\lib\tkinter\__init__.py", line 1705, in __call__
+    return self.func(*args)
+  File "C:\Users\User\Desktop\renderdemo\desktop_app\ui.py", line 328, in _wheel
+    self.canvas.yview_scroll(int(-1 * (e.delta / 120)), "units")
+  File "C:\Users\User\AppData\Local\Programs\Python\Python37\lib\tkinter\__init__.py", line 1751, in yview_scroll
+    self.tk.call(self._w, 'yview', 'scroll', number, what)
+_tkinter.TclError: invalid command name ".!frame2.!shell.!frame2.!frame.!trackorderscreen.!scrollframe.!canvas"
+
+During handling of the above exception, another exception occurred:
+
+Traceback (most recent call last):
+  File "C:\Users\User\AppData\Local\Programs\Python\Python37\lib\tkinter\__init__.py", line 1705, in __call__
+    return self.func(*args)
+  File "C:\Users\User\Desktop\renderdemo\desktop_app\ui.py", line 328, in _wheel
+    self.canvas.yview_scroll(int(-1 * (e.delta / 120)), "units")
+  File "C:\Users\User\AppData\Local\Programs\Python\Python37\lib\tkinter\__init__.py", line 1751, in yview_scroll
+    self.tk.call(self._w, 'yview', 'scroll', number, what)
+_tkinter.TclError: invalid command name ".!frame2.!shell.!frame2.!frame.!trackorderscreen.!scrollframe.!canvas"
+
+During handling of the above exception, another exception occurred:
+
+Traceback (most recent call last):
+  File "C:\Users\User\AppData\Local\Programs\Python\Python37\lib\tkinter\__init__.py", line 1705, in __call__
+    return self.func(*args)
+  File "C:\Users\User\Desktop\renderdemo\desktop_app\ui.py", line 328, in _wheel
+    self.canvas.yview_scroll(int(-1 * (e.delta / 120)), "units")
+  File "C:\Users\User\AppData\Local\Programs\Python\Python37\lib\tkinter\__init__.py", line 1751, in yview_scroll
+    self.tk.call(self._w, 'yview', 'scroll', number, what)
+_tkinter.TclError: invalid command name ".!frame2.!shell.!frame2.!frame.!trackorderscreen.!scrollframe.!canvas"
+
+----------------------------------------------------------------------
+2026-12-21 21:14:53  button / window event
+Traceback (most recent call last):
+  File "C:\Users\User\AppData\Local\Programs\Python\Python37\lib\tkinter\__init__.py", line 1705, in __call__
+    return self.func(*args)
+  File "C:\Users\User\Desktop\renderdemo\desktop_app\ui.py", line 328, in _wheel
+    self.canvas.yview_scroll(int(-1 * (e.delta / 120)), "units")
+  File "C:\Users\User\AppData\Local\Programs\Python\Python37\lib\tkinter\__init__.py", line 1751, in yview_scroll
+    self.tk.call(self._w, 'yview', 'scroll', number, what)
+_tkinter.TclError: invalid command name ".!frame2.!shell.!frame2.!frame.!trackorderscreen.!scrollframe.!canvas"
+
+----------------------------------------------------------------------
+2026-12-21 21:14:53  button / window event
+Traceback (most recent call last):
+  File "C:\Users\User\AppData\Local\Programs\Python\Python37\lib\tkinter\__init__.py", line 1705, in __call__
+    return self.func(*args)
+  File "C:\Users\User\Desktop\renderdemo\desktop_app\ui.py", line 328, in _wheel
+    self.canvas.yview_scroll(int(-1 * (e.delta / 120)), "units")
+  File "C:\Users\User\AppData\Local\Programs\Python\Python37\lib\tkinter\__init__.py", line 1751, in yview_scroll
+    self.tk.call(self._w, 'yview', 'scroll', number, what)
+_tkinter.TclError: invalid command name ".!frame2.!shell.!frame2.!frame.!trackorderscreen.!scrollframe.!canvas"
+
+During handling of the above exception, another exception occurred:
+
+Traceback (most recent call last):
+  File "C:\Users\User\AppData\Local\Programs\Python\Python37\lib\tkinter\__init__.py", line 1705, in __call__
+    return self.func(*args)
+  File "C:\Users\User\Desktop\renderdemo\desktop_app\ui.py", line 328, in _wheel
+    self.canvas.yview_scroll(int(-1 * (e.delta / 120)), "units")
+  File "C:\Users\User\AppData\Local\Programs\Python\Python37\lib\tkinter\__init__.py", line 1751, in yview_scroll
+    self.tk.call(self._w, 'yview', 'scroll', number, what)
+_tkinter.TclError: invalid command name ".!frame2.!shell.!frame2.!frame.!trackorderscreen.!scrollframe.!canvas"
+
+----------------------------------------------------------------------
+2026-12-21 21:14:53  button / window event
+Traceback (most recent call last):
+  File "C:\Users\User\AppData\Local\Programs\Python\Python37\lib\tkinter\__init__.py", line 1705, in __call__
+    return self.func(*args)
+  File "C:\Users\User\Desktop\renderdemo\desktop_app\ui.py", line 328, in _wheel
+    self.canvas.yview_scroll(int(-1 * (e.delta / 120)), "units")
+  File "C:\Users\User\AppData\Local\Programs\Python\Python37\lib\tkinter\__init__.py", line 1751, in yview_scroll
+    self.tk.call(self._w, 'yview', 'scroll', number, what)
+_tkinter.TclError: invalid command name ".!frame2.!shell.!frame2.!frame.!trackorderscreen.!scrollframe.!canvas"
+
+During handling of the above exception, another exception occurred:
+
+Traceback (most recent call last):
+  File "C:\Users\User\AppData\Local\Programs\Python\Python37\lib\tkinter\__init__.py", line 1705, in __call__
+    return self.func(*args)
+  File "C:\Users\User\Desktop\renderdemo\desktop_app\ui.py", line 328, in _wheel
+    self.canvas.yview_scroll(int(-1 * (e.delta / 120)), "units")
+  File "C:\Users\User\AppData\Local\Programs\Python\Python37\lib\tkinter\__init__.py", line 1751, in yview_scroll
+    self.tk.call(self._w, 'yview', 'scroll', number, what)
+_tkinter.TclError: invalid command name ".!frame2.!shell.!frame2.!frame.!trackorderscreen.!scrollframe.!canvas"
+
+During handling of the above exception, another exception occurred:
+
+Traceback (most recent call last):
+  File "C:\Users\User\AppData\Local\Programs\Python\Python37\lib\tkinter\__init__.py", line 1705, in __call__
+    return self.func(*args)
+  File "C:\Users\User\Desktop\renderdemo\desktop_app\ui.py", line 328, in _wheel
+    self.canvas.yview_scroll(int(-1 * (e.delta / 120)), "units")
+  File "C:\Users\User\AppData\Local\Programs\Python\Python37\lib\tkinter\__init__.py", line 1751, in yview_scroll
+    self.tk.call(self._w, 'yview', 'scroll', number, what)
+_tkinter.TclError: invalid command name ".!frame2.!shell.!frame2.!frame.!trackorderscreen.!scrollframe.!canvas"
+
+----------------------------------------------------------------------
+2026-12-21 21:14:53  button / window event
+Traceback (most recent call last):
+  File "C:\Users\User\AppData\Local\Programs\Python\Python37\lib\tkinter\__init__.py", line 1705, in __call__
+    return self.func(*args)
+  File "C:\Users\User\Desktop\renderdemo\desktop_app\ui.py", line 328, in _wheel
+    self.canvas.yview_scroll(int(-1 * (e.delta / 120)), "units")
+  File "C:\Users\User\AppData\Local\Programs\Python\Python37\lib\tkinter\__init__.py", line 1751, in yview_scroll
+    self.tk.call(self._w, 'yview', 'scroll', number, what)
+_tkinter.TclError: invalid command name ".!frame2.!shell.!frame2.!frame.!trackorderscreen.!scrollframe.!canvas"
+
+During handling of the above exception, another exception occurred:
+
+Traceback (most recent call last):
+  File "C:\Users\User\AppData\Local\Programs\Python\Python37\lib\tkinter\__init__.py", line 1705, in __call__
+    return self.func(*args)
+  File "C:\Users\User\Desktop\renderdemo\desktop_app\ui.py", line 328, in _wheel
+    self.canvas.yview_scroll(int(-1 * (e.delta / 120)), "units")
+  File "C:\Users\User\AppData\Local\Programs\Python\Python37\lib\tkinter\__init__.py", line 1751, in yview_scroll
+    self.tk.call(self._w, 'yview', 'scroll', number, what)
+_tkinter.TclError: invalid command name ".!frame2.!shell.!frame2.!frame.!trackorderscreen.!scrollframe.!canvas"
+
+During handling of the above exception, another exception occurred:
+
+Traceback (most recent call last):
+  File "C:\Users\User\AppData\Local\Programs\Python\Python37\lib\tkinter\__init__.py", line 1705, in __call__
+    return self.func(*args)
+  File "C:\Users\User\Desktop\renderdemo\desktop_app\ui.py", line 328, in _wheel
+    self.canvas.yview_scroll(int(-1 * (e.delta / 120)), "units")
+  File "C:\Users\User\AppData\Local\Programs\Python\Python37\lib\tkinter\__init__.py", line 1751, in yview_scroll
+    self.tk.call(self._w, 'yview', 'scroll', number, what)
+_tkinter.TclError: invalid command name ".!frame2.!shell.!frame2.!frame.!trackorderscreen.!scrollframe.!canvas"
+
+During handling of the above exception, another exception occurred:
+
+Traceback (most recent call last):
+  File "C:\Users\User\AppData\Local\Programs\Python\Python37\lib\tkinter\__init__.py", line 1705, in __call__
+    return self.func(*args)
+  File "C:\Users\User\Desktop\renderdemo\desktop_app\ui.py", line 328, in _wheel
+    self.canvas.yview_scroll(int(-1 * (e.delta / 120)), "units")
+  File "C:\Users\User\AppData\Local\Programs\Python\Python37\lib\tkinter\__init__.py", line 1751, in yview_scroll
+    self.tk.call(self._w, 'yview', 'scroll', number, what)
+_tkinter.TclError: invalid command name ".!frame2.!shell.!frame2.!frame.!trackorderscreen.!scrollframe.!canvas"
+
+----------------------------------------------------------------------
+2026-12-21 21:14:53  button / window event
+Traceback (most recent call last):
+  File "C:\Users\User\AppData\Local\Programs\Python\Python37\lib\tkinter\__init__.py", line 1705, in __call__
+    return self.func(*args)
+  File "C:\Users\User\Desktop\renderdemo\desktop_app\ui.py", line 328, in _wheel
+    self.canvas.yview_scroll(int(-1 * (e.delta / 120)), "units")
+  File "C:\Users\User\AppData\Local\Programs\Python\Python37\lib\tkinter\__init__.py", line 1751, in yview_scroll
+    self.tk.call(self._w, 'yview', 'scroll', number, what)
+_tkinter.TclError: invalid command name ".!frame2.!shell.!frame2.!frame.!trackorderscreen.!scrollframe.!canvas"
+
+During handling of the above exception, another exception occurred:
+
+Traceback (most recent call last):
+  File "C:\Users\User\AppData\Local\Programs\Python\Python37\lib\tkinter\__init__.py", line 1705, in __call__
+    return self.func(*args)
+  File "C:\Users\User\Desktop\renderdemo\desktop_app\ui.py", line 328, in _wheel
+    self.canvas.yview_scroll(int(-1 * (e.delta / 120)), "units")
+  File "C:\Users\User\AppData\Local\Programs\Python\Python37\lib\tkinter\__init__.py", line 1751, in yview_scroll
+    self.tk.call(self._w, 'yview', 'scroll', number, what)
+_tkinter.TclError: invalid command name ".!frame2.!shell.!frame2.!frame.!trackorderscreen.!scrollframe.!canvas"
+
+During handling of the above exception, another exception occurred:
+
+Traceback (most recent call last):
+  File "C:\Users\User\AppData\Local\Programs\Python\Python37\lib\tkinter\__init__.py", line 1705, in __call__
+    return self.func(*args)
+  File "C:\Users\User\Desktop\renderdemo\desktop_app\ui.py", line 328, in _wheel
+    self.canvas.yview_scroll(int(-1 * (e.delta / 120)), "units")
+  File "C:\Users\User\AppData\Local\Programs\Python\Python37\lib\tkinter\__init__.py", line 1751, in yview_scroll
+    self.tk.call(self._w, 'yview', 'scroll', number, what)
+_tkinter.TclError: invalid command name ".!frame2.!shell.!frame2.!frame.!trackorderscreen.!scrollframe.!canvas"
+
+During handling of the above exception, another exception occurred:
+
+Traceback (most recent call last):
+  File "C:\Users\User\AppData\Local\Programs\Python\Python37\lib\tkinter\__init__.py", line 1705, in __call__
+    return self.func(*args)
+  File "C:\Users\User\Desktop\renderdemo\desktop_app\ui.py", line 328, in _wheel
+    self.canvas.yview_scroll(int(-1 * (e.delta / 120)), "units")
+  File "C:\Users\User\AppData\Local\Programs\Python\Python37\lib\tkinter\__init__.py", line 1751, in yview_scroll
+    self.tk.call(self._w, 'yview', 'scroll', number, what)
+_tkinter.TclError: invalid command name ".!frame2.!shell.!frame2.!frame.!trackorderscreen.!scrollframe.!canvas"
+
+During handling of the above exception, another exception occurred:
+
+Traceback (most recent call last):
+  File "C:\Users\User\AppData\Local\Programs\Python\Python37\lib\tkinter\__init__.py", line 1705, in __call__
+    return self.func(*args)
+  File "C:\Users\User\Desktop\renderdemo\desktop_app\ui.py", line 328, in _wheel
+    self.canvas.yview_scroll(int(-1 * (e.delta / 120)), "units")
+  File "C:\Users\User\AppData\Local\Programs\Python\Python37\lib\tkinter\__init__.py", line 1751, in yview_scroll
+    self.tk.call(self._w, 'yview', 'scroll', number, what)
+_tkinter.TclError: invalid command name ".!frame2.!shell.!frame2.!frame.!trackorderscreen.!scrollframe.!canvas"
+
+----------------------------------------------------------------------
+2026-12-21 21:14:53  button / window event
+Traceback (most recent call last):
+  File "C:\Users\User\AppData\Local\Programs\Python\Python37\lib\tkinter\__init__.py", line 1705, in __call__
+    return self.func(*args)
+  File "C:\Users\User\Desktop\renderdemo\desktop_app\ui.py", line 328, in _wheel
+    self.canvas.yview_scroll(int(-1 * (e.delta / 120)), "units")
+  File "C:\Users\User\AppData\Local\Programs\Python\Python37\lib\tkinter\__init__.py", line 1751, in yview_scroll
+    self.tk.call(self._w, 'yview', 'scroll', number, what)
+_tkinter.TclError: invalid command name ".!frame2.!shell.!frame2.!frame.!trackorderscreen.!scrollframe.!canvas"
+
+During handling of the above exception, another exception occurred:
+
+Traceback (most recent call last):
+  File "C:\Users\User\AppData\Local\Programs\Python\Python37\lib\tkinter\__init__.py", line 1705, in __call__
+    return self.func(*args)
+  File "C:\Users\User\Desktop\renderdemo\desktop_app\ui.py", line 328, in _wheel
+    self.canvas.yview_scroll(int(-1 * (e.delta / 120)), "units")
+  File "C:\Users\User\AppData\Local\Programs\Python\Python37\lib\tkinter\__init__.py", line 1751, in yview_scroll
+    self.tk.call(self._w, 'yview', 'scroll', number, what)
+_tkinter.TclError: invalid command name ".!frame2.!shell.!frame2.!frame.!trackorderscreen.!scrollframe.!canvas"
+
+During handling of the above exception, another exception occurred:
+
+Traceback (most recent call last):
+  File "C:\Users\User\AppData\Local\Programs\Python\Python37\lib\tkinter\__init__.py", line 1705, in __call__
+    return self.func(*args)
+  File "C:\Users\User\Desktop\renderdemo\desktop_app\ui.py", line 328, in _wheel
+    self.canvas.yview_scroll(int(-1 * (e.delta / 120)), "units")
+  File "C:\Users\User\AppData\Local\Programs\Python\Python37\lib\tkinter\__init__.py", line 1751, in yview_scroll
+    self.tk.call(self._w, 'yview', 'scroll', number, what)
+_tkinter.TclError: invalid command name ".!frame2.!shell.!frame2.!frame.!trackorderscreen.!scrollframe.!canvas"
+
+During handling of the above exception, another exception occurred:
+
+Traceback (most recent call last):
+  File "C:\Users\User\AppData\Local\Programs\Python\Python37\lib\tkinter\__init__.py", line 1705, in __call__
+    return self.func(*args)
+  File "C:\Users\User\Desktop\renderdemo\desktop_app\ui.py", line 328, in _wheel
+    self.canvas.yview_scroll(int(-1 * (e.delta / 120)), "units")
+  File "C:\Users\User\AppData\Local\Programs\Python\Python37\lib\tkinter\__init__.py", line 1751, in yview_scroll
+    self.tk.call(self._w, 'yview', 'scroll', number, what)
+_tkinter.TclError: invalid command name ".!frame2.!shell.!frame2.!frame.!trackorderscreen.!scrollframe.!canvas"
+
+During handling of the above exception, another exception occurred:
+
+Traceback (most recent call last):
+  File "C:\Users\User\AppData\Local\Programs\Python\Python37\lib\tkinter\__init__.py", line 1705, in __call__
+    return self.func(*args)
+  File "C:\Users\User\Desktop\renderdemo\desktop_app\ui.py", line 328, in _wheel
+    self.canvas.yview_scroll(int(-1 * (e.delta / 120)), "units")
+  File "C:\Users\User\AppData\Local\Programs\Python\Python37\lib\tkinter\__init__.py", line 1751, in yview_scroll
+    self.tk.call(self._w, 'yview', 'scroll', number, what)
+_tkinter.TclError: invalid command name ".!frame2.!shell.!frame2.!frame.!trackorderscreen.!scrollframe.!canvas"
+
+During handling of the above exception, another exception occurred:
+
+Traceback (most recent call last):
+  File "C:\Users\User\AppData\Local\Programs\Python\Python37\lib\tkinter\__init__.py", line 1705, in __call__
+    return self.func(*args)
+  File "C:\Users\User\Desktop\renderdemo\desktop_app\ui.py", line 328, in _wheel
+    self.canvas.yview_scroll(int(-1 * (e.delta / 120)), "units")
+  File "C:\Users\User\AppData\Local\Programs\Python\Python37\lib\tkinter\__init__.py", line 1751, in yview_scroll
+    self.tk.call(self._w, 'yview', 'scroll', number, what)
+_tkinter.TclError: invalid command name ".!frame2.!shell.!frame2.!frame.!trackorderscreen.!scrollframe.!canvas"
+
+----------------------------------------------------------------------
+2026-12-21 21:14:53  button / window event
+Traceback (most recent call last):
+  File "C:\Users\User\AppData\Local\Programs\Python\Python37\lib\tkinter\__init__.py", line 1705, in __call__
+    return self.func(*args)
+  File "C:\Users\User\Desktop\renderdemo\desktop_app\ui.py", line 328, in _wheel
+    self.canvas.yview_scroll(int(-1 * (e.delta / 120)), "units")
+  File "C:\Users\User\AppData\Local\Programs\Python\Python37\lib\tkinter\__init__.py", line 1751, in yview_scroll
+    self.tk.call(self._w, 'yview', 'scroll', number, what)
+_tkinter.TclError: invalid command name ".!frame2.!shell.!frame2.!frame.!trackorderscreen.!scrollframe.!canvas"
+
+During handling of the above exception, another exception occurred:
+
+Traceback (most recent call last):
+  File "C:\Users\User\AppData\Local\Programs\Python\Python37\lib\tkinter\__init__.py", line 1705, in __call__
+    return self.func(*args)
+  File "C:\Users\User\Desktop\renderdemo\desktop_app\ui.py", line 328, in _wheel
+    self.canvas.yview_scroll(int(-1 * (e.delta / 120)), "units")
+  File "C:\Users\User\AppData\Local\Programs\Python\Python37\lib\tkinter\__init__.py", line 1751, in yview_scroll
+    self.tk.call(self._w, 'yview', 'scroll', number, what)
+_tkinter.TclError: invalid command name ".!frame2.!shell.!frame2.!frame.!trackorderscreen.!scrollframe.!canvas"
+
+During handling of the above exception, another exception occurred:
+
+Traceback (most recent call last):
+  File "C:\Users\User\AppData\Local\Programs\Python\Python37\lib\tkinter\__init__.py", line 1705, in __call__
+    return self.func(*args)
+  File "C:\Users\User\Desktop\renderdemo\desktop_app\ui.py", line 328, in _wheel
+    self.canvas.yview_scroll(int(-1 * (e.delta / 120)), "units")
+  File "C:\Users\User\AppData\Local\Programs\Python\Python37\lib\tkinter\__init__.py", line 1751, in yview_scroll
+    self.tk.call(self._w, 'yview', 'scroll', number, what)
+_tkinter.TclError: invalid command name ".!frame2.!shell.!frame2.!frame.!trackorderscreen.!scrollframe.!canvas"
+
+During handling of the above exception, another exception occurred:
+
+Traceback (most recent call last):
+  File "C:\Users\User\AppData\Local\Programs\Python\Python37\lib\tkinter\__init__.py", line 1705, in __call__
+    return self.func(*args)
+  File "C:\Users\User\Desktop\renderdemo\desktop_app\ui.py", line 328, in _wheel
+    self.canvas.yview_scroll(int(-1 * (e.delta / 120)), "units")
+  File "C:\Users\User\AppData\Local\Programs\Python\Python37\lib\tkinter\__init__.py", line 1751, in yview_scroll
+    self.tk.call(self._w, 'yview', 'scroll', number, what)
+_tkinter.TclError: invalid command name ".!frame2.!shell.!frame2.!frame.!trackorderscreen.!scrollframe.!canvas"
+
+During handling of the above exception, another exception occurred:
+
+Traceback (most recent call last):
+  File "C:\Users\User\AppData\Local\Programs\Python\Python37\lib\tkinter\__init__.py", line 1705, in __call__
+    return self.func(*args)
+  File "C:\Users\User\Desktop\renderdemo\desktop_app\ui.py", line 328, in _wheel
+    self.canvas.yview_scroll(int(-1 * (e.delta / 120)), "units")
+  File "C:\Users\User\AppData\Local\Programs\Python\Python37\lib\tkinter\__init__.py", line 1751, in yview_scroll
+    self.tk.call(self._w, 'yview', 'scroll', number, what)
+_tkinter.TclError: invalid command name ".!frame2.!shell.!frame2.!frame.!trackorderscreen.!scrollframe.!canvas"
+
+During handling of the above exception, another exception occurred:
+
+Traceback (most recent call last):
+  File "C:\Users\User\AppData\Local\Programs\Python\Python37\lib\tkinter\__init__.py", line 1705, in __call__
+    return self.func(*args)
+  File "C:\Users\User\Desktop\renderdemo\desktop_app\ui.py", line 328, in _wheel
+    self.canvas.yview_scroll(int(-1 * (e.delta / 120)), "units")
+  File "C:\Users\User\AppData\Local\Programs\Python\Python37\lib\tkinter\__init__.py", line 1751, in yview_scroll
+    self.tk.call(self._w, 'yview', 'scroll', number, what)
+_tkinter.TclError: invalid command name ".!frame2.!shell.!frame2.!frame.!trackorderscreen.!scrollframe.!canvas"
+
+During handling of the above exception, another exception occurred:
+
+Traceback (most recent call last):
+  File "C:\Users\User\AppData\Local\Programs\Python\Python37\lib\tkinter\__init__.py", line 1705, in __call__
+    return self.func(*args)
+  File "C:\Users\User\Desktop\renderdemo\desktop_app\ui.py", line 328, in _wheel
+    self.canvas.yview_scroll(int(-1 * (e.delta / 120)), "units")
+  File "C:\Users\User\AppData\Local\Programs\Python\Python37\lib\tkinter\__init__.py", line 1751, in yview_scroll
+    self.tk.call(self._w, 'yview', 'scroll', number, what)
+_tkinter.TclError: invalid command name ".!frame2.!shell.!frame2.!frame.!trackorderscreen.!scrollframe.!canvas"
+
+----------------------------------------------------------------------
+2026-12-21 21:14:53  button / window event
+Traceback (most recent call last):
+  File "C:\Users\User\AppData\Local\Programs\Python\Python37\lib\tkinter\__init__.py", line 1705, in __call__
+    return self.func(*args)
+  File "C:\Users\User\Desktop\renderdemo\desktop_app\ui.py", line 328, in _wheel
+    self.canvas.yview_scroll(int(-1 * (e.delta / 120)), "units")
+  File "C:\Users\User\AppData\Local\Programs\Python\Python37\lib\tkinter\__init__.py", line 1751, in yview_scroll
+    self.tk.call(self._w, 'yview', 'scroll', number, what)
+_tkinter.TclError: invalid command name ".!frame2.!shell.!frame2.!frame.!trackorderscreen.!scrollframe.!canvas"
+
+During handling of the above exception, another exception occurred:
+
+Traceback (most recent call last):
+  File "C:\Users\User\AppData\Local\Programs\Python\Python37\lib\tkinter\__init__.py", line 1705, in __call__
+    return self.func(*args)
+  File "C:\Users\User\Desktop\renderdemo\desktop_app\ui.py", line 328, in _wheel
+    self.canvas.yview_scroll(int(-1 * (e.delta / 120)), "units")
+  File "C:\Users\User\AppData\Local\Programs\Python\Python37\lib\tkinter\__init__.py", line 1751, in yview_scroll
+    self.tk.call(self._w, 'yview', 'scroll', number, what)
+_tkinter.TclError: invalid command name ".!frame2.!shell.!frame2.!frame.!trackorderscreen.!scrollframe.!canvas"
+
+During handling of the above exception, another exception occurred:
+
+Traceback (most recent call last):
+  File "C:\Users\User\AppData\Local\Programs\Python\Python37\lib\tkinter\__init__.py", line 1705, in __call__
+    return self.func(*args)
+  File "C:\Users\User\Desktop\renderdemo\desktop_app\ui.py", line 328, in _wheel
+    self.canvas.yview_scroll(int(-1 * (e.delta / 120)), "units")
+  File "C:\Users\User\AppData\Local\Programs\Python\Python37\lib\tkinter\__init__.py", line 1751, in yview_scroll
+    self.tk.call(self._w, 'yview', 'scroll', number, what)
+_tkinter.TclError: invalid command name ".!frame2.!shell.!frame2.!frame.!trackorderscreen.!scrollframe.!canvas"
+
+During handling of the above exception, another exception occurred:
+
+Traceback (most recent call last):
+  File "C:\Users\User\AppData\Local\Programs\Python\Python37\lib\tkinter\__init__.py", line 1705, in __call__
+    return self.func(*args)
+  File "C:\Users\User\Desktop\renderdemo\desktop_app\ui.py", line 328, in _wheel
+    self.canvas.yview_scroll(int(-1 * (e.delta / 120)), "units")
+  File "C:\Users\User\AppData\Local\Programs\Python\Python37\lib\tkinter\__init__.py", line 1751, in yview_scroll
+    self.tk.call(self._w, 'yview', 'scroll', number, what)
+_tkinter.TclError: invalid command name ".!frame2.!shell.!frame2.!frame.!trackorderscreen.!scrollframe.!canvas"
+
+During handling of the above exception, another exception occurred:
+
+Traceback (most recent call last):
+  File "C:\Users\User\AppData\Local\Programs\Python\Python37\lib\tkinter\__init__.py", line 1705, in __call__
+    return self.func(*args)
+  File "C:\Users\User\Desktop\renderdemo\desktop_app\ui.py", line 328, in _wheel
+    self.canvas.yview_scroll(int(-1 * (e.delta / 120)), "units")
+  File "C:\Users\User\AppData\Local\Programs\Python\Python37\lib\tkinter\__init__.py", line 1751, in yview_scroll
+    self.tk.call(self._w, 'yview', 'scroll', number, what)
+_tkinter.TclError: invalid command name ".!frame2.!shell.!frame2.!frame.!trackorderscreen.!scrollframe.!canvas"
+
+During handling of the above exception, another exception occurred:
+
+Traceback (most recent call last):
+  File "C:\Users\User\AppData\Local\Programs\Python\Python37\lib\tkinter\__init__.py", line 1705, in __call__
+    return self.func(*args)
+  File "C:\Users\User\Desktop\renderdemo\desktop_app\ui.py", line 328, in _wheel
+    self.canvas.yview_scroll(int(-1 * (e.delta / 120)), "units")
+  File "C:\Users\User\AppData\Local\Programs\Python\Python37\lib\tkinter\__init__.py", line 1751, in yview_scroll
+    self.tk.call(self._w, 'yview', 'scroll', number, what)
+_tkinter.TclError: invalid command name ".!frame2.!shell.!frame2.!frame.!trackorderscreen.!scrollframe.!canvas"
+
+During handling of the above exception, another exception occurred:
+
+Traceback (most recent call last):
+  File "C:\Users\User\AppData\Local\Programs\Python\Python37\lib\tkinter\__init__.py", line 1705, in __call__
+    return self.func(*args)
+  File "C:\Users\User\Desktop\renderdemo\desktop_app\ui.py", line 328, in _wheel
+    self.canvas.yview_scroll(int(-1 * (e.delta / 120)), "units")
+  File "C:\Users\User\AppData\Local\Programs\Python\Python37\lib\tkinter\__init__.py", line 1751, in yview_scroll
+    self.tk.call(self._w, 'yview', 'scroll', number, what)
+_tkinter.TclError: invalid command name ".!frame2.!shell.!frame2.!frame.!trackorderscreen.!scrollframe.!canvas"
+
+During handling of the above exception, another exception occurred:
+
+Traceback (most recent call last):
+  File "C:\Users\User\AppData\Local\Programs\Python\Python37\lib\tkinter\__init__.py", line 1705, in __call__
+    return self.func(*args)
+  File "C:\Users\User\Desktop\renderdemo\desktop_app\ui.py", line 328, in _wheel
+    self.canvas.yview_scroll(int(-1 * (e.delta / 120)), "units")
+  File "C:\Users\User\AppData\Local\Programs\Python\Python37\lib\tkinter\__init__.py", line 1751, in yview_scroll
+    self.tk.call(self._w, 'yview', 'scroll', number, what)
+_tkinter.TclError: invalid command name ".!frame2.!shell.!frame2.!frame.!trackorderscreen.!scrollframe.!canvas"
+
+----------------------------------------------------------------------
+2026-12-21 21:14:53  button / window event
+Traceback (most recent call last):
+  File "C:\Users\User\AppData\Local\Programs\Python\Python37\lib\tkinter\__init__.py", line 1705, in __call__
+    return self.func(*args)
+  File "C:\Users\User\Desktop\renderdemo\desktop_app\ui.py", line 328, in _wheel
+    self.canvas.yview_scroll(int(-1 * (e.delta / 120)), "units")
+  File "C:\Users\User\AppData\Local\Programs\Python\Python37\lib\tkinter\__init__.py", line 1751, in yview_scroll
+    self.tk.call(self._w, 'yview', 'scroll', number, what)
+_tkinter.TclError: invalid command name ".!frame2.!shell.!frame2.!frame.!trackorderscreen.!scrollframe.!canvas"
+
+During handling of the above exception, another exception occurred:
+
+Traceback (most recent call last):
+  File "C:\Users\User\AppData\Local\Programs\Python\Python37\lib\tkinter\__init__.py", line 1705, in __call__
+    return self.func(*args)
+  File "C:\Users\User\Desktop\renderdemo\desktop_app\ui.py", line 328, in _wheel
+    self.canvas.yview_scroll(int(-1 * (e.delta / 120)), "units")
+  File "C:\Users\User\AppData\Local\Programs\Python\Python37\lib\tkinter\__init__.py", line 1751, in yview_scroll
+    self.tk.call(self._w, 'yview', 'scroll', number, what)
+_tkinter.TclError: invalid command name ".!frame2.!shell.!frame2.!frame.!trackorderscreen.!scrollframe.!canvas"
+
+During handling of the above exception, another exception occurred:
+
+Traceback (most recent call last):
+  File "C:\Users\User\AppData\Local\Programs\Python\Python37\lib\tkinter\__init__.py", line 1705, in __call__
+    return self.func(*args)
+  File "C:\Users\User\Desktop\renderdemo\desktop_app\ui.py", line 328, in _wheel
+    self.canvas.yview_scroll(int(-1 * (e.delta / 120)), "units")
+  File "C:\Users\User\AppData\Local\Programs\Python\Python37\lib\tkinter\__init__.py", line 1751, in yview_scroll
+    self.tk.call(self._w, 'yview', 'scroll', number, what)
+_tkinter.TclError: invalid command name ".!frame2.!shell.!frame2.!frame.!trackorderscreen.!scrollframe.!canvas"
+
+During handling of the above exception, another exception occurred:
+
+Traceback (most recent call last):
+  File "C:\Users\User\AppData\Local\Programs\Python\Python37\lib\tkinter\__init__.py", line 1705, in __call__
+    return self.func(*args)
+  File "C:\Users\User\Desktop\renderdemo\desktop_app\ui.py", line 328, in _wheel
+    self.canvas.yview_scroll(int(-1 * (e.delta / 120)), "units")
+  File "C:\Users\User\AppData\Local\Programs\Python\Python37\lib\tkinter\__init__.py", line 1751, in yview_scroll
+    self.tk.call(self._w, 'yview', 'scroll', number, what)
+_tkinter.TclError: invalid command name ".!frame2.!shell.!frame2.!frame.!trackorderscreen.!scrollframe.!canvas"
+
+During handling of the above exception, another exception occurred:
+
+Traceback (most recent call last):
+  File "C:\Users\User\AppData\Local\Programs\Python\Python37\lib\tkinter\__init__.py", line 1705, in __call__
+    return self.func(*args)
+  File "C:\Users\User\Desktop\renderdemo\desktop_app\ui.py", line 328, in _wheel
+    self.canvas.yview_scroll(int(-1 * (e.delta / 120)), "units")
+  File "C:\Users\User\AppData\Local\Programs\Python\Python37\lib\tkinter\__init__.py", line 1751, in yview_scroll
+    self.tk.call(self._w, 'yview', 'scroll', number, what)
+_tkinter.TclError: invalid command name ".!frame2.!shell.!frame2.!frame.!trackorderscreen.!scrollframe.!canvas"
+
+During handling of the above exception, another exception occurred:
+
+Traceback (most recent call last):
+  File "C:\Users\User\AppData\Local\Programs\Python\Python37\lib\tkinter\__init__.py", line 1705, in __call__
+    return self.func(*args)
+  File "C:\Users\User\Desktop\renderdemo\desktop_app\ui.py", line 328, in _wheel
+    self.canvas.yview_scroll(int(-1 * (e.delta / 120)), "units")
+  File "C:\Users\User\AppData\Local\Programs\Python\Python37\lib\tkinter\__init__.py", line 1751, in yview_scroll
+    self.tk.call(self._w, 'yview', 'scroll', number, what)
+_tkinter.TclError: invalid command name ".!frame2.!shell.!frame2.!frame.!trackorderscreen.!scrollframe.!canvas"
+
+During handling of the above exception, another exception occurred:
+
+Traceback (most recent call last):
+  File "C:\Users\User\AppData\Local\Programs\Python\Python37\lib\tkinter\__init__.py", line 1705, in __call__
+    return self.func(*args)
+  File "C:\Users\User\Desktop\renderdemo\desktop_app\ui.py", line 328, in _wheel
+    self.canvas.yview_scroll(int(-1 * (e.delta / 120)), "units")
+  File "C:\Users\User\AppData\Local\Programs\Python\Python37\lib\tkinter\__init__.py", line 1751, in yview_scroll
+    self.tk.call(self._w, 'yview', 'scroll', number, what)
+_tkinter.TclError: invalid command name ".!frame2.!shell.!frame2.!frame.!trackorderscreen.!scrollframe.!canvas"
+
+During handling of the above exception, another exception occurred:
+
+Traceback (most recent call last):
+  File "C:\Users\User\AppData\Local\Programs\Python\Python37\lib\tkinter\__init__.py", line 1705, in __call__
+    return self.func(*args)
+  File "C:\Users\User\Desktop\renderdemo\desktop_app\ui.py", line 328, in _wheel
+    self.canvas.yview_scroll(int(-1 * (e.delta / 120)), "units")
+  File "C:\Users\User\AppData\Local\Programs\Python\Python37\lib\tkinter\__init__.py", line 1751, in yview_scroll
+    self.tk.call(self._w, 'yview', 'scroll', number, what)
+_tkinter.TclError: invalid command name ".!frame2.!shell.!frame2.!frame.!trackorderscreen.!scrollframe.!canvas"
+
+During handling of the above exception, another exception occurred:
+
+Traceback (most recent call last):
+  File "C:\Users\User\AppData\Local\Programs\Python\Python37\lib\tkinter\__init__.py", line 1705, in __call__
+    return self.func(*args)
+  File "C:\Users\User\Desktop\renderdemo\desktop_app\ui.py", line 328, in _wheel
+    self.canvas.yview_scroll(int(-1 * (e.delta / 120)), "units")
+  File "C:\Users\User\AppData\Local\Programs\Python\Python37\lib\tkinter\__init__.py", line 1751, in yview_scroll
+    self.tk.call(self._w, 'yview', 'scroll', number, what)
+_tkinter.TclError: invalid command name ".!frame2.!shell.!frame2.!frame.!trackorderscreen.!scrollframe.!canvas"
+
+----------------------------------------------------------------------
+2026-12-21 21:14:53  button / window event
+Traceback (most recent call last):
+  File "C:\Users\User\AppData\Local\Programs\Python\Python37\lib\tkinter\__init__.py", line 1705, in __call__
+    return self.func(*args)
+  File "C:\Users\User\Desktop\renderdemo\desktop_app\ui.py", line 328, in _wheel
+    self.canvas.yview_scroll(int(-1 * (e.delta / 120)), "units")
+  File "C:\Users\User\AppData\Local\Programs\Python\Python37\lib\tkinter\__init__.py", line 1751, in yview_scroll
+    self.tk.call(self._w, 'yview', 'scroll', number, what)
+_tkinter.TclError: invalid command name ".!frame2.!shell.!frame2.!frame.!trackorderscreen.!scrollframe.!canvas"
+
+During handling of the above exception, another exception occurred:
+
+Traceback (most recent call last):
+  File "C:\Users\User\AppData\Local\Programs\Python\Python37\lib\tkinter\__init__.py", line 1705, in __call__
+    return self.func(*args)
+  File "C:\Users\User\Desktop\renderdemo\desktop_app\ui.py", line 328, in _wheel
+    self.canvas.yview_scroll(int(-1 * (e.delta / 120)), "units")
+  File "C:\Users\User\AppData\Local\Programs\Python\Python37\lib\tkinter\__init__.py", line 1751, in yview_scroll
+    self.tk.call(self._w, 'yview', 'scroll', number, what)
+_tkinter.TclError: invalid command name ".!frame2.!shell.!frame2.!frame.!trackorderscreen.!scrollframe.!canvas"
+
+During handling of the above exception, another exception occurred:
+
+Traceback (most recent call last):
+  File "C:\Users\User\AppData\Local\Programs\Python\Python37\lib\tkinter\__init__.py", line 1705, in __call__
+    return self.func(*args)
+  File "C:\Users\User\Desktop\renderdemo\desktop_app\ui.py", line 328, in _wheel
+    self.canvas.yview_scroll(int(-1 * (e.delta / 120)), "units")
+  File "C:\Users\User\AppData\Local\Programs\Python\Python37\lib\tkinter\__init__.py", line 1751, in yview_scroll
+    self.tk.call(self._w, 'yview', 'scroll', number, what)
+_tkinter.TclError: invalid command name ".!frame2.!shell.!frame2.!frame.!trackorderscreen.!scrollframe.!canvas"
+
+During handling of the above exception, another exception occurred:
+
+Traceback (most recent call last):
+  File "C:\Users\User\AppData\Local\Programs\Python\Python37\lib\tkinter\__init__.py", line 1705, in __call__
+    return self.func(*args)
+  File "C:\Users\User\Desktop\renderdemo\desktop_app\ui.py", line 328, in _wheel
+    self.canvas.yview_scroll(int(-1 * (e.delta / 120)), "units")
+  File "C:\Users\User\AppData\Local\Programs\Python\Python37\lib\tkinter\__init__.py", line 1751, in yview_scroll
+    self.tk.call(self._w, 'yview', 'scroll', number, what)
+_tkinter.TclError: invalid command name ".!frame2.!shell.!frame2.!frame.!trackorderscreen.!scrollframe.!canvas"
+
+During handling of the above exception, another exception occurred:
+
+Traceback (most recent call last):
+  File "C:\Users\User\AppData\Local\Programs\Python\Python37\lib\tkinter\__init__.py", line 1705, in __call__
+    return self.func(*args)
+  File "C:\Users\User\Desktop\renderdemo\desktop_app\ui.py", line 328, in _wheel
+    self.canvas.yview_scroll(int(-1 * (e.delta / 120)), "units")
+  File "C:\Users\User\AppData\Local\Programs\Python\Python37\lib\tkinter\__init__.py", line 1751, in yview_scroll
+    self.tk.call(self._w, 'yview', 'scroll', number, what)
+_tkinter.TclError: invalid command name ".!frame2.!shell.!frame2.!frame.!trackorderscreen.!scrollframe.!canvas"
+
+During handling of the above exception, another exception occurred:
+
+Traceback (most recent call last):
+  File "C:\Users\User\AppData\Local\Programs\Python\Python37\lib\tkinter\__init__.py", line 1705, in __call__
+    return self.func(*args)
+  File "C:\Users\User\Desktop\renderdemo\desktop_app\ui.py", line 328, in _wheel
+    self.canvas.yview_scroll(int(-1 * (e.delta / 120)), "units")
+  File "C:\Users\User\AppData\Local\Programs\Python\Python37\lib\tkinter\__init__.py", line 1751, in yview_scroll
+    self.tk.call(self._w, 'yview', 'scroll', number, what)
+_tkinter.TclError: invalid command name ".!frame2.!shell.!frame2.!frame.!trackorderscreen.!scrollframe.!canvas"
+
+During handling of the above exception, another exception occurred:
+
+Traceback (most recent call last):
+  File "C:\Users\User\AppData\Local\Programs\Python\Python37\lib\tkinter\__init__.py", line 1705, in __call__
+    return self.func(*args)
+  File "C:\Users\User\Desktop\renderdemo\desktop_app\ui.py", line 328, in _wheel
+    self.canvas.yview_scroll(int(-1 * (e.delta / 120)), "units")
+  File "C:\Users\User\AppData\Local\Programs\Python\Python37\lib\tkinter\__init__.py", line 1751, in yview_scroll
+    self.tk.call(self._w, 'yview', 'scroll', number, what)
+_tkinter.TclError: invalid command name ".!frame2.!shell.!frame2.!frame.!trackorderscreen.!scrollframe.!canvas"
+
+During handling of the above exception, another exception occurred:
+
+Traceback (most recent call last):
+  File "C:\Users\User\AppData\Local\Programs\Python\Python37\lib\tkinter\__init__.py", line 1705, in __call__
+    return self.func(*args)
+  File "C:\Users\User\Desktop\renderdemo\desktop_app\ui.py", line 328, in _wheel
+    self.canvas.yview_scroll(int(-1 * (e.delta / 120)), "units")
+  File "C:\Users\User\AppData\Local\Programs\Python\Python37\lib\tkinter\__init__.py", line 1751, in yview_scroll
+    self.tk.call(self._w, 'yview', 'scroll', number, what)
+_tkinter.TclError: invalid command name ".!frame2.!shell.!frame2.!frame.!trackorderscreen.!scrollframe.!canvas"
+
+During handling of the above exception, another exception occurred:
+
+Traceback (most recent call last):
+  File "C:\Users\User\AppData\Local\Programs\Python\Python37\lib\tkinter\__init__.py", line 1705, in __call__
+    return self.func(*args)
+  File "C:\Users\User\Desktop\renderdemo\desktop_app\ui.py", line 328, in _wheel
+    self.canvas.yview_scroll(int(-1 * (e.delta / 120)), "units")
+  File "C:\Users\User\AppData\Local\Programs\Python\Python37\lib\tkinter\__init__.py", line 1751, in yview_scroll
+    self.tk.call(self._w, 'yview', 'scroll', number, what)
+_tkinter.TclError: invalid command name ".!frame2.!shell.!frame2.!frame.!trackorderscreen.!scrollframe.!canvas"
+
+During handling of the above exception, another exception occurred:
+
+Traceback (most recent call last):
+  File "C:\Users\User\AppData\Local\Programs\Python\Python37\lib\tkinter\__init__.py", line 1705, in __call__
+    return self.func(*args)
+  File "C:\Users\User\Desktop\renderdemo\desktop_app\ui.py", line 328, in _wheel
+    self.canvas.yview_scroll(int(-1 * (e.delta / 120)), "units")
+  File "C:\Users\User\AppData\Local\Programs\Python\Python37\lib\tkinter\__init__.py", line 1751, in yview_scroll
+    self.tk.call(self._w, 'yview', 'scroll', number, what)
+_tkinter.TclError: invalid command name ".!frame2.!shell.!frame2.!frame.!trackorderscreen.!scrollframe.!canvas"
+
+----------------------------------------------------------------------
+2026-12-21 21:14:53  button / window event
+Traceback (most recent call last):
+  File "C:\Users\User\AppData\Local\Programs\Python\Python37\lib\tkinter\__init__.py", line 1705, in __call__
+    return self.func(*args)
+  File "C:\Users\User\Desktop\renderdemo\desktop_app\ui.py", line 328, in _wheel
+    self.canvas.yview_scroll(int(-1 * (e.delta / 120)), "units")
+  File "C:\Users\User\AppData\Local\Programs\Python\Python37\lib\tkinter\__init__.py", line 1751, in yview_scroll
+    self.tk.call(self._w, 'yview', 'scroll', number, what)
+_tkinter.TclError: invalid command name ".!frame2.!shell.!frame2.!frame.!trackorderscreen.!scrollframe.!canvas"
+
+During handling of the above exception, another exception occurred:
+
+Traceback (most recent call last):
+  File "C:\Users\User\AppData\Local\Programs\Python\Python37\lib\tkinter\__init__.py", line 1705, in __call__
+    return self.func(*args)
+  File "C:\Users\User\Desktop\renderdemo\desktop_app\ui.py", line 328, in _wheel
+    self.canvas.yview_scroll(int(-1 * (e.delta / 120)), "units")
+  File "C:\Users\User\AppData\Local\Programs\Python\Python37\lib\tkinter\__init__.py", line 1751, in yview_scroll
+    self.tk.call(self._w, 'yview', 'scroll', number, what)
+_tkinter.TclError: invalid command name ".!frame2.!shell.!frame2.!frame.!trackorderscreen.!scrollframe.!canvas"
+
+During handling of the above exception, another exception occurred:
+
+Traceback (most recent call last):
+  File "C:\Users\User\AppData\Local\Programs\Python\Python37\lib\tkinter\__init__.py", line 1705, in __call__
+    return self.func(*args)
+  File "C:\Users\User\Desktop\renderdemo\desktop_app\ui.py", line 328, in _wheel
+    self.canvas.yview_scroll(int(-1 * (e.delta / 120)), "units")
+  File "C:\Users\User\AppData\Local\Programs\Python\Python37\lib\tkinter\__init__.py", line 1751, in yview_scroll
+    self.tk.call(self._w, 'yview', 'scroll', number, what)
+_tkinter.TclError: invalid command name ".!frame2.!shell.!frame2.!frame.!trackorderscreen.!scrollframe.!canvas"
+
+During handling of the above exception, another exception occurred:
+
+Traceback (most recent call last):
+  File "C:\Users\User\AppData\Local\Programs\Python\Python37\lib\tkinter\__init__.py", line 1705, in __call__
+    return self.func(*args)
+  File "C:\Users\User\Desktop\renderdemo\desktop_app\ui.py", line 328, in _wheel
+    self.canvas.yview_scroll(int(-1 * (e.delta / 120)), "units")
+  File "C:\Users\User\AppData\Local\Programs\Python\Python37\lib\tkinter\__init__.py", line 1751, in yview_scroll
+    self.tk.call(self._w, 'yview', 'scroll', number, what)
+_tkinter.TclError: invalid command name ".!frame2.!shell.!frame2.!frame.!trackorderscreen.!scrollframe.!canvas"
+
+During handling of the above exception, another exception occurred:
+
+Traceback (most recent call last):
+  File "C:\Users\User\AppData\Local\Programs\Python\Python37\lib\tkinter\__init__.py", line 1705, in __call__
+    return self.func(*args)
+  File "C:\Users\User\Desktop\renderdemo\desktop_app\ui.py", line 328, in _wheel
+    self.canvas.yview_scroll(int(-1 * (e.delta / 120)), "units")
+  File "C:\Users\User\AppData\Local\Programs\Python\Python37\lib\tkinter\__init__.py", line 1751, in yview_scroll
+    self.tk.call(self._w, 'yview', 'scroll', number, what)
+_tkinter.TclError: invalid command name ".!frame2.!shell.!frame2.!frame.!trackorderscreen.!scrollframe.!canvas"
+
+During handling of the above exception, another exception occurred:
+
+Traceback (most recent call last):
+  File "C:\Users\User\AppData\Local\Programs\Python\Python37\lib\tkinter\__init__.py", line 1705, in __call__
+    return self.func(*args)
+  File "C:\Users\User\Desktop\renderdemo\desktop_app\ui.py", line 328, in _wheel
+    self.canvas.yview_scroll(int(-1 * (e.delta / 120)), "units")
+  File "C:\Users\User\AppData\Local\Programs\Python\Python37\lib\tkinter\__init__.py", line 1751, in yview_scroll
+    self.tk.call(self._w, 'yview', 'scroll', number, what)
+_tkinter.TclError: invalid command name ".!frame2.!shell.!frame2.!frame.!trackorderscreen.!scrollframe.!canvas"
+
+During handling of the above exception, another exception occurred:
+
+Traceback (most recent call last):
+  File "C:\Users\User\AppData\Local\Programs\Python\Python37\lib\tkinter\__init__.py", line 1705, in __call__
+    return self.func(*args)
+  File "C:\Users\User\Desktop\renderdemo\desktop_app\ui.py", line 328, in _wheel
+    self.canvas.yview_scroll(int(-1 * (e.delta / 120)), "units")
+  File "C:\Users\User\AppData\Local\Programs\Python\Python37\lib\tkinter\__init__.py", line 1751, in yview_scroll
+    self.tk.call(self._w, 'yview', 'scroll', number, what)
+_tkinter.TclError: invalid command name ".!frame2.!shell.!frame2.!frame.!trackorderscreen.!scrollframe.!canvas"
+
+During handling of the above exception, another exception occurred:
+
+Traceback (most recent call last):
+  File "C:\Users\User\AppData\Local\Programs\Python\Python37\lib\tkinter\__init__.py", line 1705, in __call__
+    return self.func(*args)
+  File "C:\Users\User\Desktop\renderdemo\desktop_app\ui.py", line 328, in _wheel
+    self.canvas.yview_scroll(int(-1 * (e.delta / 120)), "units")
+  File "C:\Users\User\AppData\Local\Programs\Python\Python37\lib\tkinter\__init__.py", line 1751, in yview_scroll
+    self.tk.call(self._w, 'yview', 'scroll', number, what)
+_tkinter.TclError: invalid command name ".!frame2.!shell.!frame2.!frame.!trackorderscreen.!scrollframe.!canvas"
+
+During handling of the above exception, another exception occurred:
+
+Traceback (most recent call last):
+  File "C:\Users\User\AppData\Local\Programs\Python\Python37\lib\tkinter\__init__.py", line 1705, in __call__
+    return self.func(*args)
+  File "C:\Users\User\Desktop\renderdemo\desktop_app\ui.py", line 328, in _wheel
+    self.canvas.yview_scroll(int(-1 * (e.delta / 120)), "units")
+  File "C:\Users\User\AppData\Local\Programs\Python\Python37\lib\tkinter\__init__.py", line 1751, in yview_scroll
+    self.tk.call(self._w, 'yview', 'scroll', number, what)
+_tkinter.TclError: invalid command name ".!frame2.!shell.!frame2.!frame.!trackorderscreen.!scrollframe.!canvas"
+
+During handling of the above exception, another exception occurred:
+
+Traceback (most recent call last):
+  File "C:\Users\User\AppData\Local\Programs\Python\Python37\lib\tkinter\__init__.py", line 1705, in __call__
+    return self.func(*args)
+  File "C:\Users\User\Desktop\renderdemo\desktop_app\ui.py", line 328, in _wheel
+    self.canvas.yview_scroll(int(-1 * (e.delta / 120)), "units")
+  File "C:\Users\User\AppData\Local\Programs\Python\Python37\lib\tkinter\__init__.py", line 1751, in yview_scroll
+    self.tk.call(self._w, 'yview', 'scroll', number, what)
+_tkinter.TclError: invalid command name ".!frame2.!shell.!frame2.!frame.!trackorderscreen.!scrollframe.!canvas"
+
+During handling of the above exception, another exception occurred:
+
+Traceback (most recent call last):
+  File "C:\Users\User\AppData\Local\Programs\Python\Python37\lib\tkinter\__init__.py", line 1705, in __call__
+    return self.func(*args)
+  File "C:\Users\User\Desktop\renderdemo\desktop_app\ui.py", line 328, in _wheel
+    self.canvas.yview_scroll(int(-1 * (e.delta / 120)), "units")
+  File "C:\Users\User\AppData\Local\Programs\Python\Python37\lib\tkinter\__init__.py", line 1751, in yview_scroll
+    self.tk.call(self._w, 'yview', 'scroll', number, what)
+_tkinter.TclError: invalid command name ".!frame2.!shell.!frame2.!frame.!trackorderscreen.!scrollframe.!canvas"
+
+----------------------------------------------------------------------
+2026-12-21 21:14:53  button / window event
+Traceback (most recent call last):
+  File "C:\Users\User\AppData\Local\Programs\Python\Python37\lib\tkinter\__init__.py", line 1705, in __call__
+    return self.func(*args)
+  File "C:\Users\User\Desktop\renderdemo\desktop_app\ui.py", line 328, in _wheel
+    self.canvas.yview_scroll(int(-1 * (e.delta / 120)), "units")
+  File "C:\Users\User\AppData\Local\Programs\Python\Python37\lib\tkinter\__init__.py", line 1751, in yview_scroll
+    self.tk.call(self._w, 'yview', 'scroll', number, what)
+_tkinter.TclError: invalid command name ".!frame2.!shell.!frame2.!frame.!trackorderscreen.!scrollframe.!canvas"
+
+During handling of the above exception, another exception occurred:
+
+Traceback (most recent call last):
+  File "C:\Users\User\AppData\Local\Programs\Python\Python37\lib\tkinter\__init__.py", line 1705, in __call__
+    return self.func(*args)
+  File "C:\Users\User\Desktop\renderdemo\desktop_app\ui.py", line 328, in _wheel
+    self.canvas.yview_scroll(int(-1 * (e.delta / 120)), "units")
+  File "C:\Users\User\AppData\Local\Programs\Python\Python37\lib\tkinter\__init__.py", line 1751, in yview_scroll
+    self.tk.call(self._w, 'yview', 'scroll', number, what)
+_tkinter.TclError: invalid command name ".!frame2.!shell.!frame2.!frame.!trackorderscreen.!scrollframe.!canvas"
+
+During handling of the above exception, another exception occurred:
+
+Traceback (most recent call last):
+  File "C:\Users\User\AppData\Local\Programs\Python\Python37\lib\tkinter\__init__.py", line 1705, in __call__
+    return self.func(*args)
+  File "C:\Users\User\Desktop\renderdemo\desktop_app\ui.py", line 328, in _wheel
+    self.canvas.yview_scroll(int(-1 * (e.delta / 120)), "units")
+  File "C:\Users\User\AppData\Local\Programs\Python\Python37\lib\tkinter\__init__.py", line 1751, in yview_scroll
+    self.tk.call(self._w, 'yview', 'scroll', number, what)
+_tkinter.TclError: invalid command name ".!frame2.!shell.!frame2.!frame.!trackorderscreen.!scrollframe.!canvas"
+
+During handling of the above exception, another exception occurred:
+
+Traceback (most recent call last):
+  File "C:\Users\User\AppData\Local\Programs\Python\Python37\lib\tkinter\__init__.py", line 1705, in __call__
+    return self.func(*args)
+  File "C:\Users\User\Desktop\renderdemo\desktop_app\ui.py", line 328, in _wheel
+    self.canvas.yview_scroll(int(-1 * (e.delta / 120)), "units")
+  File "C:\Users\User\AppData\Local\Programs\Python\Python37\lib\tkinter\__init__.py", line 1751, in yview_scroll
+    self.tk.call(self._w, 'yview', 'scroll', number, what)
+_tkinter.TclError: invalid command name ".!frame2.!shell.!frame2.!frame.!trackorderscreen.!scrollframe.!canvas"
+
+During handling of the above exception, another exception occurred:
+
+Traceback (most recent call last):
+  File "C:\Users\User\AppData\Local\Programs\Python\Python37\lib\tkinter\__init__.py", line 1705, in __call__
+    return self.func(*args)
+  File "C:\Users\User\Desktop\renderdemo\desktop_app\ui.py", line 328, in _wheel
+    self.canvas.yview_scroll(int(-1 * (e.delta / 120)), "units")
+  File "C:\Users\User\AppData\Local\Programs\Python\Python37\lib\tkinter\__init__.py", line 1751, in yview_scroll
+    self.tk.call(self._w, 'yview', 'scroll', number, what)
+_tkinter.TclError: invalid command name ".!frame2.!shell.!frame2.!frame.!trackorderscreen.!scrollframe.!canvas"
+
+During handling of the above exception, another exception occurred:
+
+Traceback (most recent call last):
+  File "C:\Users\User\AppData\Local\Programs\Python\Python37\lib\tkinter\__init__.py", line 1705, in __call__
+    return self.func(*args)
+  File "C:\Users\User\Desktop\renderdemo\desktop_app\ui.py", line 328, in _wheel
+    self.canvas.yview_scroll(int(-1 * (e.delta / 120)), "units")
+  File "C:\Users\User\AppData\Local\Programs\Python\Python37\lib\tkinter\__init__.py", line 1751, in yview_scroll
+    self.tk.call(self._w, 'yview', 'scroll', number, what)
+_tkinter.TclError: invalid command name ".!frame2.!shell.!frame2.!frame.!trackorderscreen.!scrollframe.!canvas"
+
+During handling of the above exception, another exception occurred:
+
+Traceback (most recent call last):
+  File "C:\Users\User\AppData\Local\Programs\Python\Python37\lib\tkinter\__init__.py", line 1705, in __call__
+    return self.func(*args)
+  File "C:\Users\User\Desktop\renderdemo\desktop_app\ui.py", line 328, in _wheel
+    self.canvas.yview_scroll(int(-1 * (e.delta / 120)), "units")
+  File "C:\Users\User\AppData\Local\Programs\Python\Python37\lib\tkinter\__init__.py", line 1751, in yview_scroll
+    self.tk.call(self._w, 'yview', 'scroll', number, what)
+_tkinter.TclError: invalid command name ".!frame2.!shell.!frame2.!frame.!trackorderscreen.!scrollframe.!canvas"
+
+During handling of the above exception, another exception occurred:
+
+Traceback (most recent call last):
+  File "C:\Users\User\AppData\Local\Programs\Python\Python37\lib\tkinter\__init__.py", line 1705, in __call__
+    return self.func(*args)
+  File "C:\Users\User\Desktop\renderdemo\desktop_app\ui.py", line 328, in _wheel
+    self.canvas.yview_scroll(int(-1 * (e.delta / 120)), "units")
+  File "C:\Users\User\AppData\Local\Programs\Python\Python37\lib\tkinter\__init__.py", line 1751, in yview_scroll
+    self.tk.call(self._w, 'yview', 'scroll', number, what)
+_tkinter.TclError: invalid command name ".!frame2.!shell.!frame2.!frame.!trackorderscreen.!scrollframe.!canvas"
+
+During handling of the above exception, another exception occurred:
+
+Traceback (most recent call last):
+  File "C:\Users\User\AppData\Local\Programs\Python\Python37\lib\tkinter\__init__.py", line 1705, in __call__
+    return self.func(*args)
+  File "C:\Users\User\Desktop\renderdemo\desktop_app\ui.py", line 328, in _wheel
+    self.canvas.yview_scroll(int(-1 * (e.delta / 120)), "units")
+  File "C:\Users\User\AppData\Local\Programs\Python\Python37\lib\tkinter\__init__.py", line 1751, in yview_scroll
+    self.tk.call(self._w, 'yview', 'scroll', number, what)
+_tkinter.TclError: invalid command name ".!frame2.!shell.!frame2.!frame.!trackorderscreen.!scrollframe.!canvas"
+
+During handling of the above exception, another exception occurred:
+
+Traceback (most recent call last):
+  File "C:\Users\User\AppData\Local\Programs\Python\Python37\lib\tkinter\__init__.py", line 1705, in __call__
+    return self.func(*args)
+  File "C:\Users\User\Desktop\renderdemo\desktop_app\ui.py", line 328, in _wheel
+    self.canvas.yview_scroll(int(-1 * (e.delta / 120)), "units")
+  File "C:\Users\User\AppData\Local\Programs\Python\Python37\lib\tkinter\__init__.py", line 1751, in yview_scroll
+    self.tk.call(self._w, 'yview', 'scroll', number, what)
+_tkinter.TclError: invalid command name ".!frame2.!shell.!frame2.!frame.!trackorderscreen.!scrollframe.!canvas"
+
+During handling of the above exception, another exception occurred:
+
+Traceback (most recent call last):
+  File "C:\Users\User\AppData\Local\Programs\Python\Python37\lib\tkinter\__init__.py", line 1705, in __call__
+    return self.func(*args)
+  File "C:\Users\User\Desktop\renderdemo\desktop_app\ui.py", line 328, in _wheel
+    self.canvas.yview_scroll(int(-1 * (e.delta / 120)), "units")
+  File "C:\Users\User\AppData\Local\Programs\Python\Python37\lib\tkinter\__init__.py", line 1751, in yview_scroll
+    self.tk.call(self._w, 'yview', 'scroll', number, what)
+_tkinter.TclError: invalid command name ".!frame2.!shell.!frame2.!frame.!trackorderscreen.!scrollframe.!canvas"
+
+During handling of the above exception, another exception occurred:
+
+Traceback (most recent call last):
+  File "C:\Users\User\AppData\Local\Programs\Python\Python37\lib\tkinter\__init__.py", line 1705, in __call__
+    return self.func(*args)
+  File "C:\Users\User\Desktop\renderdemo\desktop_app\ui.py", line 328, in _wheel
+    self.canvas.yview_scroll(int(-1 * (e.delta / 120)), "units")
+  File "C:\Users\User\AppData\Local\Programs\Python\Python37\lib\tkinter\__init__.py", line 1751, in yview_scroll
+    self.tk.call(self._w, 'yview', 'scroll', number, what)
+_tkinter.TclError: invalid command name ".!frame2.!shell.!frame2.!frame.!trackorderscreen.!scrollframe.!canvas"
+
+----------------------------------------------------------------------
+2026-12-21 21:14:53  button / window event
+Traceback (most recent call last):
+  File "C:\Users\User\AppData\Local\Programs\Python\Python37\lib\tkinter\__init__.py", line 1705, in __call__
+    return self.func(*args)
+  File "C:\Users\User\Desktop\renderdemo\desktop_app\ui.py", line 328, in _wheel
+    self.canvas.yview_scroll(int(-1 * (e.delta / 120)), "units")
+  File "C:\Users\User\AppData\Local\Programs\Python\Python37\lib\tkinter\__init__.py", line 1751, in yview_scroll
+    self.tk.call(self._w, 'yview', 'scroll', number, what)
+_tkinter.TclError: invalid command name ".!frame2.!shell.!frame2.!frame.!trackorderscreen.!scrollframe.!canvas"
+
+During handling of the above exception, another exception occurred:
+
+Traceback (most recent call last):
+  File "C:\Users\User\AppData\Local\Programs\Python\Python37\lib\tkinter\__init__.py", line 1705, in __call__
+    return self.func(*args)
+  File "C:\Users\User\Desktop\renderdemo\desktop_app\ui.py", line 328, in _wheel
+    self.canvas.yview_scroll(int(-1 * (e.delta / 120)), "units")
+  File "C:\Users\User\AppData\Local\Programs\Python\Python37\lib\tkinter\__init__.py", line 1751, in yview_scroll
+    self.tk.call(self._w, 'yview', 'scroll', number, what)
+_tkinter.TclError: invalid command name ".!frame2.!shell.!frame2.!frame.!trackorderscreen.!scrollframe.!canvas"
+
+During handling of the above exception, another exception occurred:
+
+Traceback (most recent call last):
+  File "C:\Users\User\AppData\Local\Programs\Python\Python37\lib\tkinter\__init__.py", line 1705, in __call__
+    return self.func(*args)
+  File "C:\Users\User\Desktop\renderdemo\desktop_app\ui.py", line 328, in _wheel
+    self.canvas.yview_scroll(int(-1 * (e.delta / 120)), "units")
+  File "C:\Users\User\AppData\Local\Programs\Python\Python37\lib\tkinter\__init__.py", line 1751, in yview_scroll
+    self.tk.call(self._w, 'yview', 'scroll', number, what)
+_tkinter.TclError: invalid command name ".!frame2.!shell.!frame2.!frame.!trackorderscreen.!scrollframe.!canvas"
+
+During handling of the above exception, another exception occurred:
+
+Traceback (most recent call last):
+  File "C:\Users\User\AppData\Local\Programs\Python\Python37\lib\tkinter\__init__.py", line 1705, in __call__
+    return self.func(*args)
+  File "C:\Users\User\Desktop\renderdemo\desktop_app\ui.py", line 328, in _wheel
+    self.canvas.yview_scroll(int(-1 * (e.delta / 120)), "units")
+  File "C:\Users\User\AppData\Local\Programs\Python\Python37\lib\tkinter\__init__.py", line 1751, in yview_scroll
+    self.tk.call(self._w, 'yview', 'scroll', number, what)
+_tkinter.TclError: invalid command name ".!frame2.!shell.!frame2.!frame.!trackorderscreen.!scrollframe.!canvas"
+
+During handling of the above exception, another exception occurred:
+
+Traceback (most recent call last):
+  File "C:\Users\User\AppData\Local\Programs\Python\Python37\lib\tkinter\__init__.py", line 1705, in __call__
+    return self.func(*args)
+  File "C:\Users\User\Desktop\renderdemo\desktop_app\ui.py", line 328, in _wheel
+    self.canvas.yview_scroll(int(-1 * (e.delta / 120)), "units")
+  File "C:\Users\User\AppData\Local\Programs\Python\Python37\lib\tkinter\__init__.py", line 1751, in yview_scroll
+    self.tk.call(self._w, 'yview', 'scroll', number, what)
+_tkinter.TclError: invalid command name ".!frame2.!shell.!frame2.!frame.!trackorderscreen.!scrollframe.!canvas"
+
+During handling of the above exception, another exception occurred:
+
+Traceback (most recent call last):
+  File "C:\Users\User\AppData\Local\Programs\Python\Python37\lib\tkinter\__init__.py", line 1705, in __call__
+    return self.func(*args)
+  File "C:\Users\User\Desktop\renderdemo\desktop_app\ui.py", line 328, in _wheel
+    self.canvas.yview_scroll(int(-1 * (e.delta / 120)), "units")
+  File "C:\Users\User\AppData\Local\Programs\Python\Python37\lib\tkinter\__init__.py", line 1751, in yview_scroll
+    self.tk.call(self._w, 'yview', 'scroll', number, what)
+_tkinter.TclError: invalid command name ".!frame2.!shell.!frame2.!frame.!trackorderscreen.!scrollframe.!canvas"
+
+During handling of the above exception, another exception occurred:
+
+Traceback (most recent call last):
+  File "C:\Users\User\AppData\Local\Programs\Python\Python37\lib\tkinter\__init__.py", line 1705, in __call__
+    return self.func(*args)
+  File "C:\Users\User\Desktop\renderdemo\desktop_app\ui.py", line 328, in _wheel
+    self.canvas.yview_scroll(int(-1 * (e.delta / 120)), "units")
+  File "C:\Users\User\AppData\Local\Programs\Python\Python37\lib\tkinter\__init__.py", line 1751, in yview_scroll
+    self.tk.call(self._w, 'yview', 'scroll', number, what)
+_tkinter.TclError: invalid command name ".!frame2.!shell.!frame2.!frame.!trackorderscreen.!scrollframe.!canvas"
+
+During handling of the above exception, another exception occurred:
+
+Traceback (most recent call last):
+  File "C:\Users\User\AppData\Local\Programs\Python\Python37\lib\tkinter\__init__.py", line 1705, in __call__
+    return self.func(*args)
+  File "C:\Users\User\Desktop\renderdemo\desktop_app\ui.py", line 328, in _wheel
+    self.canvas.yview_scroll(int(-1 * (e.delta / 120)), "units")
+  File "C:\Users\User\AppData\Local\Programs\Python\Python37\lib\tkinter\__init__.py", line 1751, in yview_scroll
+    self.tk.call(self._w, 'yview', 'scroll', number, what)
+_tkinter.TclError: invalid command name ".!frame2.!shell.!frame2.!frame.!trackorderscreen.!scrollframe.!canvas"
+
+During handling of the above exception, another exception occurred:
+
+Traceback (most recent call last):
+  File "C:\Users\User\AppData\Local\Programs\Python\Python37\lib\tkinter\__init__.py", line 1705, in __call__
+    return self.func(*args)
+  File "C:\Users\User\Desktop\renderdemo\desktop_app\ui.py", line 328, in _wheel
+    self.canvas.yview_scroll(int(-1 * (e.delta / 120)), "units")
+  File "C:\Users\User\AppData\Local\Programs\Python\Python37\lib\tkinter\__init__.py", line 1751, in yview_scroll
+    self.tk.call(self._w, 'yview', 'scroll', number, what)
+_tkinter.TclError: invalid command name ".!frame2.!shell.!frame2.!frame.!trackorderscreen.!scrollframe.!canvas"
+
+During handling of the above exception, another exception occurred:
+
+Traceback (most recent call last):
+  File "C:\Users\User\AppData\Local\Programs\Python\Python37\lib\tkinter\__init__.py", line 1705, in __call__
+    return self.func(*args)
+  File "C:\Users\User\Desktop\renderdemo\desktop_app\ui.py", line 328, in _wheel
+    self.canvas.yview_scroll(int(-1 * (e.delta / 120)), "units")
+  File "C:\Users\User\AppData\Local\Programs\Python\Python37\lib\tkinter\__init__.py", line 1751, in yview_scroll
+    self.tk.call(self._w, 'yview', 'scroll', number, what)
+_tkinter.TclError: invalid command name ".!frame2.!shell.!frame2.!frame.!trackorderscreen.!scrollframe.!canvas"
+
+During handling of the above exception, another exception occurred:
+
+Traceback (most recent call last):
+  File "C:\Users\User\AppData\Local\Programs\Python\Python37\lib\tkinter\__init__.py", line 1705, in __call__
+    return self.func(*args)
+  File "C:\Users\User\Desktop\renderdemo\desktop_app\ui.py", line 328, in _wheel
+    self.canvas.yview_scroll(int(-1 * (e.delta / 120)), "units")
+  File "C:\Users\User\AppData\Local\Programs\Python\Python37\lib\tkinter\__init__.py", line 1751, in yview_scroll
+    self.tk.call(self._w, 'yview', 'scroll', number, what)
+_tkinter.TclError: invalid command name ".!frame2.!shell.!frame2.!frame.!trackorderscreen.!scrollframe.!canvas"
+
+During handling of the above exception, another exception occurred:
+
+Traceback (most recent call last):
+  File "C:\Users\User\AppData\Local\Programs\Python\Python37\lib\tkinter\__init__.py", line 1705, in __call__
+    return self.func(*args)
+  File "C:\Users\User\Desktop\renderdemo\desktop_app\ui.py", line 328, in _wheel
+    self.canvas.yview_scroll(int(-1 * (e.delta / 120)), "units")
+  File "C:\Users\User\AppData\Local\Programs\Python\Python37\lib\tkinter\__init__.py", line 1751, in yview_scroll
+    self.tk.call(self._w, 'yview', 'scroll', number, what)
+_tkinter.TclError: invalid command name ".!frame2.!shell.!frame2.!frame.!trackorderscreen.!scrollframe.!canvas"
+
+During handling of the above exception, another exception occurred:
+
+Traceback (most recent call last):
+  File "C:\Users\User\AppData\Local\Programs\Python\Python37\lib\tkinter\__init__.py", line 1705, in __call__
+    return self.func(*args)
+  File "C:\Users\User\Desktop\renderdemo\desktop_app\ui.py", line 328, in _wheel
+    self.canvas.yview_scroll(int(-1 * (e.delta / 120)), "units")
+  File "C:\Users\User\AppData\Local\Programs\Python\Python37\lib\tkinter\__init__.py", line 1751, in yview_scroll
+    self.tk.call(self._w, 'yview', 'scroll', number, what)
+_tkinter.TclError: invalid command name ".!frame2.!shell.!frame2.!frame.!trackorderscreen.!scrollframe.!canvas"
+
+----------------------------------------------------------------------
+2026-12-21 21:14:53  button / window event
+Traceback (most recent call last):
+  File "C:\Users\User\AppData\Local\Programs\Python\Python37\lib\tkinter\__init__.py", line 1705, in __call__
+    return self.func(*args)
+  File "C:\Users\User\Desktop\renderdemo\desktop_app\ui.py", line 328, in _wheel
+    self.canvas.yview_scroll(int(-1 * (e.delta / 120)), "units")
+  File "C:\Users\User\AppData\Local\Programs\Python\Python37\lib\tkinter\__init__.py", line 1751, in yview_scroll
+    self.tk.call(self._w, 'yview', 'scroll', number, what)
+_tkinter.TclError: invalid command name ".!frame2.!shell.!frame2.!frame.!trackorderscreen.!scrollframe.!canvas"
+
+During handling of the above exception, another exception occurred:
+
+Traceback (most recent call last):
+  File "C:\Users\User\AppData\Local\Programs\Python\Python37\lib\tkinter\__init__.py", line 1705, in __call__
+    return self.func(*args)
+  File "C:\Users\User\Desktop\renderdemo\desktop_app\ui.py", line 328, in _wheel
+    self.canvas.yview_scroll(int(-1 * (e.delta / 120)), "units")
+  File "C:\Users\User\AppData\Local\Programs\Python\Python37\lib\tkinter\__init__.py", line 1751, in yview_scroll
+    self.tk.call(self._w, 'yview', 'scroll', number, what)
+_tkinter.TclError: invalid command name ".!frame2.!shell.!frame2.!frame.!trackorderscreen.!scrollframe.!canvas"
+
+During handling of the above exception, another exception occurred:
+
+Traceback (most recent call last):
+  File "C:\Users\User\AppData\Local\Programs\Python\Python37\lib\tkinter\__init__.py", line 1705, in __call__
+    return self.func(*args)
+  File "C:\Users\User\Desktop\renderdemo\desktop_app\ui.py", line 328, in _wheel
+    self.canvas.yview_scroll(int(-1 * (e.delta / 120)), "units")
+  File "C:\Users\User\AppData\Local\Programs\Python\Python37\lib\tkinter\__init__.py", line 1751, in yview_scroll
+    self.tk.call(self._w, 'yview', 'scroll', number, what)
+_tkinter.TclError: invalid command name ".!frame2.!shell.!frame2.!frame.!trackorderscreen.!scrollframe.!canvas"
+
+During handling of the above exception, another exception occurred:
+
+Traceback (most recent call last):
+  File "C:\Users\User\AppData\Local\Programs\Python\Python37\lib\tkinter\__init__.py", line 1705, in __call__
+    return self.func(*args)
+  File "C:\Users\User\Desktop\renderdemo\desktop_app\ui.py", line 328, in _wheel
+    self.canvas.yview_scroll(int(-1 * (e.delta / 120)), "units")
+  File "C:\Users\User\AppData\Local\Programs\Python\Python37\lib\tkinter\__init__.py", line 1751, in yview_scroll
+    self.tk.call(self._w, 'yview', 'scroll', number, what)
+_tkinter.TclError: invalid command name ".!frame2.!shell.!frame2.!frame.!trackorderscreen.!scrollframe.!canvas"
+
+During handling of the above exception, another exception occurred:
+
+Traceback (most recent call last):
+  File "C:\Users\User\AppData\Local\Programs\Python\Python37\lib\tkinter\__init__.py", line 1705, in __call__
+    return self.func(*args)
+  File "C:\Users\User\Desktop\renderdemo\desktop_app\ui.py", line 328, in _wheel
+    self.canvas.yview_scroll(int(-1 * (e.delta / 120)), "units")
+  File "C:\Users\User\AppData\Local\Programs\Python\Python37\lib\tkinter\__init__.py", line 1751, in yview_scroll
+    self.tk.call(self._w, 'yview', 'scroll', number, what)
+_tkinter.TclError: invalid command name ".!frame2.!shell.!frame2.!frame.!trackorderscreen.!scrollframe.!canvas"
+
+During handling of the above exception, another exception occurred:
+
+Traceback (most recent call last):
+  File "C:\Users\User\AppData\Local\Programs\Python\Python37\lib\tkinter\__init__.py", line 1705, in __call__
+    return self.func(*args)
+  File "C:\Users\User\Desktop\renderdemo\desktop_app\ui.py", line 328, in _wheel
+    self.canvas.yview_scroll(int(-1 * (e.delta / 120)), "units")
+  File "C:\Users\User\AppData\Local\Programs\Python\Python37\lib\tkinter\__init__.py", line 1751, in yview_scroll
+    self.tk.call(self._w, 'yview', 'scroll', number, what)
+_tkinter.TclError: invalid command name ".!frame2.!shell.!frame2.!frame.!trackorderscreen.!scrollframe.!canvas"
+
+During handling of the above exception, another exception occurred:
+
+Traceback (most recent call last):
+  File "C:\Users\User\AppData\Local\Programs\Python\Python37\lib\tkinter\__init__.py", line 1705, in __call__
+    return self.func(*args)
+  File "C:\Users\User\Desktop\renderdemo\desktop_app\ui.py", line 328, in _wheel
+    self.canvas.yview_scroll(int(-1 * (e.delta / 120)), "units")
+  File "C:\Users\User\AppData\Local\Programs\Python\Python37\lib\tkinter\__init__.py", line 1751, in yview_scroll
+    self.tk.call(self._w, 'yview', 'scroll', number, what)
+_tkinter.TclError: invalid command name ".!frame2.!shell.!frame2.!frame.!trackorderscreen.!scrollframe.!canvas"
+
+During handling of the above exception, another exception occurred:
+
+Traceback (most recent call last):
+  File "C:\Users\User\AppData\Local\Programs\Python\Python37\lib\tkinter\__init__.py", line 1705, in __call__
+    return self.func(*args)
+  File "C:\Users\User\Desktop\renderdemo\desktop_app\ui.py", line 328, in _wheel
+    self.canvas.yview_scroll(int(-1 * (e.delta / 120)), "units")
+  File "C:\Users\User\AppData\Local\Programs\Python\Python37\lib\tkinter\__init__.py", line 1751, in yview_scroll
+    self.tk.call(self._w, 'yview', 'scroll', number, what)
+_tkinter.TclError: invalid command name ".!frame2.!shell.!frame2.!frame.!trackorderscreen.!scrollframe.!canvas"
+
+During handling of the above exception, another exception occurred:
+
+Traceback (most recent call last):
+  File "C:\Users\User\AppData\Local\Programs\Python\Python37\lib\tkinter\__init__.py", line 1705, in __call__
+    return self.func(*args)
+  File "C:\Users\User\Desktop\renderdemo\desktop_app\ui.py", line 328, in _wheel
+    self.canvas.yview_scroll(int(-1 * (e.delta / 120)), "units")
+  File "C:\Users\User\AppData\Local\Programs\Python\Python37\lib\tkinter\__init__.py", line 1751, in yview_scroll
+    self.tk.call(self._w, 'yview', 'scroll', number, what)
+_tkinter.TclError: invalid command name ".!frame2.!shell.!frame2.!frame.!trackorderscreen.!scrollframe.!canvas"
+
+During handling of the above exception, another exception occurred:
+
+Traceback (most recent call last):
+  File "C:\Users\User\AppData\Local\Programs\Python\Python37\lib\tkinter\__init__.py", line 1705, in __call__
+    return self.func(*args)
+  File "C:\Users\User\Desktop\renderdemo\desktop_app\ui.py", line 328, in _wheel
+    self.canvas.yview_scroll(int(-1 * (e.delta / 120)), "units")
+  File "C:\Users\User\AppData\Local\Programs\Python\Python37\lib\tkinter\__init__.py", line 1751, in yview_scroll
+    self.tk.call(self._w, 'yview', 'scroll', number, what)
+_tkinter.TclError: invalid command name ".!frame2.!shell.!frame2.!frame.!trackorderscreen.!scrollframe.!canvas"
+
+During handling of the above exception, another exception occurred:
+
+Traceback (most recent call last):
+  File "C:\Users\User\AppData\Local\Programs\Python\Python37\lib\tkinter\__init__.py", line 1705, in __call__
+    return self.func(*args)
+  File "C:\Users\User\Desktop\renderdemo\desktop_app\ui.py", line 328, in _wheel
+    self.canvas.yview_scroll(int(-1 * (e.delta / 120)), "units")
+  File "C:\Users\User\AppData\Local\Programs\Python\Python37\lib\tkinter\__init__.py", line 1751, in yview_scroll
+    self.tk.call(self._w, 'yview', 'scroll', number, what)
+_tkinter.TclError: invalid command name ".!frame2.!shell.!frame2.!frame.!trackorderscreen.!scrollframe.!canvas"
+
+During handling of the above exception, another exception occurred:
+
+Traceback (most recent call last):
+  File "C:\Users\User\AppData\Local\Programs\Python\Python37\lib\tkinter\__init__.py", line 1705, in __call__
+    return self.func(*args)
+  File "C:\Users\User\Desktop\renderdemo\desktop_app\ui.py", line 328, in _wheel
+    self.canvas.yview_scroll(int(-1 * (e.delta / 120)), "units")
+  File "C:\Users\User\AppData\Local\Programs\Python\Python37\lib\tkinter\__init__.py", line 1751, in yview_scroll
+    self.tk.call(self._w, 'yview', 'scroll', number, what)
+_tkinter.TclError: invalid command name ".!frame2.!shell.!frame2.!frame.!trackorderscreen.!scrollframe.!canvas"
+
+During handling of the above exception, another exception occurred:
+
+Traceback (most recent call last):
+  File "C:\Users\User\AppData\Local\Programs\Python\Python37\lib\tkinter\__init__.py", line 1705, in __call__
+    return self.func(*args)
+  File "C:\Users\User\Desktop\renderdemo\desktop_app\ui.py", line 328, in _wheel
+    self.canvas.yview_scroll(int(-1 * (e.delta / 120)), "units")
+  File "C:\Users\User\AppData\Local\Programs\Python\Python37\lib\tkinter\__init__.py", line 1751, in yview_scroll
+    self.tk.call(self._w, 'yview', 'scroll', number, what)
+_tkinter.TclError: invalid command name ".!frame2.!shell.!frame2.!frame.!trackorderscreen.!scrollframe.!canvas"
+
+During handling of the above exception, another exception occurred:
+
+Traceback (most recent call last):
+  File "C:\Users\User\AppData\Local\Programs\Python\Python37\lib\tkinter\__init__.py", line 1705, in __call__
+    return self.func(*args)
+  File "C:\Users\User\Desktop\renderdemo\desktop_app\ui.py", line 328, in _wheel
+    self.canvas.yview_scroll(int(-1 * (e.delta / 120)), "units")
+  File "C:\Users\User\AppData\Local\Programs\Python\Python37\lib\tkinter\__init__.py", line 1751, in yview_scroll
+    self.tk.call(self._w, 'yview', 'scroll', number, what)
+_tkinter.TclError: invalid command name ".!frame2.!shell.!frame2.!frame.!trackorderscreen.!scrollframe.!canvas"
+
+----------------------------------------------------------------------
+2026-12-21 21:14:53  button / window event
+Traceback (most recent call last):
+  File "C:\Users\User\AppData\Local\Programs\Python\Python37\lib\tkinter\__init__.py", line 1705, in __call__
+    return self.func(*args)
+  File "C:\Users\User\Desktop\renderdemo\desktop_app\ui.py", line 328, in _wheel
+    self.canvas.yview_scroll(int(-1 * (e.delta / 120)), "units")
+  File "C:\Users\User\AppData\Local\Programs\Python\Python37\lib\tkinter\__init__.py", line 1751, in yview_scroll
+    self.tk.call(self._w, 'yview', 'scroll', number, what)
+_tkinter.TclError: invalid command name ".!frame2.!shell.!frame2.!frame.!trackorderscreen.!scrollframe.!canvas"
+
+During handling of the above exception, another exception occurred:
+
+Traceback (most recent call last):
+  File "C:\Users\User\AppData\Local\Programs\Python\Python37\lib\tkinter\__init__.py", line 1705, in __call__
+    return self.func(*args)
+  File "C:\Users\User\Desktop\renderdemo\desktop_app\ui.py", line 328, in _wheel
+    self.canvas.yview_scroll(int(-1 * (e.delta / 120)), "units")
+  File "C:\Users\User\AppData\Local\Programs\Python\Python37\lib\tkinter\__init__.py", line 1751, in yview_scroll
+    self.tk.call(self._w, 'yview', 'scroll', number, what)
+_tkinter.TclError: invalid command name ".!frame2.!shell.!frame2.!frame.!trackorderscreen.!scrollframe.!canvas"
+
+During handling of the above exception, another exception occurred:
+
+Traceback (most recent call last):
+  File "C:\Users\User\AppData\Local\Programs\Python\Python37\lib\tkinter\__init__.py", line 1705, in __call__
+    return self.func(*args)
+  File "C:\Users\User\Desktop\renderdemo\desktop_app\ui.py", line 328, in _wheel
+    self.canvas.yview_scroll(int(-1 * (e.delta / 120)), "units")
+  File "C:\Users\User\AppData\Local\Programs\Python\Python37\lib\tkinter\__init__.py", line 1751, in yview_scroll
+    self.tk.call(self._w, 'yview', 'scroll', number, what)
+_tkinter.TclError: invalid command name ".!frame2.!shell.!frame2.!frame.!trackorderscreen.!scrollframe.!canvas"
+
+During handling of the above exception, another exception occurred:
+
+Traceback (most recent call last):
+  File "C:\Users\User\AppData\Local\Programs\Python\Python37\lib\tkinter\__init__.py", line 1705, in __call__
+    return self.func(*args)
+  File "C:\Users\User\Desktop\renderdemo\desktop_app\ui.py", line 328, in _wheel
+    self.canvas.yview_scroll(int(-1 * (e.delta / 120)), "units")
+  File "C:\Users\User\AppData\Local\Programs\Python\Python37\lib\tkinter\__init__.py", line 1751, in yview_scroll
+    self.tk.call(self._w, 'yview', 'scroll', number, what)
+_tkinter.TclError: invalid command name ".!frame2.!shell.!frame2.!frame.!trackorderscreen.!scrollframe.!canvas"
+
+During handling of the above exception, another exception occurred:
+
+Traceback (most recent call last):
+  File "C:\Users\User\AppData\Local\Programs\Python\Python37\lib\tkinter\__init__.py", line 1705, in __call__
+    return self.func(*args)
+  File "C:\Users\User\Desktop\renderdemo\desktop_app\ui.py", line 328, in _wheel
+    self.canvas.yview_scroll(int(-1 * (e.delta / 120)), "units")
+  File "C:\Users\User\AppData\Local\Programs\Python\Python37\lib\tkinter\__init__.py", line 1751, in yview_scroll
+    self.tk.call(self._w, 'yview', 'scroll', number, what)
+_tkinter.TclError: invalid command name ".!frame2.!shell.!frame2.!frame.!trackorderscreen.!scrollframe.!canvas"
+
+During handling of the above exception, another exception occurred:
+
+Traceback (most recent call last):
+  File "C:\Users\User\AppData\Local\Programs\Python\Python37\lib\tkinter\__init__.py", line 1705, in __call__
+    return self.func(*args)
+  File "C:\Users\User\Desktop\renderdemo\desktop_app\ui.py", line 328, in _wheel
+    self.canvas.yview_scroll(int(-1 * (e.delta / 120)), "units")
+  File "C:\Users\User\AppData\Local\Programs\Python\Python37\lib\tkinter\__init__.py", line 1751, in yview_scroll
+    self.tk.call(self._w, 'yview', 'scroll', number, what)
+_tkinter.TclError: invalid command name ".!frame2.!shell.!frame2.!frame.!trackorderscreen.!scrollframe.!canvas"
+
+During handling of the above exception, another exception occurred:
+
+Traceback (most recent call last):
+  File "C:\Users\User\AppData\Local\Programs\Python\Python37\lib\tkinter\__init__.py", line 1705, in __call__
+    return self.func(*args)
+  File "C:\Users\User\Desktop\renderdemo\desktop_app\ui.py", line 328, in _wheel
+    self.canvas.yview_scroll(int(-1 * (e.delta / 120)), "units")
+  File "C:\Users\User\AppData\Local\Programs\Python\Python37\lib\tkinter\__init__.py", line 1751, in yview_scroll
+    self.tk.call(self._w, 'yview', 'scroll', number, what)
+_tkinter.TclError: invalid command name ".!frame2.!shell.!frame2.!frame.!trackorderscreen.!scrollframe.!canvas"
+
+During handling of the above exception, another exception occurred:
+
+Traceback (most recent call last):
+  File "C:\Users\User\AppData\Local\Programs\Python\Python37\lib\tkinter\__init__.py", line 1705, in __call__
+    return self.func(*args)
+  File "C:\Users\User\Desktop\renderdemo\desktop_app\ui.py", line 328, in _wheel
+    self.canvas.yview_scroll(int(-1 * (e.delta / 120)), "units")
+  File "C:\Users\User\AppData\Local\Programs\Python\Python37\lib\tkinter\__init__.py", line 1751, in yview_scroll
+    self.tk.call(self._w, 'yview', 'scroll', number, what)
+_tkinter.TclError: invalid command name ".!frame2.!shell.!frame2.!frame.!trackorderscreen.!scrollframe.!canvas"
+
+During handling of the above exception, another exception occurred:
+
+Traceback (most recent call last):
+  File "C:\Users\User\AppData\Local\Programs\Python\Python37\lib\tkinter\__init__.py", line 1705, in __call__
+    return self.func(*args)
+  File "C:\Users\User\Desktop\renderdemo\desktop_app\ui.py", line 328, in _wheel
+    self.canvas.yview_scroll(int(-1 * (e.delta / 120)), "units")
+  File "C:\Users\User\AppData\Local\Programs\Python\Python37\lib\tkinter\__init__.py", line 1751, in yview_scroll
+    self.tk.call(self._w, 'yview', 'scroll', number, what)
+_tkinter.TclError: invalid command name ".!frame2.!shell.!frame2.!frame.!trackorderscreen.!scrollframe.!canvas"
+
+During handling of the above exception, another exception occurred:
+
+Traceback (most recent call last):
+  File "C:\Users\User\AppData\Local\Programs\Python\Python37\lib\tkinter\__init__.py", line 1705, in __call__
+    return self.func(*args)
+  File "C:\Users\User\Desktop\renderdemo\desktop_app\ui.py", line 328, in _wheel
+    self.canvas.yview_scroll(int(-1 * (e.delta / 120)), "units")
+  File "C:\Users\User\AppData\Local\Programs\Python\Python37\lib\tkinter\__init__.py", line 1751, in yview_scroll
+    self.tk.call(self._w, 'yview', 'scroll', number, what)
+_tkinter.TclError: invalid command name ".!frame2.!shell.!frame2.!frame.!trackorderscreen.!scrollframe.!canvas"
+
+During handling of the above exception, another exception occurred:
+
+Traceback (most recent call last):
+  File "C:\Users\User\AppData\Local\Programs\Python\Python37\lib\tkinter\__init__.py", line 1705, in __call__
+    return self.func(*args)
+  File "C:\Users\User\Desktop\renderdemo\desktop_app\ui.py", line 328, in _wheel
+    self.canvas.yview_scroll(int(-1 * (e.delta / 120)), "units")
+  File "C:\Users\User\AppData\Local\Programs\Python\Python37\lib\tkinter\__init__.py", line 1751, in yview_scroll
+    self.tk.call(self._w, 'yview', 'scroll', number, what)
+_tkinter.TclError: invalid command name ".!frame2.!shell.!frame2.!frame.!trackorderscreen.!scrollframe.!canvas"
+
+During handling of the above exception, another exception occurred:
+
+Traceback (most recent call last):
+  File "C:\Users\User\AppData\Local\Programs\Python\Python37\lib\tkinter\__init__.py", line 1705, in __call__
+    return self.func(*args)
+  File "C:\Users\User\Desktop\renderdemo\desktop_app\ui.py", line 328, in _wheel
+    self.canvas.yview_scroll(int(-1 * (e.delta / 120)), "units")
+  File "C:\Users\User\AppData\Local\Programs\Python\Python37\lib\tkinter\__init__.py", line 1751, in yview_scroll
+    self.tk.call(self._w, 'yview', 'scroll', number, what)
+_tkinter.TclError: invalid command name ".!frame2.!shell.!frame2.!frame.!trackorderscreen.!scrollframe.!canvas"
+
+During handling of the above exception, another exception occurred:
+
+Traceback (most recent call last):
+  File "C:\Users\User\AppData\Local\Programs\Python\Python37\lib\tkinter\__init__.py", line 1705, in __call__
+    return self.func(*args)
+  File "C:\Users\User\Desktop\renderdemo\desktop_app\ui.py", line 328, in _wheel
+    self.canvas.yview_scroll(int(-1 * (e.delta / 120)), "units")
+  File "C:\Users\User\AppData\Local\Programs\Python\Python37\lib\tkinter\__init__.py", line 1751, in yview_scroll
+    self.tk.call(self._w, 'yview', 'scroll', number, what)
+_tkinter.TclError: invalid command name ".!frame2.!shell.!frame2.!frame.!trackorderscreen.!scrollframe.!canvas"
+
+During handling of the above exception, another exception occurred:
+
+Traceback (most recent call last):
+  File "C:\Users\User\AppData\Local\Programs\Python\Python37\lib\tkinter\__init__.py", line 1705, in __call__
+    return self.func(*args)
+  File "C:\Users\User\Desktop\renderdemo\desktop_app\ui.py", line 328, in _wheel
+    self.canvas.yview_scroll(int(-1 * (e.delta / 120)), "units")
+  File "C:\Users\User\AppData\Local\Programs\Python\Python37\lib\tkinter\__init__.py", line 1751, in yview_scroll
+    self.tk.call(self._w, 'yview', 'scroll', number, what)
+_tkinter.TclError: invalid command name ".!frame2.!shell.!frame2.!frame.!trackorderscreen.!scrollframe.!canvas"
+
+During handling of the above exception, another exception occurred:
+
+Traceback (most recent call last):
+  File "C:\Users\User\AppData\Local\Programs\Python\Python37\lib\tkinter\__init__.py", line 1705, in __call__
+    return self.func(*args)
+  File "C:\Users\User\Desktop\renderdemo\desktop_app\ui.py", line 328, in _wheel
+    self.canvas.yview_scroll(int(-1 * (e.delta / 120)), "units")
+  File "C:\Users\User\AppData\Local\Programs\Python\Python37\lib\tkinter\__init__.py", line 1751, in yview_scroll
+    self.tk.call(self._w, 'yview', 'scroll', number, what)
+_tkinter.TclError: invalid command name ".!frame2.!shell.!frame2.!frame.!trackorderscreen.!scrollframe.!canvas"
+
+----------------------------------------------------------------------
+2026-12-21 21:14:53  button / window event
+Traceback (most recent call last):
+  File "C:\Users\User\AppData\Local\Programs\Python\Python37\lib\tkinter\__init__.py", line 1705, in __call__
+    return self.func(*args)
+  File "C:\Users\User\Desktop\renderdemo\desktop_app\ui.py", line 328, in _wheel
+    self.canvas.yview_scroll(int(-1 * (e.delta / 120)), "units")
+  File "C:\Users\User\AppData\Local\Programs\Python\Python37\lib\tkinter\__init__.py", line 1751, in yview_scroll
+    self.tk.call(self._w, 'yview', 'scroll', number, what)
+_tkinter.TclError: invalid command name ".!frame2.!shell.!frame2.!frame.!trackorderscreen.!scrollframe.!canvas"
+
+During handling of the above exception, another exception occurred:
+
+Traceback (most recent call last):
+  File "C:\Users\User\AppData\Local\Programs\Python\Python37\lib\tkinter\__init__.py", line 1705, in __call__
+    return self.func(*args)
+  File "C:\Users\User\Desktop\renderdemo\desktop_app\ui.py", line 328, in _wheel
+    self.canvas.yview_scroll(int(-1 * (e.delta / 120)), "units")
+  File "C:\Users\User\AppData\Local\Programs\Python\Python37\lib\tkinter\__init__.py", line 1751, in yview_scroll
+    self.tk.call(self._w, 'yview', 'scroll', number, what)
+_tkinter.TclError: invalid command name ".!frame2.!shell.!frame2.!frame.!trackorderscreen.!scrollframe.!canvas"
+
+During handling of the above exception, another exception occurred:
+
+Traceback (most recent call last):
+  File "C:\Users\User\AppData\Local\Programs\Python\Python37\lib\tkinter\__init__.py", line 1705, in __call__
+    return self.func(*args)
+  File "C:\Users\User\Desktop\renderdemo\desktop_app\ui.py", line 328, in _wheel
+    self.canvas.yview_scroll(int(-1 * (e.delta / 120)), "units")
+  File "C:\Users\User\AppData\Local\Programs\Python\Python37\lib\tkinter\__init__.py", line 1751, in yview_scroll
+    self.tk.call(self._w, 'yview', 'scroll', number, what)
+_tkinter.TclError: invalid command name ".!frame2.!shell.!frame2.!frame.!trackorderscreen.!scrollframe.!canvas"
+
+During handling of the above exception, another exception occurred:
+
+Traceback (most recent call last):
+  File "C:\Users\User\AppData\Local\Programs\Python\Python37\lib\tkinter\__init__.py", line 1705, in __call__
+    return self.func(*args)
+  File "C:\Users\User\Desktop\renderdemo\desktop_app\ui.py", line 328, in _wheel
+    self.canvas.yview_scroll(int(-1 * (e.delta / 120)), "units")
+  File "C:\Users\User\AppData\Local\Programs\Python\Python37\lib\tkinter\__init__.py", line 1751, in yview_scroll
+    self.tk.call(self._w, 'yview', 'scroll', number, what)
+_tkinter.TclError: invalid command name ".!frame2.!shell.!frame2.!frame.!trackorderscreen.!scrollframe.!canvas"
+
+During handling of the above exception, another exception occurred:
+
+Traceback (most recent call last):
+  File "C:\Users\User\AppData\Local\Programs\Python\Python37\lib\tkinter\__init__.py", line 1705, in __call__
+    return self.func(*args)
+  File "C:\Users\User\Desktop\renderdemo\desktop_app\ui.py", line 328, in _wheel
+    self.canvas.yview_scroll(int(-1 * (e.delta / 120)), "units")
+  File "C:\Users\User\AppData\Local\Programs\Python\Python37\lib\tkinter\__init__.py", line 1751, in yview_scroll
+    self.tk.call(self._w, 'yview', 'scroll', number, what)
+_tkinter.TclError: invalid command name ".!frame2.!shell.!frame2.!frame.!trackorderscreen.!scrollframe.!canvas"
+
+During handling of the above exception, another exception occurred:
+
+Traceback (most recent call last):
+  File "C:\Users\User\AppData\Local\Programs\Python\Python37\lib\tkinter\__init__.py", line 1705, in __call__
+    return self.func(*args)
+  File "C:\Users\User\Desktop\renderdemo\desktop_app\ui.py", line 328, in _wheel
+    self.canvas.yview_scroll(int(-1 * (e.delta / 120)), "units")
+  File "C:\Users\User\AppData\Local\Programs\Python\Python37\lib\tkinter\__init__.py", line 1751, in yview_scroll
+    self.tk.call(self._w, 'yview', 'scroll', number, what)
+_tkinter.TclError: invalid command name ".!frame2.!shell.!frame2.!frame.!trackorderscreen.!scrollframe.!canvas"
+
+During handling of the above exception, another exception occurred:
+
+Traceback (most recent call last):
+  File "C:\Users\User\AppData\Local\Programs\Python\Python37\lib\tkinter\__init__.py", line 1705, in __call__
+    return self.func(*args)
+  File "C:\Users\User\Desktop\renderdemo\desktop_app\ui.py", line 328, in _wheel
+    self.canvas.yview_scroll(int(-1 * (e.delta / 120)), "units")
+  File "C:\Users\User\AppData\Local\Programs\Python\Python37\lib\tkinter\__init__.py", line 1751, in yview_scroll
+    self.tk.call(self._w, 'yview', 'scroll', number, what)
+_tkinter.TclError: invalid command name ".!frame2.!shell.!frame2.!frame.!trackorderscreen.!scrollframe.!canvas"
+
+During handling of the above exception, another exception occurred:
+
+Traceback (most recent call last):
+  File "C:\Users\User\AppData\Local\Programs\Python\Python37\lib\tkinter\__init__.py", line 1705, in __call__
+    return self.func(*args)
+  File "C:\Users\User\Desktop\renderdemo\desktop_app\ui.py", line 328, in _wheel
+    self.canvas.yview_scroll(int(-1 * (e.delta / 120)), "units")
+  File "C:\Users\User\AppData\Local\Programs\Python\Python37\lib\tkinter\__init__.py", line 1751, in yview_scroll
+    self.tk.call(self._w, 'yview', 'scroll', number, what)
+_tkinter.TclError: invalid command name ".!frame2.!shell.!frame2.!frame.!trackorderscreen.!scrollframe.!canvas"
+
+During handling of the above exception, another exception occurred:
+
+Traceback (most recent call last):
+  File "C:\Users\User\AppData\Local\Programs\Python\Python37\lib\tkinter\__init__.py", line 1705, in __call__
+    return self.func(*args)
+  File "C:\Users\User\Desktop\renderdemo\desktop_app\ui.py", line 328, in _wheel
+    self.canvas.yview_scroll(int(-1 * (e.delta / 120)), "units")
+  File "C:\Users\User\AppData\Local\Programs\Python\Python37\lib\tkinter\__init__.py", line 1751, in yview_scroll
+    self.tk.call(self._w, 'yview', 'scroll', number, what)
+_tkinter.TclError: invalid command name ".!frame2.!shell.!frame2.!frame.!trackorderscreen.!scrollframe.!canvas"
+
+During handling of the above exception, another exception occurred:
+
+Traceback (most recent call last):
+  File "C:\Users\User\AppData\Local\Programs\Python\Python37\lib\tkinter\__init__.py", line 1705, in __call__
+    return self.func(*args)
+  File "C:\Users\User\Desktop\renderdemo\desktop_app\ui.py", line 328, in _wheel
+    self.canvas.yview_scroll(int(-1 * (e.delta / 120)), "units")
+  File "C:\Users\User\AppData\Local\Programs\Python\Python37\lib\tkinter\__init__.py", line 1751, in yview_scroll
+    self.tk.call(self._w, 'yview', 'scroll', number, what)
+_tkinter.TclError: invalid command name ".!frame2.!shell.!frame2.!frame.!trackorderscreen.!scrollframe.!canvas"
+
+During handling of the above exception, another exception occurred:
+
+Traceback (most recent call last):
+  File "C:\Users\User\AppData\Local\Programs\Python\Python37\lib\tkinter\__init__.py", line 1705, in __call__
+    return self.func(*args)
+  File "C:\Users\User\Desktop\renderdemo\desktop_app\ui.py", line 328, in _wheel
+    self.canvas.yview_scroll(int(-1 * (e.delta / 120)), "units")
+  File "C:\Users\User\AppData\Local\Programs\Python\Python37\lib\tkinter\__init__.py", line 1751, in yview_scroll
+    self.tk.call(self._w, 'yview', 'scroll', number, what)
+_tkinter.TclError: invalid command name ".!frame2.!shell.!frame2.!frame.!trackorderscreen.!scrollframe.!canvas"
+
+During handling of the above exception, another exception occurred:
+
+Traceback (most recent call last):
+  File "C:\Users\User\AppData\Local\Programs\Python\Python37\lib\tkinter\__init__.py", line 1705, in __call__
+    return self.func(*args)
+  File "C:\Users\User\Desktop\renderdemo\desktop_app\ui.py", line 328, in _wheel
+    self.canvas.yview_scroll(int(-1 * (e.delta / 120)), "units")
+  File "C:\Users\User\AppData\Local\Programs\Python\Python37\lib\tkinter\__init__.py", line 1751, in yview_scroll
+    self.tk.call(self._w, 'yview', 'scroll', number, what)
+_tkinter.TclError: invalid command name ".!frame2.!shell.!frame2.!frame.!trackorderscreen.!scrollframe.!canvas"
+
+During handling of the above exception, another exception occurred:
+
+Traceback (most recent call last):
+  File "C:\Users\User\AppData\Local\Programs\Python\Python37\lib\tkinter\__init__.py", line 1705, in __call__
+    return self.func(*args)
+  File "C:\Users\User\Desktop\renderdemo\desktop_app\ui.py", line 328, in _wheel
+    self.canvas.yview_scroll(int(-1 * (e.delta / 120)), "units")
+  File "C:\Users\User\AppData\Local\Programs\Python\Python37\lib\tkinter\__init__.py", line 1751, in yview_scroll
+    self.tk.call(self._w, 'yview', 'scroll', number, what)
+_tkinter.TclError: invalid command name ".!frame2.!shell.!frame2.!frame.!trackorderscreen.!scrollframe.!canvas"
+
+During handling of the above exception, another exception occurred:
+
+Traceback (most recent call last):
+  File "C:\Users\User\AppData\Local\Programs\Python\Python37\lib\tkinter\__init__.py", line 1705, in __call__
+    return self.func(*args)
+  File "C:\Users\User\Desktop\renderdemo\desktop_app\ui.py", line 328, in _wheel
+    self.canvas.yview_scroll(int(-1 * (e.delta / 120)), "units")
+  File "C:\Users\User\AppData\Local\Programs\Python\Python37\lib\tkinter\__init__.py", line 1751, in yview_scroll
+    self.tk.call(self._w, 'yview', 'scroll', number, what)
+_tkinter.TclError: invalid command name ".!frame2.!shell.!frame2.!frame.!trackorderscreen.!scrollframe.!canvas"
+
+During handling of the above exception, another exception occurred:
+
+Traceback (most recent call last):
+  File "C:\Users\User\AppData\Local\Programs\Python\Python37\lib\tkinter\__init__.py", line 1705, in __call__
+    return self.func(*args)
+  File "C:\Users\User\Desktop\renderdemo\desktop_app\ui.py", line 328, in _wheel
+    self.canvas.yview_scroll(int(-1 * (e.delta / 120)), "units")
+  File "C:\Users\User\AppData\Local\Programs\Python\Python37\lib\tkinter\__init__.py", line 1751, in yview_scroll
+    self.tk.call(self._w, 'yview', 'scroll', number, what)
+_tkinter.TclError: invalid command name ".!frame2.!shell.!frame2.!frame.!trackorderscreen.!scrollframe.!canvas"
+
+During handling of the above exception, another exception occurred:
+
+Traceback (most recent call last):
+  File "C:\Users\User\AppData\Local\Programs\Python\Python37\lib\tkinter\__init__.py", line 1705, in __call__
+    return self.func(*args)
+  File "C:\Users\User\Desktop\renderdemo\desktop_app\ui.py", line 328, in _wheel
+    self.canvas.yview_scroll(int(-1 * (e.delta / 120)), "units")
+  File "C:\Users\User\AppData\Local\Programs\Python\Python37\lib\tkinter\__init__.py", line 1751, in yview_scroll
+    self.tk.call(self._w, 'yview', 'scroll', number, what)
+_tkinter.TclError: invalid command name ".!frame2.!shell.!frame2.!frame.!trackorderscreen.!scrollframe.!canvas"
+
+----------------------------------------------------------------------
+2026-12-22 11:33:02  loading data
+Traceback (most recent call last):
+  File "C:\Users\User\Desktop\renderdemo\desktop_app\api_client.py", line 403, in login
+    res = self._http("POST", "/user/get_signin_client",
+                     {"username": username, "password": password}, auth=False)
+  File "C:\Users\User\Desktop\renderdemo\desktop_app\api_client.py", line 189, in _http
+    raise AuthError(msg or "Not authorized", status)
+api_client.AuthError: AuthenticationError
+
+During handling of the above exception, another exception occurred:
+
+Traceback (most recent call last):
+  File "C:\Users\User\Desktop\renderdemo\desktop_app\main.py", line 225, in worker
+    res = func()
+  File "C:\Users\User\Desktop\renderdemo\desktop_app\main.py", line 554, in <lambda>
+    self.app.run_bg(lambda: self.app.api.login(u, p), lambda _: self.app.show_main(), err,
+                            ~~~~~~~~~~~~~~~~~~^^^^^^
+  File "C:\Users\User\Desktop\renderdemo\desktop_app\api_client.py", line 417, in login
+    raise AuthError("Wrong username or password")
+api_client.AuthError: Wrong username or password
+
+----------------------------------------------------------------------
+2026-12-22 11:33:07  loading data
+Traceback (most recent call last):
+  File "C:\Users\User\Desktop\renderdemo\desktop_app\api_client.py", line 403, in login
+    res = self._http("POST", "/user/get_signin_client",
+                     {"username": username, "password": password}, auth=False)
+  File "C:\Users\User\Desktop\renderdemo\desktop_app\api_client.py", line 189, in _http
+    raise AuthError(msg or "Not authorized", status)
+api_client.AuthError: AuthenticationError
+
+During handling of the above exception, another exception occurred:
+
+Traceback (most recent call last):
+  File "C:\Users\User\Desktop\renderdemo\desktop_app\main.py", line 225, in worker
+    res = func()
+  File "C:\Users\User\Desktop\renderdemo\desktop_app\main.py", line 554, in <lambda>
+    self.app.run_bg(lambda: self.app.api.login(u, p), lambda _: self.app.show_main(), err,
+                            ~~~~~~~~~~~~~~~~~~^^^^^^
+  File "C:\Users\User\Desktop\renderdemo\desktop_app\api_client.py", line 417, in login
+    raise AuthError("Wrong username or password")
+api_client.AuthError: Wrong username or password
+
+----------------------------------------------------------------------
+2026-12-22 11:41:17  loading data
+Traceback (most recent call last):
+  File "C:\Users\User\Desktop\renderdemo\desktop_app\api_client.py", line 151, in _http_fast
+    conn.request(method, url_path, body=body, headers=headers)
+    ~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\User\AppData\Local\Programs\Python\Python313\Lib\http\client.py", line 1386, in request
+    self._send_request(method, url, body, headers, encode_chunked)
+    ~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\User\AppData\Local\Programs\Python\Python313\Lib\http\client.py", line 1432, in _send_request
+    self.endheaders(body, encode_chunked=encode_chunked)
+    ~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\User\AppData\Local\Programs\Python\Python313\Lib\http\client.py", line 1381, in endheaders
+    self._send_output(message_body, encode_chunked=encode_chunked)
+    ~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\User\AppData\Local\Programs\Python\Python313\Lib\http\client.py", line 1141, in _send_output
+    self.send(msg)
+    ~~~~~~~~~^^^^^
+  File "C:\Users\User\AppData\Local\Programs\Python\Python313\Lib\http\client.py", line 1085, in send
+    self.connect()
+    ~~~~~~~~~~~~^^
+  File "C:\Users\User\AppData\Local\Programs\Python\Python313\Lib\http\client.py", line 1527, in connect
+    self.sock = self._context.wrap_socket(self.sock,
+                ~~~~~~~~~~~~~~~~~~~~~~~~~^^^^^^^^^^^
+                                          server_hostname=server_hostname)
+                                          ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\User\AppData\Local\Programs\Python\Python313\Lib\ssl.py", line 469, in wrap_socket
+    return self.sslsocket_class._create(
+           ~~~~~~~~~~~~~~~~~~~~~~~~~~~~^
+        sock=sock,
+        ^^^^^^^^^^
+    ...<5 lines>...
+        session=session
+        ^^^^^^^^^^^^^^^
+    )
+    ^
+  File "C:\Users\User\AppData\Local\Programs\Python\Python313\Lib\ssl.py", line 1087, in _create
+    self.do_handshake()
+    ~~~~~~~~~~~~~~~~~^^
+  File "C:\Users\User\AppData\Local\Programs\Python\Python313\Lib\ssl.py", line 1383, in do_handshake
+    self._sslobj.do_handshake()
+    ~~~~~~~~~~~~~~~~~~~~~~~~~^^
+ConnectionResetError: [WinError 10054] An existing connection was forcibly closed by the remote host
+
+During handling of the above exception, another exception occurred:
+
+Traceback (most recent call last):
+  File "C:\Users\User\Desktop\renderdemo\desktop_app\main.py", line 225, in worker
+    res = func()
+  File "C:\Users\User\Desktop\renderdemo\desktop_app\calls.py", line 343, in <lambda>
+    self.app.run_bg(lambda: api._http("GET", UPDATES), self._got, self._failed, msg="")
+                            ~~~~~~~~~^^^^^^^^^^^^^^^^
+  File "C:\Users\User\Desktop\renderdemo\desktop_app\api_client.py", line 183, in _http
+    status, text = self._http_fast(method, path if path.startswith("/") else "/" + path, body,
+                   ~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+                                   headers, timeout or config.REQUEST_TIMEOUT)
+                                   ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\User\Desktop\renderdemo\desktop_app\api_client.py", line 163, in _http_fast
+    raise NotSent("No internet connection (%s)" % e)
+api_client.NotSent: No internet connection ([WinError 10054] An existing connection was forcibly closed by the remote host)
+
+----------------------------------------------------------------------
+2026-12-22 13:10:13  loading data
+Traceback (most recent call last):
+  File "C:\Users\User\Desktop\renderdemo\desktop_app\api_client.py", line 151, in _http_fast
+    conn.request(method, url_path, body=body, headers=headers)
+    ~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\User\AppData\Local\Programs\Python\Python313\Lib\http\client.py", line 1386, in request
+    self._send_request(method, url, body, headers, encode_chunked)
+    ~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\User\AppData\Local\Programs\Python\Python313\Lib\http\client.py", line 1432, in _send_request
+    self.endheaders(body, encode_chunked=encode_chunked)
+    ~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\User\AppData\Local\Programs\Python\Python313\Lib\http\client.py", line 1381, in endheaders
+    self._send_output(message_body, encode_chunked=encode_chunked)
+    ~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\User\AppData\Local\Programs\Python\Python313\Lib\http\client.py", line 1141, in _send_output
+    self.send(msg)
+    ~~~~~~~~~^^^^^
+  File "C:\Users\User\AppData\Local\Programs\Python\Python313\Lib\http\client.py", line 1085, in send
+    self.connect()
+    ~~~~~~~~~~~~^^
+  File "C:\Users\User\AppData\Local\Programs\Python\Python313\Lib\http\client.py", line 1527, in connect
+    self.sock = self._context.wrap_socket(self.sock,
+                ~~~~~~~~~~~~~~~~~~~~~~~~~^^^^^^^^^^^
+                                          server_hostname=server_hostname)
+                                          ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\User\AppData\Local\Programs\Python\Python313\Lib\ssl.py", line 469, in wrap_socket
+    return self.sslsocket_class._create(
+           ~~~~~~~~~~~~~~~~~~~~~~~~~~~~^
+        sock=sock,
+        ^^^^^^^^^^
+    ...<5 lines>...
+        session=session
+        ^^^^^^^^^^^^^^^
+    )
+    ^
+  File "C:\Users\User\AppData\Local\Programs\Python\Python313\Lib\ssl.py", line 1087, in _create
+    self.do_handshake()
+    ~~~~~~~~~~~~~~~~~^^
+  File "C:\Users\User\AppData\Local\Programs\Python\Python313\Lib\ssl.py", line 1383, in do_handshake
+    self._sslobj.do_handshake()
+    ~~~~~~~~~~~~~~~~~~~~~~~~~^^
+ConnectionResetError: [WinError 10054] An existing connection was forcibly closed by the remote host
+
+During handling of the above exception, another exception occurred:
+
+Traceback (most recent call last):
+  File "C:\Users\User\Desktop\renderdemo\desktop_app\main.py", line 225, in worker
+    res = func()
+  File "C:\Users\User\Desktop\renderdemo\desktop_app\calls.py", line 343, in <lambda>
+    self.app.run_bg(lambda: api._http("GET", UPDATES), self._got, self._failed, msg="")
+                            ~~~~~~~~~^^^^^^^^^^^^^^^^
+  File "C:\Users\User\Desktop\renderdemo\desktop_app\api_client.py", line 183, in _http
+    status, text = self._http_fast(method, path if path.startswith("/") else "/" + path, body,
+                   ~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+                                   headers, timeout or config.REQUEST_TIMEOUT)
+                                   ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\User\Desktop\renderdemo\desktop_app\api_client.py", line 163, in _http_fast
+    raise NotSent("No internet connection (%s)" % e)
+api_client.NotSent: No internet connection ([WinError 10054] An existing connection was forcibly closed by the remote host)
+
+----------------------------------------------------------------------
+2026-12-22 13:56:16  loading data
+Traceback (most recent call last):
+  File "C:\Users\User\Desktop\renderdemo\desktop_app\api_client.py", line 151, in _http_fast
+    conn.request(method, url_path, body=body, headers=headers)
+    ~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\User\AppData\Local\Programs\Python\Python313\Lib\http\client.py", line 1386, in request
+    self._send_request(method, url, body, headers, encode_chunked)
+    ~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\User\AppData\Local\Programs\Python\Python313\Lib\http\client.py", line 1432, in _send_request
+    self.endheaders(body, encode_chunked=encode_chunked)
+    ~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\User\AppData\Local\Programs\Python\Python313\Lib\http\client.py", line 1381, in endheaders
+    self._send_output(message_body, encode_chunked=encode_chunked)
+    ~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\User\AppData\Local\Programs\Python\Python313\Lib\http\client.py", line 1141, in _send_output
+    self.send(msg)
+    ~~~~~~~~~^^^^^
+  File "C:\Users\User\AppData\Local\Programs\Python\Python313\Lib\http\client.py", line 1085, in send
+    self.connect()
+    ~~~~~~~~~~~~^^
+  File "C:\Users\User\AppData\Local\Programs\Python\Python313\Lib\http\client.py", line 1520, in connect
+    super().connect()
+    ~~~~~~~~~~~~~~~^^
+  File "C:\Users\User\AppData\Local\Programs\Python\Python313\Lib\http\client.py", line 1051, in connect
+    self.sock = self._create_connection(
+                ~~~~~~~~~~~~~~~~~~~~~~~^
+        (self.host,self.port), self.timeout, self.source_address)
+        ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\User\AppData\Local\Programs\Python\Python313\Lib\socket.py", line 868, in create_connection
+    raise exceptions[0]
+  File "C:\Users\User\AppData\Local\Programs\Python\Python313\Lib\socket.py", line 853, in create_connection
+    sock.connect(sa)
+    ~~~~~~~~~~~~^^^^
+OSError: [WinError 10065] A socket operation was attempted to an unreachable host
+
+During handling of the above exception, another exception occurred:
+
+Traceback (most recent call last):
+  File "C:\Users\User\Desktop\renderdemo\desktop_app\main.py", line 225, in worker
+    res = func()
+  File "C:\Users\User\Desktop\renderdemo\desktop_app\calls.py", line 343, in <lambda>
+    self.app.run_bg(lambda: api._http("GET", UPDATES), self._got, self._failed, msg="")
+                            ~~~~~~~~~^^^^^^^^^^^^^^^^
+  File "C:\Users\User\Desktop\renderdemo\desktop_app\api_client.py", line 183, in _http
+    status, text = self._http_fast(method, path if path.startswith("/") else "/" + path, body,
+                   ~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+                                   headers, timeout or config.REQUEST_TIMEOUT)
+                                   ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\User\Desktop\renderdemo\desktop_app\api_client.py", line 163, in _http_fast
+    raise NotSent("No internet connection (%s)" % e)
+api_client.NotSent: No internet connection ([WinError 10065] A socket operation was attempted to an unreachable host)
+
+----------------------------------------------------------------------
+2026-12-22 15:03:57  loading data
+Traceback (most recent call last):
+  File "C:\Users\User\Desktop\renderdemo\desktop_app\api_client.py", line 151, in _http_fast
+    conn.request(method, url_path, body=body, headers=headers)
+    ~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\User\AppData\Local\Programs\Python\Python313\Lib\http\client.py", line 1386, in request
+    self._send_request(method, url, body, headers, encode_chunked)
+    ~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\User\AppData\Local\Programs\Python\Python313\Lib\http\client.py", line 1432, in _send_request
+    self.endheaders(body, encode_chunked=encode_chunked)
+    ~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\User\AppData\Local\Programs\Python\Python313\Lib\http\client.py", line 1381, in endheaders
+    self._send_output(message_body, encode_chunked=encode_chunked)
+    ~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\User\AppData\Local\Programs\Python\Python313\Lib\http\client.py", line 1141, in _send_output
+    self.send(msg)
+    ~~~~~~~~~^^^^^
+  File "C:\Users\User\AppData\Local\Programs\Python\Python313\Lib\http\client.py", line 1085, in send
+    self.connect()
+    ~~~~~~~~~~~~^^
+  File "C:\Users\User\AppData\Local\Programs\Python\Python313\Lib\http\client.py", line 1527, in connect
+    self.sock = self._context.wrap_socket(self.sock,
+                ~~~~~~~~~~~~~~~~~~~~~~~~~^^^^^^^^^^^
+                                          server_hostname=server_hostname)
+                                          ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\User\AppData\Local\Programs\Python\Python313\Lib\ssl.py", line 469, in wrap_socket
+    return self.sslsocket_class._create(
+           ~~~~~~~~~~~~~~~~~~~~~~~~~~~~^
+        sock=sock,
+        ^^^^^^^^^^
+    ...<5 lines>...
+        session=session
+        ^^^^^^^^^^^^^^^
+    )
+    ^
+  File "C:\Users\User\AppData\Local\Programs\Python\Python313\Lib\ssl.py", line 1087, in _create
+    self.do_handshake()
+    ~~~~~~~~~~~~~~~~~^^
+  File "C:\Users\User\AppData\Local\Programs\Python\Python313\Lib\ssl.py", line 1383, in do_handshake
+    self._sslobj.do_handshake()
+    ~~~~~~~~~~~~~~~~~~~~~~~~~^^
+ConnectionResetError: [WinError 10054] An existing connection was forcibly closed by the remote host
+
+During handling of the above exception, another exception occurred:
+
+Traceback (most recent call last):
+  File "C:\Users\User\Desktop\renderdemo\desktop_app\main.py", line 225, in worker
+    res = func()
+  File "C:\Users\User\Desktop\renderdemo\desktop_app\calls.py", line 343, in <lambda>
+    self.app.run_bg(lambda: api._http("GET", UPDATES), self._got, self._failed, msg="")
+                            ~~~~~~~~~^^^^^^^^^^^^^^^^
+  File "C:\Users\User\Desktop\renderdemo\desktop_app\api_client.py", line 183, in _http
+    status, text = self._http_fast(method, path if path.startswith("/") else "/" + path, body,
+                   ~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+                                   headers, timeout or config.REQUEST_TIMEOUT)
+                                   ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\User\Desktop\renderdemo\desktop_app\api_client.py", line 163, in _http_fast
+    raise NotSent("No internet connection (%s)" % e)
+api_client.NotSent: No internet connection ([WinError 10054] An existing connection was forcibly closed by the remote host)
+
+----------------------------------------------------------------------
+2026-12-22 15:16:19  loading data
+Traceback (most recent call last):
+  File "C:\Users\User\Desktop\renderdemo\desktop_app\api_client.py", line 151, in _http_fast
+    conn.request(method, url_path, body=body, headers=headers)
+    ~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\User\AppData\Local\Programs\Python\Python313\Lib\http\client.py", line 1386, in request
+    self._send_request(method, url, body, headers, encode_chunked)
+    ~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\User\AppData\Local\Programs\Python\Python313\Lib\http\client.py", line 1432, in _send_request
+    self.endheaders(body, encode_chunked=encode_chunked)
+    ~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\User\AppData\Local\Programs\Python\Python313\Lib\http\client.py", line 1381, in endheaders
+    self._send_output(message_body, encode_chunked=encode_chunked)
+    ~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\User\AppData\Local\Programs\Python\Python313\Lib\http\client.py", line 1141, in _send_output
+    self.send(msg)
+    ~~~~~~~~~^^^^^
+  File "C:\Users\User\AppData\Local\Programs\Python\Python313\Lib\http\client.py", line 1085, in send
+    self.connect()
+    ~~~~~~~~~~~~^^
+  File "C:\Users\User\AppData\Local\Programs\Python\Python313\Lib\http\client.py", line 1527, in connect
+    self.sock = self._context.wrap_socket(self.sock,
+                ~~~~~~~~~~~~~~~~~~~~~~~~~^^^^^^^^^^^
+                                          server_hostname=server_hostname)
+                                          ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\User\AppData\Local\Programs\Python\Python313\Lib\ssl.py", line 469, in wrap_socket
+    return self.sslsocket_class._create(
+           ~~~~~~~~~~~~~~~~~~~~~~~~~~~~^
+        sock=sock,
+        ^^^^^^^^^^
+    ...<5 lines>...
+        session=session
+        ^^^^^^^^^^^^^^^
+    )
+    ^
+  File "C:\Users\User\AppData\Local\Programs\Python\Python313\Lib\ssl.py", line 1087, in _create
+    self.do_handshake()
+    ~~~~~~~~~~~~~~~~~^^
+  File "C:\Users\User\AppData\Local\Programs\Python\Python313\Lib\ssl.py", line 1383, in do_handshake
+    self._sslobj.do_handshake()
+    ~~~~~~~~~~~~~~~~~~~~~~~~~^^
+ConnectionResetError: [WinError 10054] An existing connection was forcibly closed by the remote host
+
+During handling of the above exception, another exception occurred:
+
+Traceback (most recent call last):
+  File "C:\Users\User\Desktop\renderdemo\desktop_app\main.py", line 225, in worker
+    res = func()
+  File "C:\Users\User\Desktop\renderdemo\desktop_app\calls.py", line 343, in <lambda>
+    self.app.run_bg(lambda: api._http("GET", UPDATES), self._got, self._failed, msg="")
+                            ~~~~~~~~~^^^^^^^^^^^^^^^^
+  File "C:\Users\User\Desktop\renderdemo\desktop_app\api_client.py", line 183, in _http
+    status, text = self._http_fast(method, path if path.startswith("/") else "/" + path, body,
+                   ~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+                                   headers, timeout or config.REQUEST_TIMEOUT)
+                                   ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\User\Desktop\renderdemo\desktop_app\api_client.py", line 163, in _http_fast
+    raise NotSent("No internet connection (%s)" % e)
+api_client.NotSent: No internet connection ([WinError 10054] An existing connection was forcibly closed by the remote host)
+
+----------------------------------------------------------------------
