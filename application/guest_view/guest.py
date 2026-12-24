@@ -15,6 +15,7 @@ from datetime import datetime
 from datetime import date
 from flask import session
 from flask import jsonify, request
+
 import json
 # ============================================================
 # SMS BUNDLE IMPORTS
@@ -11090,7 +11091,7 @@ import flask_praetorian
 # ---------------------------------------------------------------------------
 # SMS settings
 # ---------------------------------------------------------------------------
-SMS_DELAY_SECONDS = 15 * 60  # ready-for-pickup SMS goes out 15 minutes after "Ready for Delivery"
+SMS_DELAY_SECONDS = 30 * 60  # ready-for-pickup SMS goes out 15 minutes after "Ready for Delivery"
 SMS_HOST = 'api.smsonlinegh.com'
 SMS_REQUEST_URI = '/v5/message/sms/send'
 SMS_SENDER_ID = 'Assempa Fie'  # max 11 characters
