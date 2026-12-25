@@ -101,9 +101,10 @@ def _slow_items(oid):
     return [_light(it) for it in _items(row) if isinstance(it, dict)] if row else []
 
 
-def _fast_items(ids):
-    # PostgreSQL 16+ can skip an order whose items is not valid JSON; older versions stop with an error.
-    guard = "pg_input_is_valid(h.items, 'json') AND" if (db.engine.dialect.server_version_info or (0,))[0] >= 16 else ""
+def _fast_items(ids, guard=False):
+    # guard: also skip orders whose items is not valid JSON (PostgreSQL 16+). It reads every order
+    # twice, so it is only used after the plain query has failed.
+    guard = "pg_input_is_valid(h.items, 'json') AND" if guard else ""
     sql = text(_LIGHT_SQL.format(table=HeldCart.__table__.name, guard=guard))
     with db.engine.connect() as conn:   # own connection: an error here never touches the main session
         rows = conn.execute(sql, {"ids": list(ids)}).fetchall()
@@ -118,7 +119,12 @@ def _fast_items(ids):
 def _pg_items(ids):
     try:
         return _fast_items(ids)
-    except Exception as e:              # an order with broken items: split the list to find it,
+    except Exception as e:              # an order with broken items: skip it (PostgreSQL 16+), or
+        if (db.engine.dialect.server_version_info or (0,))[0] >= 16:     # split the list to find it,
+            try:
+                return _fast_items(ids, guard=True)
+            except Exception:
+                pass
         if len(ids) == 1:               # the others still go the fast way
             print("production_board: order %s has unreadable items (%s)" % (ids[0], str(e).splitlines()[0]))
             return {ids[0]: _slow_items(ids[0])}

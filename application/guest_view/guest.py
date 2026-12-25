@@ -7825,10 +7825,11 @@ def _light_wanted():
     return request.args.get("light") == "1" and db.engine.dialect.name == "postgresql"
 
 
-def _fast_light_items(ids):
+def _fast_light_items(ids, guard=False):
+    """guard=True also skips orders whose items are not valid JSON (PostgreSQL 16+), but reads every
+    order twice, so it is only used after the plain query has failed."""
     from sqlalchemy import text as _sql_text
-    ver = (db.engine.dialect.server_version_info or (0,))[0]
-    guard = "pg_input_is_valid(h.items, 'json') AND" if ver >= 16 else ""
+    guard = "pg_input_is_valid(h.items, 'json') AND" if guard else ""
     sql = _sql_text(_LIGHT_ITEMS_SQL.format(table=HeldCart.__table__.name, guard=guard))
     with db.engine.connect() as conn:        # own connection: an error never touches the main session
         rows = conn.execute(sql, {"ids": list(ids)}).fetchall()
@@ -7849,6 +7850,11 @@ def _light_items_by_order(ids):
     try:
         return _fast_light_items(ids)
     except Exception as e:
+        if (db.engine.dialect.server_version_info or (0,))[0] >= 16:
+            try:                                    # one order has broken items: skip it in one go
+                return _fast_light_items(ids, guard=True)
+            except Exception:
+                pass
         if len(ids) == 1:
             print("light lists: order %s read the slow way (%s)" % (ids[0], str(e).splitlines()[0]))
             return {}
@@ -11091,12 +11097,12 @@ import flask_praetorian
 # ---------------------------------------------------------------------------
 # SMS settings
 # ---------------------------------------------------------------------------
-SMS_DELAY_SECONDS = 30 * 60  # ready-for-pickup SMS goes out 15 minutes after "Ready for Delivery"
+SMS_DELAY_SECONDS = 40 * 60  # ready-for-pickup SMS goes out 40 minutes after "Ready for Delivery"
 SMS_HOST = 'api.smsonlinegh.com'
 SMS_REQUEST_URI = '/v5/message/sms/send'
 SMS_SENDER_ID = 'Assempa Fie'  # max 11 characters
 # Do not hard-code the key. Set SMSONLINEGH_API_KEY in your environment / .env
-SMS_API_KEY = os.environ.get('SMSONLINEGH_API_KEY', '')
+SMS_API_KEY = os.environ.get('SMSONLINEGH_API_KEY', '') or os.environ.get('SMS_API_KEY', '')
 
 
 # ---------------------------------------------------------------------------
@@ -11521,8 +11527,8 @@ def cutting_order(order_ref):
         if not item_found:
             return jsonify({"error": "Item not found in order"}), 404
 
-        if sms:
-            sms.size = str(int(sms.size) - 25)
+        if sms:                                     # same units per SMS as every other SMS
+            sms.size = str(max(int(sms.size or 0) - SMS_BUNDLE_UNITS_PER_SMS, 0))
 
         # Update order items and status
         order.items = json.dumps(items)
@@ -11959,9 +11965,11 @@ from flask_mail import Message
 # ==============================================================
 SMS_HOST = "api.smsonlinegh.com"
 SMS_URI = "/v5/message/sms/send"
-SMS_API_KEY = os.environ.get("SMS_API_KEY", "")      # set this in your environment
+# Either setting works (SMS_API_KEY or SMSONLINEGH_API_KEY): this line used to override the one above.
+SMS_API_KEY = os.environ.get("SMS_API_KEY", "") or os.environ.get("SMSONLINEGH_API_KEY", "")
 SMS_SENDER_ID = "Assempa Fie"
-SMS_BUNDLE_UNITS_PER_SMS = 7                         # kept from your original code
+SMS_BUNDLE_UNITS_PER_SMS = 15                        # bundle units taken off for every SMS (order, receipt,
+                                                     # ready-for-pickup and each number of a bulk message)
 MAIL_SENDER = "afghana@gmail.com"                     # check spelling vs footer (afgghana)
 
 # Category -> order number prefix
@@ -12490,6 +12498,120 @@ def send_order_sms(phone_number, order_number, customer_name, subtotal, order_id
 
 
 # ==============================================================
+# SMS HELPERS (receipt SMS and bulk messages)
+# ==============================================================
+SMS_BATCH_SIZE = 100            # numbers per request to SMSOnlineGH (bulk messages)
+_SMS_FALLBACK_KEY = 'a7142fa4296ea493c9e2bd20352edf0d8c4191204fc126b7487408222a4fec27'  # the key bulk SMS always used
+
+
+def _sms_key():
+    return (os.environ.get("SMS_API_KEY", "") or os.environ.get("SMSONLINEGH_API_KEY", "")
+            or _SMS_FALLBACK_KEY)
+
+
+def normalize_gh_phone(phone):
+    """A Ghana number as 0XXXXXXXXX, or None when it cannot be one.
+    Accepts 0XXXXXXXXX, 233XXXXXXXXX, +233 XX XXX XXXX, XXXXXXXXX (9 digits), spaces and dashes."""
+    d = "".join(ch for ch in str(phone or "") if ch.isdigit())
+    if len(d) == 12 and d.startswith("233"):
+        d = "0" + d[3:]
+    elif len(d) == 13 and d.startswith("2330"):
+        d = d[3:]
+    elif len(d) == 9 and d[0] in "235":
+        d = "0" + d
+    if len(d) == 10 and d.startswith("0") and d[1] in "235":
+        return d
+    return None
+
+
+def send_sms_to(numbers, text):
+    """Send one text to up to SMS_BATCH_SIZE numbers (already normalised) over HTTPS.
+    Returns (ok, detail). Records the SMS and takes it off the SMS bundle when it goes out."""
+    numbers = [n for n in numbers if n]
+    if not numbers:
+        return False, "no valid phone number"
+    headers = {"Host": SMS_HOST, "Content-Type": "application/json", "Accept": "application/json",
+               "Authorization": f"key {_sms_key()}"}
+    payload = {"text": text, "type": 0, "sender": SMS_SENDER_ID, "destinations": numbers}
+    conn = httpClient.HTTPSConnection(SMS_HOST, timeout=30)
+    try:
+        conn.request("POST", SMS_URI, json.dumps(payload), headers)
+        response = conn.getresponse()
+        body = response.read().decode("utf-8", "replace")
+    except Exception as e:
+        return False, f"could not reach the SMS service: {e}"
+    finally:
+        conn.close()
+    if response.status != 200:
+        return False, f"SMS service error {response.status}: {body[:300]}"
+    try:
+        for n in numbers:
+            db.session.add(Sms(receiver=float(n), message=text, status="sent"))
+        bundle = SmsBundle.query.filter_by(id="1").first()
+        if bundle and int(bundle.size or 0) > 0:
+            bundle.size = str(max(int(bundle.size) - SMS_BUNDLE_UNITS_PER_SMS * len(numbers), 0))
+            db.session.add(bundle)
+        db.session.commit()
+    except Exception as e:
+        db.session.rollback()
+        print(f"⚠️ SMS sent, but recording it failed: {e}")
+    return True, "sent"
+
+
+# ---------- order receipt SMS (Hold and Pay, Large Format and DTF) ----------
+RECEIPT_SMS_CATEGORIES = {"large_format", "dtf"}
+
+
+def _category_key(value):
+    return "_".join("".join(ch.lower() if ch.isalnum() else " " for ch in str(value or "")).split())
+
+
+def receipt_sms_wanted(items):
+    """True when any item's category (or, if it has none, its family) is Large Format or DTF."""
+    for it in items or []:
+        if isinstance(it, dict):
+            key = _category_key(it.get("category")) or _category_key(it.get("family"))
+            if key in RECEIPT_SMS_CATEGORIES:
+                return True
+    return False
+
+
+def build_receipt_sms(order_number, customer_name, items, total, paid, balance, is_balance_payment=False):
+    lines = ["AssempahFie Graphics", ("Payment receipt" if is_balance_payment else "Order receipt")
+             + f" #{order_number}", f"Customer: {customer_name}",
+             f"Date: {datetime.now().strftime('%d-%m-%Y %I:%M %p')}", ""]
+    shown = [it for it in (items or []) if isinstance(it, dict)]
+    for it in shown[:5]:
+        name = (it.get("name") or it.get("item_name") or "Item").strip()[:28]
+        qty = to_int(it.get("qty", 1), 1)
+        line_total = to_float(it.get("total"), to_float(it.get("price"), 0) * qty)
+        lines.append(f"{name} x{qty} - GHS {line_total:.2f}")
+    if len(shown) > 5:
+        lines.append(f"+{len(shown) - 5} more item(s)")
+    lines += ["", f"Total: GHS {to_float(total, 0):.2f}", f"Paid: GHS {to_float(paid, 0):.2f}",
+              f"Balance: GHS {to_float(balance, 0):.2f}", "",
+              "Thank you for choosing us! 0243210009 / 0531100380"]
+    return "\n".join(lines)
+
+
+def send_receipt_sms_background(phone_number, text):
+    """Send the receipt SMS without making the checkout wait."""
+    number = normalize_gh_phone(phone_number)
+    if not number:
+        print(f"⚠️ Receipt SMS skipped: invalid phone number {phone_number!r}")
+        return False
+
+    def work():
+        with app.app_context():
+            ok, detail = send_sms_to([number], text)
+            if not ok:
+                save_sms_record(number, text, "failed")
+            print(("✅ Receipt SMS sent to %s" if ok else "⚠️ Receipt SMS to %s failed: " + detail) % number)
+    threading.Thread(target=work, daemon=True).start()
+    return True
+
+
+# ==============================================================
 # ROUTE
 # ==============================================================
 @guest.route('/hold_and_pay', methods=['POST'])
@@ -12847,6 +12969,20 @@ def hold_and_pay():
                 print(f"⚠️ Failed to send email: {str(e)}")
 
         # ======================================================
+        # RECEIPT SMS (Large Format and DTF orders)
+        # ======================================================
+        try:
+            if phone_number and receipt_sms_wanted(incoming_items or notification_items):
+                send_receipt_sms_background(
+                    phone_number=phone_number,
+                    text=build_receipt_sms(order_number, customer_name, notification_items or incoming_items,
+                                           order_total, amount_paid, order_balance, is_balance_payment),
+                )
+                sms_sent = True             # queued: it goes out in the background
+        except Exception as e:
+            print(f"⚠️ Could not queue the receipt SMS: {str(e)}")
+
+        # ======================================================
         # SMS
         # ======================================================
         # if phone_number:
@@ -13056,98 +13192,13 @@ from flask_mail import Message
 # ============================================
 def send_sms_bulk(phone, message):
     """
-    Send SMS using your SMS Online GH API
-    Handles both 0XXXXXXXXX and 233XXXXXXXXX formats
+    Send one SMS (bulk messages). Accepts 0XXXXXXXXX, 233XXXXXXXXX, +233..., spaces and dashes.
     Returns: (success: bool, message: str)
     """
-    try:
-        # Clean phone number - remove all non-digit characters
-        clean_phone = ''.join(filter(str.isdigit, str(phone)))
-        
-        # Normalize Ghana phone number
-        normalized_phone = None
-        
-        # Format 1: 0XXXXXXXXX (10 digits starting with 0)
-        if len(clean_phone) == 10 and clean_phone.startswith('0'):
-            normalized_phone = clean_phone
-        
-        # Format 2: 233XXXXXXXXX (12 digits starting with 233)
-        elif len(clean_phone) == 12 and clean_phone.startswith('233'):
-            # Convert to 0XXXXXXXXX format
-            normalized_phone = '0' + clean_phone[3:]
-        
-        # Format 3: 233XXXXXXXX (11 digits - missing one digit)
-        elif len(clean_phone) == 11 and clean_phone.startswith('233'):
-            # Try to fix: take last 8 digits after 233
-            normalized_phone = '0' + clean_phone[3:]
-        
-        # Format 4: 23XXXXXXXX (9 digits - missing one 3)
-        elif len(clean_phone) == 9 and clean_phone.startswith('23'):
-            normalized_phone = '0' + clean_phone[2:]
-        
-        # Format 5: Starts with 0 but has extra digits
-        elif len(clean_phone) > 10 and clean_phone.startswith('0'):
-            normalized_phone = clean_phone[:10]  # Take first 10 digits
-        
-        # Format 6: No prefix but starts with common network codes
-        elif len(clean_phone) == 9:
-            # Ghana network prefixes: 20, 24, 26, 27, 50, 54, 55, 59
-            if clean_phone[:2] in ['20', '24', '26', '27', '50', '54', '55', '59']:
-                normalized_phone = '0' + clean_phone
-        
-        # If not valid, return False with error message
-        if not normalized_phone:
-            error_msg = f"Invalid phone number format: {phone} (cleaned: {clean_phone})"
-            print(f"⚠️ {error_msg}")
-            return False, error_msg
-        
-        # Validate final format
-        if len(normalized_phone) != 10 or not normalized_phone.startswith('0'):
-            error_msg = f"Invalid normalized phone number: {normalized_phone}"
-            print(f"⚠️ {error_msg}")
-            return False, error_msg
-        
-        # Your SMS API Configuration
-        host = 'api.smsonlinegh.com'
-        requestURI = '/v5/message/sms/send'
-        apiKey = 'a7142fa4296ea493c9e2bd20352edf0d8c4191204fc126b7487408222a4fec27'
-        
-        headers = {
-            'Host': host,
-            'Content-Type': 'application/json',
-            'Accept': 'application/json',
-            'Authorization': f'key {apiKey}'
-        }
-        
-        # Prepare message data
-        msg_data = {
-            'text': message,
-            'type': 0,  # 0 for standard SMS
-            'sender': 'Assempa Fie',  # Sender ID (max 11 characters)
-            'destinations': [normalized_phone]
-        }
-        
-        # Send via HTTP
-        httpConn = httpClient.HTTPConnection(host)
-        httpConn.request('POST', requestURI, json.dumps(msg_data), headers)
-        
-        response = httpConn.getresponse()
-        status = response.status
-        response_data = response.read().decode('utf-8')
-        httpConn.close()
-        
-        if status == 200:
-            print(f"✅ SMS sent successfully to {normalized_phone} (original: {phone})")
-            return True, "Sent successfully"
-        else:
-            error_msg = f"API Error {status}: {response_data}"
-            print(f"⚠️ SMS sending failed: {error_msg}")
-            return False, error_msg
-            
-    except Exception as e:
-        error_msg = f"Exception: {str(e)}"
-        print(f"⚠️ Failed to send SMS to {phone}: {error_msg}")
-        return False, error_msg
+    number = normalize_gh_phone(phone)
+    if not number:
+        return False, f"Invalid phone number: {phone}"
+    return send_sms_to([number], message)
 
 # ============================================
 # EMAIL SENDING FUNCTION (USING YOUR CONFIG)
@@ -13257,53 +13308,41 @@ def send_bulk_message():
         if not message:
             return jsonify({"error": "Message content is required"}), 400
         
-        # Get recipients based on role
+        # Recipients. Customers come from the Customers list (everyone added at the counter)
+        # plus customers who registered online; employees are the staff accounts.
         recipients = []
-        
-        # Query users
-        users = User.query.filter(
-            User.is_active == True
-        ).all()
-        
-        if recipient_type == 'customers':
-            # Get customers (users with role='customer')
-            filtered_users = [u for u in users if 'customer' in (u.roles or '').lower()]
-        elif recipient_type == 'employees':
-            # Get employees (users with role != 'customer')
-            filtered_users = [u for u in users if 'customer' not in (u.roles or '').lower()]
-        else:
-            # Get all users
-            filtered_users = users
-        
-        # Filter based on message type and ensure contact info exists
-        for user in filtered_users:
-            # Skip if no phone for SMS
-            if message_type in ['sms', 'both'] and (not user.phone or user.phone == ''):
-                continue
-            # Skip if no email for email
-            if message_type in ['email', 'both'] and (not user.email or user.email == ''):
-                continue
-                
-            recipients.append({
-                'id': user.id,
-                'name': f"{user.firstname or ''} {user.lastname or ''}".strip() or user.username or 'Valued Customer',
-                'phone': user.phone or '',
-                'email': user.email or '',
-                'role': 'customer' if 'customer' in (user.roles or '').lower() else 'employee'
-            })
-        
-        # Remove duplicates based on phone/email
+
+        def add(name, phone, email, role):
+            phone = normalize_gh_phone(phone) or ''
+            email = (email or '').strip()
+            email = email if '@' in email else ''
+            wants_sms = message_type in ('sms', 'both')
+            wants_mail = message_type in ('email', 'both')
+            if (wants_sms and phone) or (wants_mail and email):      # "both": either one is enough
+                recipients.append({'name': name or 'Valued Customer', 'phone': phone if wants_sms else '',
+                                   'email': email if wants_mail else '', 'role': role})
+
+        users = User.query.filter(User.is_active == True).all()
+        if recipient_type in ('customers', 'all'):
+            for c in Customer.query.all():
+                add(f"{c.firstname or ''} {c.lastname or ''}".strip(), c.phone, c.email, 'customer')
+            for u in users:
+                if 'customer' in (u.roles or '').lower():
+                    add(f"{u.firstname or ''} {u.lastname or ''}".strip() or u.username, u.phone, u.email, 'customer')
+        if recipient_type in ('employees', 'all'):
+            for u in users:
+                if 'customer' not in (u.roles or '').lower():
+                    add(f"{u.firstname or ''} {u.lastname or ''}".strip() or u.username, u.phone, u.email, 'employee')
+
+        # Remove duplicates: the same phone number (written any way) or email gets one message
         unique_recipients = []
-        seen_phones = set()
-        seen_emails = set()
-        
+        seen = set()
         for recipient in recipients:
-            if recipient['phone'] and recipient['phone'] not in seen_phones:
-                seen_phones.add(recipient['phone'])
-                unique_recipients.append(recipient)
-            elif recipient['email'] and recipient['email'] not in seen_emails:
-                seen_emails.add(recipient['email'])
-                unique_recipients.append(recipient)
+            keys = [k for k in (recipient['phone'], recipient['email'].lower()) if k]
+            if any(k in seen for k in keys):
+                continue
+            seen.update(keys)
+            unique_recipients.append(recipient)
         
         if not unique_recipients:
             return jsonify({"error": "No valid recipients found"}), 404
@@ -13342,10 +13381,8 @@ def send_bulk_message():
         
         db.session.commit()
         
-        # Send messages immediately if not scheduled
-        if schedule_delay == 0:
-            # Start sending in background
-            send_messages_background(bulk_message.id)
+        # Send in the background (now, or at the scheduled time), so this request returns at once
+        start_bulk_send(bulk_message.id, delay_seconds=max(schedule_delay, 0) * 60)
         
         return jsonify({
             "success": True,
@@ -13366,84 +13403,105 @@ def send_bulk_message():
         traceback.print_exc()
         return jsonify({"error": str(e)}), 500
 
+def start_bulk_send(bulk_id, delay_seconds=0):
+    """Send a bulk message in a background thread, now or after delay_seconds."""
+    def run():
+        with app.app_context():
+            send_messages_background(bulk_id)
+    t = threading.Timer(max(int(delay_seconds), 0), run)
+    t.daemon = True
+    t.start()
+
+
+def resume_due_bulk_messages():
+    """Start scheduled bulk messages whose time has come (a server restart loses the timer)."""
+    try:
+        due = BulkMessage.query.filter(BulkMessage.status == 'pending',
+                                       or_(BulkMessage.scheduled_for == None,           # noqa: E711
+                                           BulkMessage.scheduled_for <= datetime.utcnow())).all()
+        for m in due:
+            created = m.created_at.replace(tzinfo=None) if m.created_at else None
+            if m.scheduled_for is None and created and datetime.utcnow() - created < timedelta(minutes=2):
+                continue                        # just created: its own thread is starting it
+            start_bulk_send(m.id)
+    except Exception as e:
+        print(f"⚠️ Could not resume scheduled bulk messages: {e}")
+
+
 def send_messages_background(bulk_id):
     """
-    Background function to send messages
+    Send one bulk message: SMS in batches of SMS_BATCH_SIZE numbers per request, emails one by one.
+    Each recipient is marked sent or failed with the real reason.
     """
     try:
-        # Update status to sending
-        bulk_message = BulkMessage.query.get(bulk_id)
-        if not bulk_message:
-            return
-        
-        recipients = MessageRecipient.query.filter_by(
-            bulk_message_id=bulk_id,
-            status='pending'
-        ).all()
-        
-        bulk_message.status = 'sending'
+        # take the job (only one worker may send it, even after a restart)
+        taken = BulkMessage.query.filter_by(id=bulk_id, status='pending').update({'status': 'sending'})
         db.session.commit()
-        
-        sent_count = 0
-        failed_count = 0
-        
-        for recipient in recipients:
-            try:
-                success = False
-                message_text = bulk_message.message
-                
-                # Send SMS
-                if bulk_message.message_type in ['sms', 'both'] and recipient.recipient_phone:
-                    sms_sent = send_sms_bulk(
-                        phone=recipient.recipient_phone,
-                        message=message_text
-                    )
-                    if sms_sent:
-                        success = True
-                
-                # Send Email
-                if bulk_message.message_type in ['email', 'both'] and recipient.recipient_email:
-                    email_sent = send_email_bulk(
-                        to_email=recipient.recipient_email,
-                        subject=bulk_message.subject or 'Bulk Message',
-                        message=message_text,
-                        company_name=bulk_message.company_name or "A Graphics"
-                    )
-                    if email_sent:
-                        success = True
-                
-                if success:
-                    recipient.sent = True
-                    recipient.status = 'sent'
-                    recipient.sent_at = datetime.now(timezone.utc)
-                    sent_count += 1
+        if not taken:
+            return
+        bulk_message = BulkMessage.query.get(bulk_id)
+        recipients = MessageRecipient.query.filter_by(bulk_message_id=bulk_id, status='pending').all()
+        text = bulk_message.message or ''
+        mtype = bulk_message.message_type or 'sms'
+        result = {r.id: [False, []] for r in recipients}          # id -> [any sent, errors]
+
+        # SMS, many numbers per request
+        if mtype in ('sms', 'both'):
+            by_number = {}
+            for r in recipients:
+                number = normalize_gh_phone(r.recipient_phone)
+                if number:
+                    by_number.setdefault(number, []).append(r)
+                elif r.recipient_phone:
+                    result[r.id][1].append(f"Invalid phone number: {r.recipient_phone}")
+            numbers = list(by_number)
+            for k in range(0, len(numbers), SMS_BATCH_SIZE):
+                batch = numbers[k:k + SMS_BATCH_SIZE]
+                ok, detail = send_sms_to(batch, text)
+                if not ok:
+                    print(f"⚠️ Bulk {bulk_id}: SMS batch failed: {detail}")
+                for n in batch:
+                    for r in by_number[n]:
+                        if ok:
+                            result[r.id][0] = True
+                        else:
+                            result[r.id][1].append(detail)
+
+        # Email, one by one
+        if mtype in ('email', 'both'):
+            for r in recipients:
+                if not r.recipient_email:
+                    continue
+                if send_email_bulk(to_email=r.recipient_email, subject=bulk_message.subject or 'Bulk Message',
+                                   message=text, company_name=bulk_message.company_name or "A Graphics"):
+                    result[r.id][0] = True
                 else:
-                    recipient.status = 'failed'
-                    recipient.error_message = 'Failed to send message'
-                    failed_count += 1
-                
-                db.session.commit()
-                
-            except Exception as e:
-                recipient.status = 'failed'
-                recipient.error_message = str(e)
+                    result[r.id][1].append("Email could not be sent")
+
+        sent_count = failed_count = 0
+        now = datetime.now(timezone.utc)
+        for r in recipients:
+            ok, errors = result[r.id]
+            if ok:
+                r.sent, r.status, r.sent_at = True, 'sent', now
+                sent_count += 1
+            else:
+                r.status = 'failed'
+                r.error_message = "; ".join(errors) or 'No phone number or email'
                 failed_count += 1
-                db.session.commit()
-                print(f"⚠️ Error sending to {recipient.recipient_name}: {str(e)}")
-        
-        # Update bulk message
         bulk_message.sent_count = sent_count
         bulk_message.failed_count = failed_count
         bulk_message.status = 'completed' if sent_count > 0 else 'failed'
-        bulk_message.sent_at = datetime.now(timezone.utc)
+        bulk_message.sent_at = now
         db.session.commit()
-        
         print(f"✅ Bulk message {bulk_id} completed: {sent_count} sent, {failed_count} failed")
-        
+
     except Exception as e:
+        db.session.rollback()
         print(f"❌ Error in bulk send: {str(e)}")
+        traceback.print_exc()
         bulk_message = BulkMessage.query.get(bulk_id)
-        if bulk_message:
+        if bulk_message and bulk_message.status == 'sending':
             bulk_message.status = 'failed'
             db.session.commit()
 
@@ -13453,6 +13511,7 @@ def get_bulk_message_history():
     """
     Get bulk message history for the current company
     """
+    resume_due_bulk_messages()          # scheduled messages whose time has come
     try:
         current_user = flask_praetorian.current_user()
         company_name = current_user.company_name

@@ -2431,7 +2431,7 @@ class DeptQueueScreen(Screen):
                     elif r.get("sms_scheduled"):
                         when = parse_when(r.get("sms_scheduled_for"))
                         parts.append("SMS will go out at %s" % when.strftime("%H:%M") if when
-                                     else "SMS will go out in 15 minutes")
+                                     else "SMS will go out in 40 minutes")
                     msg = "Order #%s is ready for pickup - %s" % (
                         o["id"], ", ".join(parts) if parts else "customer has no phone or email on record")
                     if parts:
