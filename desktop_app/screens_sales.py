@@ -1684,6 +1684,7 @@ DEPARTMENTS_INFO = {
     "label": {"sticker": "Label Department", "status": ["label_status"]},
 }
 
+PROCESSED_SHOWN = 300   # processed orders drawn at once (newest first); search covers them all
 STATUS_OPTIONS = [("all", "All Orders"), ("pending", "Pending"), ("confirmed", "Confirmed"),
                   ("completed", "Completed")]
 
@@ -2055,6 +2056,13 @@ class DeptQueueScreen(Screen):
         o["accepted_by"] = w if w and w != "not_started" else "Not Yet Accepted"
         o["date"] = show_when(o.get("created_at"), "%d/%m/%y")          # like the website: dd/MM/yy
         o["status_text"] = self.status_text(o) if key == "in" else "Completed"
+        # worked out once here, so searching and sorting stay quick with thousands of orders
+        when = parse_when(o.get("created_at"))
+        o["_when"] = when.strftime("%Y-%m-%d %H:%M:%S") if when else ""      # no date: sorts last
+        o["_day"] = iso_date(o.get("created_at") or o.get("date"))
+        o["_search"] = " ".join([str(o.get("id", "")), str(o.get("order_number") or ""), str(o.get("waiter") or ""),
+                                 str(o.get("customer_name") or "")]
+                                + [str(it.get("name") or it.get("item_name") or "") for it in items]).lower()
         return o
 
     def _put(self, key, data):
@@ -2104,6 +2112,8 @@ class DeptQueueScreen(Screen):
         q = self.search.get().strip().lower()
         if not q:
             return True
+        if "_search" in o:
+            return q in o["_search"]
         if q in str(o.get("id", "")).lower() or q in str(o.get("order_number") or "").lower():
             return True
         if q in str(o.get("waiter") or "").lower() or q in str(o.get("customer_name") or "").lower():
@@ -2118,14 +2128,19 @@ class DeptQueueScreen(Screen):
                     and (want == "all" or o["status_text"].lower() == want)]
         else:
             data = [o for o in self._date_filtered(self._done_all) if self._matches(o)]
-            data.sort(key=lambda o: parse_when(o.get("created_at")) or datetime.datetime.min,
-                      reverse=True)                                         # newest first
+            data.sort(key=lambda o: o.get("_when") or "", reverse=True)    # newest first (text, set in _decorate)
+        total = len(data)
+        if key == "done" and total > PROCESSED_SHOWN:
+            data = data[:PROCESSED_SHOWN]             # drawing thousands of rows froze the screen
         view = [self._view_row(key, o) for o in data]
-        sig = repr([(o.get("id"), o.get("status"), o.get("accepted_by"), o.get("status_text"),
-                     repr(o.get("items"))[:400]) for o in data])
-        if not force and getattr(self, "_sig_" + key, None) == sig:
-            return                                    # nothing changed: keep the user's place
-        setattr(self, "_sig_" + key, sig)
+        if force:
+            setattr(self, "_sig_" + key, None)        # redraw now; the next refresh compares again
+        else:
+            sig = repr([(o.get("id"), o.get("status"), o.get("accepted_by"), o.get("status_text"),
+                         repr(o.get("items"))[:400]) for o in data])
+            if getattr(self, "_sig_" + key, None) == sig:
+                return                                # nothing changed: keep the user's place
+            setattr(self, "_sig_" + key, sig)
         orders, items = self.tabs[key]
         keep = orders.selected()
         orders.set_rows(view)
@@ -2137,7 +2152,8 @@ class DeptQueueScreen(Screen):
                     self._show_items(key, o)
                     break
         idx, label = (0, "Incoming Orders") if key == "in" else (1, "Processed Orders")
-        self.nb.tab(idx, text="%s (%d)" % (label, len(data)))
+        self.nb.tab(idx, text=("%s (%d)" % (label, total)) if total == len(data) else
+                    "%s (%d, newest %d shown - search to find others)" % (label, total, len(data)))
         waiting = getattr(self, "_waiting_new", 0)
         self.counts.config(text="📥 Incoming: %d    ✅ Processed: %d%s" % (
             len(self.tabs["in"][0].all_rows), len(self.tabs["done"][0].all_rows),
@@ -2186,7 +2202,7 @@ class DeptQueueScreen(Screen):
             return data
         out = []
         for o in data:
-            d = iso_date(o.get("created_at") or o.get("date"))
+            d = o["_day"] if "_day" in o else iso_date(o.get("created_at") or o.get("date"))
             if not d:
                 continue
             if (not f or d >= f) and (not t or d <= t):
