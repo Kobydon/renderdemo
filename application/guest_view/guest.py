@@ -11439,6 +11439,7 @@ def send_ready_sms_now(clean_phone, customer_name, order_ref):
 
         if response.status == 200:
             print(f"✅ Delayed ready-for-pickup SMS sent to {clean_phone} (order #{order_ref}): {body}")
+            _take_ready_sms_units()                 # charged only once it has gone out
             return True
 
         print(f"⚠️ SMS sending failed with status {response.status}: {body}")
@@ -11447,6 +11448,22 @@ def send_ready_sms_now(clean_phone, customer_name, order_ref):
     except Exception as sms_error:
         print(f"⚠️ Failed to send delayed ready-for-pickup SMS: {str(sms_error)}")
         return False
+
+
+READY_SMS_UNITS = 20            # bundle units taken off for each ready-for-pickup SMS that is sent
+
+
+def _take_ready_sms_units():
+    """Take READY_SMS_UNITS off the SMS bundle (runs on the timer thread, so it opens its own app
+    context). Never stops the SMS: a failure here is only logged."""
+    try:
+        with app.app_context():
+            bundle = SmsBundle.query.filter_by(id="1").first()
+            if bundle:
+                bundle.size = str(max(int(bundle.size or 0) - READY_SMS_UNITS, 0))
+                db.session.commit()
+    except Exception as e:
+        print(f"⚠️ Ready SMS sent, but the bundle could not be updated: {e}")
 
 
 def send_ready_email_background(email_msg, order_ref):
@@ -11527,8 +11544,7 @@ def cutting_order(order_ref):
         if not item_found:
             return jsonify({"error": "Item not found in order"}), 404
 
-        if sms:                                     # same units per SMS as every other SMS
-            sms.size = str(max(int(sms.size or 0) - SMS_BUNDLE_UNITS_PER_SMS, 0))
+        # (the ready-for-pickup SMS takes READY_SMS_UNITS off the bundle when it is actually sent)
 
         # Update order items and status
         order.items = json.dumps(items)
@@ -12524,9 +12540,11 @@ def normalize_gh_phone(phone):
     return None
 
 
-def send_sms_to(numbers, text):
+def send_sms_to(numbers, text, units_per_sms=None):
     """Send one text to up to SMS_BATCH_SIZE numbers (already normalised) over HTTPS.
-    Returns (ok, detail). Records the SMS and takes it off the SMS bundle when it goes out."""
+    Returns (ok, detail). Records the SMS and takes units_per_sms (default SMS_BUNDLE_UNITS_PER_SMS)
+    off the SMS bundle for each number once it goes out."""
+    units = SMS_BUNDLE_UNITS_PER_SMS if units_per_sms is None else units_per_sms
     numbers = [n for n in numbers if n]
     if not numbers:
         return False, "no valid phone number"
@@ -12549,7 +12567,7 @@ def send_sms_to(numbers, text):
             db.session.add(Sms(receiver=float(n), message=text, status="sent"))
         bundle = SmsBundle.query.filter_by(id="1").first()
         if bundle and int(bundle.size or 0) > 0:
-            bundle.size = str(max(int(bundle.size) - SMS_BUNDLE_UNITS_PER_SMS * len(numbers), 0))
+            bundle.size = str(max(int(bundle.size) - units * len(numbers), 0))
             db.session.add(bundle)
         db.session.commit()
     except Exception as e:
@@ -12558,8 +12576,9 @@ def send_sms_to(numbers, text):
     return True, "sent"
 
 
-# ---------- order receipt SMS (Hold and Pay, Large Format and DTF) ----------
-RECEIPT_SMS_CATEGORIES = {"large_format", "dtf"}
+# ---------- order receipt SMS (Hold and Pay: Large Format, DTF and UV DTF) ----------
+RECEIPT_SMS_CATEGORIES = {"large_format", "dtf", "uv_dtf", "uvdtf"}   # "UV DTF" or the uvdtf family
+RECEIPT_SMS_UNITS = 20          # bundle units taken off for each receipt SMS (other SMS: SMS_BUNDLE_UNITS_PER_SMS)
 
 
 def _category_key(value):
@@ -12567,7 +12586,7 @@ def _category_key(value):
 
 
 def receipt_sms_wanted(items):
-    """True when any item's category (or, if it has none, its family) is Large Format or DTF."""
+    """True when any item's category (or, if it has none, its family) is Large Format, DTF or UV DTF."""
     for it in items or []:
         if isinstance(it, dict):
             key = _category_key(it.get("category")) or _category_key(it.get("family"))
@@ -12603,7 +12622,7 @@ def send_receipt_sms_background(phone_number, text):
 
     def work():
         with app.app_context():
-            ok, detail = send_sms_to([number], text)
+            ok, detail = send_sms_to([number], text, units_per_sms=RECEIPT_SMS_UNITS)
             if not ok:
                 save_sms_record(number, text, "failed")
             print(("✅ Receipt SMS sent to %s" if ok else "⚠️ Receipt SMS to %s failed: " + detail) % number)
@@ -12969,7 +12988,7 @@ def hold_and_pay():
                 print(f"⚠️ Failed to send email: {str(e)}")
 
         # ======================================================
-        # RECEIPT SMS (Large Format and DTF orders)
+        # RECEIPT SMS (Large Format, DTF and UV DTF orders)
         # ======================================================
         try:
             if phone_number and receipt_sms_wanted(incoming_items or notification_items):
