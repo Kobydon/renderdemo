@@ -7778,8 +7778,8 @@ def _light_item(item, order_id):
     return light
 
 
-def _light_orders(orders_list):
-    if request.args.get("light") != "1":
+def _light_orders(orders_list, force=False):
+    if request.args.get("light") != "1" and not force:
         return orders_list
     out = []
     for o in orders_list:
@@ -7821,8 +7821,20 @@ FROM {table} h WHERE h.id = ANY(:ids)
 """
 
 
-def _light_wanted():
-    return request.args.get("light") == "1" and db.engine.dialect.name == "postgresql"
+def _light_wanted(force=False):
+    return (force or request.args.get("light") == "1") and db.engine.dialect.name == "postgresql"
+
+
+# The job lists only look at recent orders: reading every order since the start on each refresh
+# kept all server workers busy (WORKER TIMEOUT), so sign-ins could not get through.
+DEPT_LIST_DAYS = 60          # orders created in the last 60 days
+DEPT_LIST_MAX = 1500         # and at most this many (newest first)
+
+
+def _recent(query):
+    since = datetime.utcnow() - timedelta(days=DEPT_LIST_DAYS)
+    return (query.filter(HeldCart.created_at >= since)
+                 .order_by(HeldCart.created_at.desc()).limit(DEPT_LIST_MAX))
 
 
 def _fast_light_items(ids, guard=False):
@@ -7866,6 +7878,7 @@ def _light_items_by_order(ids):
 
 def _dept_orders(query):
     """query.all() for the department job lists, without the attached files when ?light=1."""
+    query = _recent(query)
     if not _light_wanted():
         return query.all()
     from sqlalchemy.orm import defer as _defer
@@ -7884,8 +7897,8 @@ def _order_items(order):
 
 
 def _items_column():
-    """The items column for the givers lists, or nothing when ?light=1 (read by the database instead)."""
-    return [] if _light_wanted() else [HeldCart.items]
+    """The givers lists never need the order files: the database reads the items without them."""
+    return [] if _light_wanted(force=True) else [HeldCart.items]
 
 
 def _giver_items(order, light_items):
@@ -9026,8 +9039,9 @@ def get_helding_orders_givers():
         HeldCart.created_at
     ).filter(
         HeldCart.delivery_status.in_(["pending", "Cutting", "in_delivery"])
-    ).order_by(HeldCart.created_at.desc()).limit(6000).all()  # ✅ Limit results
-    light_items = _light_items_by_order([o.id for o in held_orders]) if _light_wanted() else None
+    ).order_by(HeldCart.created_at.desc()).filter(HeldCart.created_at >= datetime.utcnow() - timedelta(days=DEPT_LIST_DAYS)
+    ).limit(min(6000, DEPT_LIST_MAX)).all()  # recent orders only
+    light_items = _light_items_by_order([o.id for o in held_orders]) if _light_wanted(force=True) else None
 
     orders_list = []
     for order in held_orders:
@@ -9059,7 +9073,7 @@ def get_helding_orders_givers():
         except (json.JSONDecodeError, TypeError) as e:
             print(f"Error decoding JSON for order {order.id}: {e}")
 
-    return jsonify(_light_orders(orders_list)), 200   # ?light=1: files sent on demand
+    return jsonify(_light_orders(orders_list, force=True)), 200   # files are sent on demand
 
 @guest.route('/get_helding_orders_givers_processed', methods=['GET'])
 @flask_praetorian.auth_required
@@ -9094,8 +9108,9 @@ def get_helding_orders_givers_processed():
         HeldCart.working_on_id
     ).filter(
         HeldCart.delivery_status.in_(['delivered', 'in_delivery'])
-    ).order_by(HeldCart.created_at.desc()).limit(2000).all()  # ✅ Limit results
-    light_items = _light_items_by_order([o.id for o in held_orders]) if _light_wanted() else None
+    ).order_by(HeldCart.created_at.desc()).filter(HeldCart.created_at >= datetime.utcnow() - timedelta(days=DEPT_LIST_DAYS)
+    ).limit(min(2000, DEPT_LIST_MAX)).all()  # recent orders only
+    light_items = _light_items_by_order([o.id for o in held_orders]) if _light_wanted(force=True) else None
 
     orders_list = []
     for order in held_orders:
@@ -9126,7 +9141,7 @@ def get_helding_orders_givers_processed():
         except (json.JSONDecodeError, TypeError) as e:
             print(f"Error decoding JSON for order {order.id}: {e}")
 
-    return jsonify(_light_orders(orders_list)), 200   # ?light=1: files sent on demand
+    return jsonify(_light_orders(orders_list, force=True)), 200   # files are sent on demand
 @guest.route('/get_helding_orders_dtf_processed', methods=['GET'])
 @flask_praetorian.auth_required
 def get_helding_orders_dtf_processed():
