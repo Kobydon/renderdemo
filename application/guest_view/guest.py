@@ -11391,6 +11391,36 @@ def build_ready_email_html(customer_name, prepared_by, order_ref, year):
     """
 
 
+NO_SMS_UNITS = "No SMS units left in the bundle"
+
+
+def sms_units_left():
+    """Units left in the SMS bundle (the record SMS are taken from). Works inside a request and on
+    background threads. If the bundle cannot be read, it returns None and the SMS is allowed, so a
+    passing database hiccup never blocks customer messages; the problem is logged."""
+    from flask import has_app_context
+
+    def read():
+        bundle = SmsBundle.query.filter_by(id="1").first()
+        return int(float(bundle.size or 0)) if bundle else 0
+    try:
+        if has_app_context():
+            return read()
+        with app.app_context():
+            return read()
+    except Exception as e:
+        print(f"⚠️ Could not read the SMS bundle, sending anyway: {e}")
+        return None
+
+
+def has_sms_units():
+    left = sms_units_left()
+    if left is not None and left <= 0:
+        print(f"⚠️ SMS not sent: {NO_SMS_UNITS}")
+        return False
+    return True
+
+
 def send_ready_sms_now(clean_phone, customer_name, order_ref):
     """
     Actually sends the SMS. Runs on a background timer thread, so it must NOT
@@ -11400,6 +11430,8 @@ def send_ready_sms_now(clean_phone, customer_name, order_ref):
     try:
         if not SMS_API_KEY:
             print("⚠️ SMSONLINEGH_API_KEY is not set, SMS not sent")
+            return False
+        if not has_sms_units():                 # bundle empty: do not send
             return False
 
         now = datetime.now()
@@ -12444,6 +12476,10 @@ def send_order_sms(phone_number, order_number, customer_name, subtotal, order_id
         )
         return False
 
+    if not has_sms_units():                     # bundle empty: do not send
+        save_sms_record(clean_phone, f"Order #{order_number} - not sent: {NO_SMS_UNITS}", "failed")
+        return False
+
     if not SMS_API_KEY:
         print("⚠️ SMS_API_KEY is not set; SMS skipped.")
         return False
@@ -12548,6 +12584,8 @@ def send_sms_to(numbers, text, units_per_sms=None):
     numbers = [n for n in numbers if n]
     if not numbers:
         return False, "no valid phone number"
+    if not has_sms_units():                     # bundle empty: do not send
+        return False, NO_SMS_UNITS
     headers = {"Host": SMS_HOST, "Content-Type": "application/json", "Accept": "application/json",
                "Authorization": f"key {_sms_key()}"}
     payload = {"text": text, "type": 0, "sender": SMS_SENDER_ID, "destinations": numbers}
