@@ -2074,39 +2074,10 @@ class DeptQueueScreen(Screen):
                 pass
         if key == "in":
             data.sort(key=lambda o: 0 if o.get("vip") else 1)    # VIP orders first, like the website
-            self._waiting_new = 0
-            if self.dept:       # printing departments: finish the current batch first
-                data = self._hold_back_new(data)
             self._in_all = data
         else:
             self._done_all = data
         self._render(key)
-
-    # ---- current batch: finish what is loaded before new orders show -------------------
-    # The orders shown in Incoming Orders are the current batch (remembered on this computer, so
-    # reopening the screen keeps it). While any of them has not been accepted (attended to) or
-    # confirmed, new orders stay hidden and are counted beside the totals. Once every order in the
-    # batch is accepted or confirmed, the next load shows everything waiting: the new batch.
-    def _batch_file(self):
-        return os.path.join(data_dir(), "print_batch_%s.json" % self.dept)
-
-    def _hold_back_new(self, data):
-        try:
-            with open(self._batch_file(), encoding="utf-8") as f:
-                batch = set(str(i) for i in json.load(f))
-        except (OSError, ValueError, TypeError):
-            batch = set()
-        shown = [o for o in data if str(o.get("id")) in batch]          # confirmed ones have left the list
-        not_attended = [o for o in shown if (self._working(o) or "not_started") == "not_started"]
-        if not_attended:
-            self._waiting_new = len(data) - len(shown)
-            return shown
-        try:                                                            # batch done: start a new one
-            with open(self._batch_file(), "w", encoding="utf-8") as f:
-                json.dump([str(o.get("id")) for o in data], f)
-        except OSError:
-            pass
-        return data
 
     def _matches(self, o):
         q = self.search.get().strip().lower()
@@ -2154,11 +2125,8 @@ class DeptQueueScreen(Screen):
         idx, label = (0, "Incoming Orders") if key == "in" else (1, "Processed Orders")
         self.nb.tab(idx, text=("%s (%d)" % (label, total)) if total == len(data) else
                     "%s (%d, newest %d shown - search to find others)" % (label, total, len(data)))
-        waiting = getattr(self, "_waiting_new", 0)
-        self.counts.config(text="📥 Incoming: %d    ✅ Processed: %d%s" % (
-            len(self.tabs["in"][0].all_rows), len(self.tabs["done"][0].all_rows),
-            "    🕒 %d new waiting (shown when the current orders are accepted or confirmed)" % waiting
-            if waiting else ""))
+        self.counts.config(text="📥 Incoming: %d    ✅ Processed: %d" % (
+            len(self.tabs["in"][0].all_rows), len(self.tabs["done"][0].all_rows)))
 
     def _view_row(self, key, o):
         if not self.dept:

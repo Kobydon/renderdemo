@@ -601,6 +601,7 @@ class Shell(ttk.Frame):
                       relief="flat", activebackground="#374151", activeforeground="white", cursor="hand2",
                       padx=10).pack(side="right", padx=8, pady=4)
         self._chat_banner(right)
+        self._sms_alert(right)
         self.content = ttk.Frame(right)
         self.content.pack(fill="both", expand=True)
         self._chat_bubble(right)
@@ -608,6 +609,44 @@ class Shell(ttk.Frame):
         self.fill()
         if self.menu:
             self.show(self.menu[0][2])
+
+    # ---------------- SMS bundle finished (admin, accountant, support)
+    SMS_ALERT = ("Your SMS bundle is finished.  Customers are no longer receiving order, receipt or "
+                 "\"ready for pickup\" messages. Top up now to restore SMS before it affects the server.")
+
+    def _sms_alert(self, parent):
+        api = self.app.api
+        if not api.has_role("admin", "superadmin", "accountant", "support"):
+            return
+        bar = tk.Frame(parent, bg="#dc2626")
+        tk.Label(bar, text="⚠  " + self.SMS_ALERT, bg="#dc2626", fg="white", font=("Segoe UI", 10, "bold"),
+                 wraplength=900, justify="left").pack(side="left", padx=10, pady=6, fill="x", expand=True)
+        tk.Button(bar, text="✕", command=lambda: bar.pack_forget(), bg="#dc2626", fg="white", relief="flat",
+                  activebackground="#b91c1c", activeforeground="white", cursor="hand2",
+                  font=("Segoe UI", 10, "bold")).pack(side="right", padx=6)
+
+        def show(res):
+            try:
+                finished = float((res or {}).get("remaining", 1)) <= 0
+            except (TypeError, ValueError, AttributeError):
+                return
+            try:
+                if finished and not bar.winfo_ismapped():
+                    bar.pack(fill="x", before=self.content)
+                elif not finished:
+                    bar.pack_forget()
+            except tk.TclError:
+                pass                    # the window is closing
+
+        def check():
+            try:
+                if not bar.winfo_exists():
+                    return
+            except tk.TclError:
+                return
+            self.app.run_bg(lambda: api.get("/guest/get_remaining_bundle"), show, lambda e: None, msg="")
+            bar.after(10 * 60 * 1000, check)           # every 10 minutes (each check shows it again)
+        bar.after(1500, check)
 
     # ---------------- floating chat button + pop-up chat panel (like the website)
     def _chat_bubble(self, parent):
