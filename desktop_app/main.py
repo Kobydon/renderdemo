@@ -610,13 +610,13 @@ class Shell(ttk.Frame):
         if self.menu:
             self.show(self.menu[0][2])
 
-    # ---------------- SMS bundle finished (admin, accountant, support)
+    # ---------------- SMS bundle finished (admin, accountant, HR, support)
     SMS_ALERT = ("Your SMS bundle is finished.  Customers are no longer receiving order, receipt or "
                  "\"ready for pickup\" messages. Top up now to restore SMS before it affects the server.")
 
     def _sms_alert(self, parent):
         api = self.app.api
-        if not api.has_role("admin", "superadmin", "accountant", "support"):
+        if not api.has_role("admin", "superadmin", "accountant", "hr", "support"):
             return
         bar = tk.Frame(parent, bg="#dc2626")
         tk.Label(bar, text="⚠  " + self.SMS_ALERT, bg="#dc2626", fg="white", font=("Segoe UI", 10, "bold"),
