@@ -353,7 +353,9 @@ def confirm_order():
     try:
         items = json.loads(sub_data.items)
         
+        confirmed_now = []                      # items this request confirms (for the ready SMS)
         for item in items:
+            was = item.get("confirmed")
             if item.get("family") == "digital_printing" and "digital_printing" in user.roles:
                 item["confirmed"] = True  # Set the digital printing item as confirmed
             elif item.get("family") == "dtf" and "dtf"  in user.roles:
@@ -366,6 +368,8 @@ def confirm_order():
 
             elif item.get("family") == "uvdtf" and "uvdtf"  in user.roles:
                             item["confirmed"] = True  # Set the label item as confirmed 
+            if item.get("confirmed") is True and was is not True:
+                confirmed_now.append(item)
         
         # Update the items back to the order
         sub_data.items = json.dumps(items)
@@ -386,8 +390,16 @@ def confirm_order():
     # Commit the changes to the database
     db.session.commit()
 
+    # DTF / UV DTF: the customer gets the ready-for-pickup SMS 40 minutes after confirming
+    sms_scheduled_for = None
+    try:
+        if confirm_ready_sms_wanted(confirmed_now):
+            sms_scheduled_for = schedule_ready_sms_for_order(sub_data)
+    except Exception as e:
+        print(f"⚠️ Could not schedule the ready SMS after confirming order {order_id}: {e}")
+
     # Return a success response
-    return jsonify({"message": "Order confirmed successfully"}), 200
+    return jsonify({"message": "Order confirmed successfully", "sms_scheduled_for": sms_scheduled_for}), 200
 
 
 @guest.route("/confirm_oder_two", methods=['PUT'])
@@ -11532,6 +11544,38 @@ def send_ready_email_background(email_msg, order_ref):
     return t
 
 
+CONFIRM_READY_SMS_CATEGORIES = {"dtf", "uv_dtf", "uvdtf"}     # "DTF", "UV DTF" (or the uvdtf family)
+
+
+def confirm_ready_sms_wanted(items):
+    """True when an item just confirmed has category DTF or UV DTF (its family if it has no category)."""
+    for it in items or []:
+        if isinstance(it, dict):
+            key = _category_key(it.get("category")) or _category_key(it.get("family"))
+            if key in CONFIRM_READY_SMS_CATEGORIES:
+                return True
+    return False
+
+
+def schedule_ready_sms_for_order(order):
+    """Schedule the ready-for-pickup SMS (SMS_DELAY_SECONDS later) to the order's customer.
+    Returns when it goes out (ISO text), or None when the customer has no valid phone number."""
+    customer_name, phone = "Valued Customer", None
+    if order.customer_id:
+        customer = Customer.query.filter_by(id=order.customer_id).first()
+        if customer:
+            phone = getattr(customer, "phone", None)
+            full = f"{getattr(customer, 'firstname', '') or ''} {getattr(customer, 'lastname', '') or ''}".strip()
+            customer_name = full or customer_name
+    clean_phone = normalize_gh_phone(phone)
+    if not clean_phone:
+        print(f"ℹ️ No valid phone for order #{order.order_number or order.id}: ready SMS not scheduled")
+        return None
+    send_at = schedule_ready_sms(clean_phone, customer_name, order.order_number or order.id)
+    print(f"🕒 Ready SMS for order #{order.order_number or order.id} scheduled for {send_at.strftime('%H:%M:%S')}")
+    return send_at.isoformat()
+
+
 def schedule_ready_sms(clean_phone, customer_name, order_ref, delay_seconds=SMS_DELAY_SECONDS):
     """Schedule the SMS to go out after delay_seconds. Returns the scheduled send time."""
     timer = threading.Timer(
@@ -13040,19 +13084,8 @@ def hold_and_pay():
                 email_sent = False
                 print(f"⚠️ Failed to send email: {str(e)}")
 
-        # ======================================================
-        # RECEIPT SMS (Large Format, DTF and UV DTF orders)
-        # ======================================================
-        try:
-            if phone_number and receipt_sms_wanted(incoming_items or notification_items):
-                send_receipt_sms_background(
-                    phone_number=phone_number,
-                    text=build_receipt_sms(order_number, customer_name, notification_items or incoming_items,
-                                           order_total, amount_paid, order_balance, is_balance_payment),
-                )
-                sms_sent = True             # queued: it goes out in the background
-        except Exception as e:
-            print(f"⚠️ Could not queue the receipt SMS: {str(e)}")
+        # (Hold and Pay sends no SMS. DTF and UV DTF customers get the ready-for-pickup SMS
+        #  40 minutes after their items are confirmed: see confirm_order.)
 
         # ======================================================
         # SMS
