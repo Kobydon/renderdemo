@@ -4698,3 +4698,307 @@ Traceback (most recent call last):
 api_client.AuthError: ExpiredAccessError
 
 ----------------------------------------------------------------------
+2026-12-29 19:42:24  loading data
+Traceback (most recent call last):
+  File "C:\Users\User\Desktop\renderdemo\desktop_app\main.py", line 225, in worker
+    res = func()
+  File "C:\Users\User\Desktop\renderdemo\desktop_app\screens_chat.py", line 1398, in fetch
+    people = api.get(CHAT + "/users/online")
+  File "C:\Users\User\Desktop\renderdemo\desktop_app\api_client.py", line 321, in get
+    return self.call("GET", path, **kw)
+           ~~~~~~~~~^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\User\Desktop\renderdemo\desktop_app\api_client.py", line 252, in call
+    res = self._http(method, path, data, auth, timeout)
+  File "C:\Users\User\Desktop\renderdemo\desktop_app\api_client.py", line 189, in _http
+    raise AuthError(msg or "Not authorized", status)
+api_client.AuthError: ExpiredAccessError
+
+----------------------------------------------------------------------
+2026-12-29 19:42:28  loading data
+Traceback (most recent call last):
+  File "C:\Users\User\Desktop\renderdemo\desktop_app\main.py", line 225, in worker
+    res = func()
+  File "C:\Users\User\Desktop\renderdemo\desktop_app\screens_chat.py", line 1398, in fetch
+    people = api.get(CHAT + "/users/online")
+  File "C:\Users\User\Desktop\renderdemo\desktop_app\api_client.py", line 321, in get
+    return self.call("GET", path, **kw)
+           ~~~~~~~~~^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\User\Desktop\renderdemo\desktop_app\api_client.py", line 252, in call
+    res = self._http(method, path, data, auth, timeout)
+  File "C:\Users\User\Desktop\renderdemo\desktop_app\api_client.py", line 189, in _http
+    raise AuthError(msg or "Not authorized", status)
+api_client.AuthError: ExpiredAccessError
+
+----------------------------------------------------------------------
+2026-12-29 19:42:35  loading data
+Traceback (most recent call last):
+  File "C:\Users\User\Desktop\renderdemo\desktop_app\main.py", line 225, in worker
+    res = func()
+  File "C:\Users\User\Desktop\renderdemo\desktop_app\screens_chat.py", line 1398, in fetch
+    people = api.get(CHAT + "/users/online")
+  File "C:\Users\User\Desktop\renderdemo\desktop_app\api_client.py", line 321, in get
+    return self.call("GET", path, **kw)
+           ~~~~~~~~~^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\User\Desktop\renderdemo\desktop_app\api_client.py", line 252, in call
+    res = self._http(method, path, data, auth, timeout)
+  File "C:\Users\User\Desktop\renderdemo\desktop_app\api_client.py", line 189, in _http
+    raise AuthError(msg or "Not authorized", status)
+api_client.AuthError: ExpiredAccessError
+
+----------------------------------------------------------------------
+2026-12-29 19:42:41  loading data
+Traceback (most recent call last):
+  File "C:\Users\User\Desktop\renderdemo\desktop_app\main.py", line 225, in worker
+    res = func()
+  File "C:\Users\User\Desktop\renderdemo\desktop_app\screens_chat.py", line 1398, in fetch
+    people = api.get(CHAT + "/users/online")
+  File "C:\Users\User\Desktop\renderdemo\desktop_app\api_client.py", line 321, in get
+    return self.call("GET", path, **kw)
+           ~~~~~~~~~^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\User\Desktop\renderdemo\desktop_app\api_client.py", line 252, in call
+    res = self._http(method, path, data, auth, timeout)
+  File "C:\Users\User\Desktop\renderdemo\desktop_app\api_client.py", line 189, in _http
+    raise AuthError(msg or "Not authorized", status)
+api_client.AuthError: ExpiredAccessError
+
+----------------------------------------------------------------------
+2026-12-29 19:42:44  loading data
+Traceback (most recent call last):
+  File "C:\Users\User\Desktop\renderdemo\desktop_app\main.py", line 225, in worker
+    res = func()
+  File "C:\Users\User\Desktop\renderdemo\desktop_app\screens_chat.py", line 1398, in fetch
+    people = api.get(CHAT + "/users/online")
+  File "C:\Users\User\Desktop\renderdemo\desktop_app\api_client.py", line 321, in get
+    return self.call("GET", path, **kw)
+           ~~~~~~~~~^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\User\Desktop\renderdemo\desktop_app\api_client.py", line 252, in call
+    res = self._http(method, path, data, auth, timeout)
+  File "C:\Users\User\Desktop\renderdemo\desktop_app\api_client.py", line 189, in _http
+    raise AuthError(msg or "Not authorized", status)
+api_client.AuthError: ExpiredAccessError
+
+----------------------------------------------------------------------
+2026-12-29 19:42:47  loading data
+Traceback (most recent call last):
+  File "C:\Users\User\Desktop\renderdemo\desktop_app\main.py", line 225, in worker
+    res = func()
+  File "C:\Users\User\Desktop\renderdemo\desktop_app\screens_chat.py", line 1398, in fetch
+    people = api.get(CHAT + "/users/online")
+  File "C:\Users\User\Desktop\renderdemo\desktop_app\api_client.py", line 321, in get
+    return self.call("GET", path, **kw)
+           ~~~~~~~~~^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\User\Desktop\renderdemo\desktop_app\api_client.py", line 252, in call
+    res = self._http(method, path, data, auth, timeout)
+  File "C:\Users\User\Desktop\renderdemo\desktop_app\api_client.py", line 189, in _http
+    raise AuthError(msg or "Not authorized", status)
+api_client.AuthError: ExpiredAccessError
+
+----------------------------------------------------------------------
+2026-12-29 19:43:04  loading data
+Traceback (most recent call last):
+  File "C:\Users\User\Desktop\renderdemo\desktop_app\main.py", line 225, in worker
+    res = func()
+  File "C:\Users\User\Desktop\renderdemo\desktop_app\screens_chat.py", line 1398, in fetch
+    people = api.get(CHAT + "/users/online")
+  File "C:\Users\User\Desktop\renderdemo\desktop_app\api_client.py", line 321, in get
+    return self.call("GET", path, **kw)
+           ~~~~~~~~~^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\User\Desktop\renderdemo\desktop_app\api_client.py", line 252, in call
+    res = self._http(method, path, data, auth, timeout)
+  File "C:\Users\User\Desktop\renderdemo\desktop_app\api_client.py", line 189, in _http
+    raise AuthError(msg or "Not authorized", status)
+api_client.AuthError: ExpiredAccessError
+
+----------------------------------------------------------------------
+2026-12-29 19:43:12  loading data
+Traceback (most recent call last):
+  File "C:\Users\User\Desktop\renderdemo\desktop_app\main.py", line 225, in worker
+    res = func()
+  File "C:\Users\User\Desktop\renderdemo\desktop_app\screens_chat.py", line 1398, in fetch
+    people = api.get(CHAT + "/users/online")
+  File "C:\Users\User\Desktop\renderdemo\desktop_app\api_client.py", line 321, in get
+    return self.call("GET", path, **kw)
+           ~~~~~~~~~^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\User\Desktop\renderdemo\desktop_app\api_client.py", line 252, in call
+    res = self._http(method, path, data, auth, timeout)
+  File "C:\Users\User\Desktop\renderdemo\desktop_app\api_client.py", line 189, in _http
+    raise AuthError(msg or "Not authorized", status)
+api_client.AuthError: ExpiredAccessError
+
+----------------------------------------------------------------------
+2026-12-29 19:54:40  loading data
+Traceback (most recent call last):
+  File "C:\Users\User\Desktop\renderdemo\desktop_app\main.py", line 225, in worker
+    res = func()
+  File "C:\Users\User\Desktop\renderdemo\desktop_app\screens_chat.py", line 1398, in fetch
+    people = api.get(CHAT + "/users/online")
+  File "C:\Users\User\Desktop\renderdemo\desktop_app\api_client.py", line 321, in get
+    return self.call("GET", path, **kw)
+           ~~~~~~~~~^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\User\Desktop\renderdemo\desktop_app\api_client.py", line 252, in call
+    res = self._http(method, path, data, auth, timeout)
+  File "C:\Users\User\Desktop\renderdemo\desktop_app\api_client.py", line 189, in _http
+    raise AuthError(msg or "Not authorized", status)
+api_client.AuthError: ExpiredAccessError
+
+----------------------------------------------------------------------
+2026-12-29 19:54:40  loading data
+Traceback (most recent call last):
+  File "C:\Users\User\Desktop\renderdemo\desktop_app\main.py", line 225, in worker
+    res = func()
+  File "C:\Users\User\Desktop\renderdemo\desktop_app\screens_chat.py", line 1398, in fetch
+    people = api.get(CHAT + "/users/online")
+  File "C:\Users\User\Desktop\renderdemo\desktop_app\api_client.py", line 321, in get
+    return self.call("GET", path, **kw)
+           ~~~~~~~~~^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\User\Desktop\renderdemo\desktop_app\api_client.py", line 252, in call
+    res = self._http(method, path, data, auth, timeout)
+  File "C:\Users\User\Desktop\renderdemo\desktop_app\api_client.py", line 189, in _http
+    raise AuthError(msg or "Not authorized", status)
+api_client.AuthError: ExpiredAccessError
+
+----------------------------------------------------------------------
+2026-12-29 19:55:00  loading data
+Traceback (most recent call last):
+  File "C:\Users\User\Desktop\renderdemo\desktop_app\main.py", line 225, in worker
+    res = func()
+  File "C:\Users\User\Desktop\renderdemo\desktop_app\screens_chat.py", line 1398, in fetch
+    people = api.get(CHAT + "/users/online")
+  File "C:\Users\User\Desktop\renderdemo\desktop_app\api_client.py", line 321, in get
+    return self.call("GET", path, **kw)
+           ~~~~~~~~~^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\User\Desktop\renderdemo\desktop_app\api_client.py", line 252, in call
+    res = self._http(method, path, data, auth, timeout)
+  File "C:\Users\User\Desktop\renderdemo\desktop_app\api_client.py", line 189, in _http
+    raise AuthError(msg or "Not authorized", status)
+api_client.AuthError: ExpiredAccessError
+
+----------------------------------------------------------------------
+2026-12-29 19:55:04  loading data
+Traceback (most recent call last):
+  File "C:\Users\User\Desktop\renderdemo\desktop_app\main.py", line 225, in worker
+    res = func()
+  File "C:\Users\User\Desktop\renderdemo\desktop_app\screens_chat.py", line 1398, in fetch
+    people = api.get(CHAT + "/users/online")
+  File "C:\Users\User\Desktop\renderdemo\desktop_app\api_client.py", line 321, in get
+    return self.call("GET", path, **kw)
+           ~~~~~~~~~^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\User\Desktop\renderdemo\desktop_app\api_client.py", line 252, in call
+    res = self._http(method, path, data, auth, timeout)
+  File "C:\Users\User\Desktop\renderdemo\desktop_app\api_client.py", line 189, in _http
+    raise AuthError(msg or "Not authorized", status)
+api_client.AuthError: ExpiredAccessError
+
+----------------------------------------------------------------------
+2026-12-29 19:55:09  loading data
+Traceback (most recent call last):
+  File "C:\Users\User\Desktop\renderdemo\desktop_app\main.py", line 225, in worker
+    res = func()
+  File "C:\Users\User\Desktop\renderdemo\desktop_app\screens_chat.py", line 1398, in fetch
+    people = api.get(CHAT + "/users/online")
+  File "C:\Users\User\Desktop\renderdemo\desktop_app\api_client.py", line 321, in get
+    return self.call("GET", path, **kw)
+           ~~~~~~~~~^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\User\Desktop\renderdemo\desktop_app\api_client.py", line 252, in call
+    res = self._http(method, path, data, auth, timeout)
+  File "C:\Users\User\Desktop\renderdemo\desktop_app\api_client.py", line 189, in _http
+    raise AuthError(msg or "Not authorized", status)
+api_client.AuthError: ExpiredAccessError
+
+----------------------------------------------------------------------
+2026-12-29 19:55:12  loading data
+Traceback (most recent call last):
+  File "C:\Users\User\Desktop\renderdemo\desktop_app\main.py", line 225, in worker
+    res = func()
+  File "C:\Users\User\Desktop\renderdemo\desktop_app\screens_chat.py", line 1398, in fetch
+    people = api.get(CHAT + "/users/online")
+  File "C:\Users\User\Desktop\renderdemo\desktop_app\api_client.py", line 321, in get
+    return self.call("GET", path, **kw)
+           ~~~~~~~~~^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\User\Desktop\renderdemo\desktop_app\api_client.py", line 252, in call
+    res = self._http(method, path, data, auth, timeout)
+  File "C:\Users\User\Desktop\renderdemo\desktop_app\api_client.py", line 189, in _http
+    raise AuthError(msg or "Not authorized", status)
+api_client.AuthError: ExpiredAccessError
+
+----------------------------------------------------------------------
+2026-12-29 19:55:13  loading data
+Traceback (most recent call last):
+  File "C:\Users\User\Desktop\renderdemo\desktop_app\main.py", line 225, in worker
+    res = func()
+  File "C:\Users\User\Desktop\renderdemo\desktop_app\screens_chat.py", line 1398, in fetch
+    people = api.get(CHAT + "/users/online")
+  File "C:\Users\User\Desktop\renderdemo\desktop_app\api_client.py", line 321, in get
+    return self.call("GET", path, **kw)
+           ~~~~~~~~~^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\User\Desktop\renderdemo\desktop_app\api_client.py", line 252, in call
+    res = self._http(method, path, data, auth, timeout)
+  File "C:\Users\User\Desktop\renderdemo\desktop_app\api_client.py", line 189, in _http
+    raise AuthError(msg or "Not authorized", status)
+api_client.AuthError: ExpiredAccessError
+
+----------------------------------------------------------------------
+2026-12-29 19:55:13  loading data
+Traceback (most recent call last):
+  File "C:\Users\User\Desktop\renderdemo\desktop_app\main.py", line 225, in worker
+    res = func()
+  File "C:\Users\User\Desktop\renderdemo\desktop_app\screens_chat.py", line 1398, in fetch
+    people = api.get(CHAT + "/users/online")
+  File "C:\Users\User\Desktop\renderdemo\desktop_app\api_client.py", line 321, in get
+    return self.call("GET", path, **kw)
+           ~~~~~~~~~^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\User\Desktop\renderdemo\desktop_app\api_client.py", line 252, in call
+    res = self._http(method, path, data, auth, timeout)
+  File "C:\Users\User\Desktop\renderdemo\desktop_app\api_client.py", line 189, in _http
+    raise AuthError(msg or "Not authorized", status)
+api_client.AuthError: ExpiredAccessError
+
+----------------------------------------------------------------------
+2026-12-29 19:55:19  loading data
+Traceback (most recent call last):
+  File "C:\Users\User\Desktop\renderdemo\desktop_app\main.py", line 225, in worker
+    res = func()
+  File "C:\Users\User\Desktop\renderdemo\desktop_app\screens_chat.py", line 1398, in fetch
+    people = api.get(CHAT + "/users/online")
+  File "C:\Users\User\Desktop\renderdemo\desktop_app\api_client.py", line 321, in get
+    return self.call("GET", path, **kw)
+           ~~~~~~~~~^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\User\Desktop\renderdemo\desktop_app\api_client.py", line 252, in call
+    res = self._http(method, path, data, auth, timeout)
+  File "C:\Users\User\Desktop\renderdemo\desktop_app\api_client.py", line 189, in _http
+    raise AuthError(msg or "Not authorized", status)
+api_client.AuthError: ExpiredAccessError
+
+----------------------------------------------------------------------
+2026-12-29 19:55:39  loading data
+Traceback (most recent call last):
+  File "C:\Users\User\Desktop\renderdemo\desktop_app\main.py", line 225, in worker
+    res = func()
+  File "C:\Users\User\Desktop\renderdemo\desktop_app\screens_chat.py", line 1398, in fetch
+    people = api.get(CHAT + "/users/online")
+  File "C:\Users\User\Desktop\renderdemo\desktop_app\api_client.py", line 321, in get
+    return self.call("GET", path, **kw)
+           ~~~~~~~~~^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\User\Desktop\renderdemo\desktop_app\api_client.py", line 252, in call
+    res = self._http(method, path, data, auth, timeout)
+  File "C:\Users\User\Desktop\renderdemo\desktop_app\api_client.py", line 189, in _http
+    raise AuthError(msg or "Not authorized", status)
+api_client.AuthError: ExpiredAccessError
+
+----------------------------------------------------------------------
+2026-12-30 09:00:23  loading data
+Traceback (most recent call last):
+  File "C:\Users\User\Desktop\renderdemo\desktop_app\main.py", line 225, in worker
+    res = func()
+  File "C:\Users\User\Desktop\renderdemo\desktop_app\screens_chat.py", line 1398, in fetch
+    people = api.get(CHAT + "/users/online")
+  File "C:\Users\User\Desktop\renderdemo\desktop_app\api_client.py", line 321, in get
+    return self.call("GET", path, **kw)
+           ~~~~~~~~~^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\User\Desktop\renderdemo\desktop_app\api_client.py", line 252, in call
+    res = self._http(method, path, data, auth, timeout)
+  File "C:\Users\User\Desktop\renderdemo\desktop_app\api_client.py", line 189, in _http
+    raise AuthError(msg or "Not authorized", status)
+api_client.AuthError: ExpiredAccessError
+
+----------------------------------------------------------------------

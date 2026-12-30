@@ -11497,7 +11497,7 @@ def send_ready_sms_now(clean_phone, customer_name, order_ref):
         return False
 
 
-READY_SMS_UNITS = 20            # bundle units taken off for each ready-for-pickup SMS that is sent
+READY_SMS_UNITS = 6       # bundle units taken off for each ready-for-pickup SMS that is sent
 
 
 def _take_ready_sms_units():
@@ -12631,7 +12631,7 @@ def send_sms_to(numbers, text, units_per_sms=None):
 
 # ---------- order receipt SMS (Hold and Pay: Large Format, DTF and UV DTF) ----------
 RECEIPT_SMS_CATEGORIES = {"large_format", "dtf", "uv_dtf", "uvdtf"}   # "UV DTF" or the uvdtf family
-RECEIPT_SMS_UNITS = 20          # bundle units taken off for each receipt SMS (other SMS: SMS_BUNDLE_UNITS_PER_SMS)
+RECEIPT_SMS_UNITS = 6         # bundle units taken off for each receipt SMS (other SMS: SMS_BUNDLE_UNITS_PER_SMS)
 
 
 def _category_key(value):
